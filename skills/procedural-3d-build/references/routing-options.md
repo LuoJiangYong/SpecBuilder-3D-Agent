@@ -1,0 +1,47 @@
+# 对话式路由选项与简报回读模板
+
+开工前按真实可用能力向用户呈现关键分叉选项，绝不将 `planned` 能力表述为当前可执行。
+
+---
+
+## 1. 关键分叉选项清单
+
+### A. 建模引擎后端（`engine.name`）
+- **`blender`（推荐 / 当前可用）**：无头 Blender 5.x（已在 5.3.1 实测），通过 `bmesh` 构建确定性硬表面网格并支持 L2 BVH 碰撞体检，详见 [../engines/blender-headless.md](../engines/blender-headless.md)。
+- **`cadquery`（`planned`）**：参数化 B-Rep/STEP 实体内核后端（当前未实现，暂不可执行）。
+- **`openscad`（`planned`）**：CSG 脚本后端（当前未实现，暂不可执行）。
+
+### B. 物理单位与坐标系（`units` / `coordinate_system`）
+- **默认推荐**：`meters` + 右手坐标系（`up_axis: "+Z"`, `forward_axis: "+X"`, `handedness: "right"`），与无头 Blender 原生坐标一致，避免导出换算歧义。
+- **备选**：`millimeters`（小型精密零件）或 `+Y` 向上（需在下游转换时显式标注）。
+
+### C. 几何精度与三角面预算档位（`quality_gates.total_triangle_budget`）
+- **原型验证档（推荐起步）**：`10,000 – 30,000` 三角面，适合快速验证装配包络、接口配合与 DAG 增量重算。
+- **高细节工程档**：`30,000 – 150,000` 三角面，适合精细倒角、螺栓阵列与近景离线渲染。
+
+### D. L3 盲审熔断上限（`quality_gates`）
+- **默认推荐**：`max_blind_rounds: 3`，`max_subagent_calls: 24`。
+- **快速迭代**：`max_blind_rounds: 2`，`max_subagent_calls: 12`。
+- **严苛验收**：`max_blind_rounds: 5`（契约上限），超限即强制熔断移交人工。
+
+---
+
+## 2. 简报回读模板（开工前输出给用户确认）
+
+```markdown
+### 建模任务简报回读
+
+- **已选**：
+  - 资产类型：`mechanical_assembly`（硬表面参数化装配体）
+  - 建模引擎：`blender`（无头确定性构建）
+  - 坐标系与单位：右手系 `+Z` 向上、`+X` 朝前，单位 `meters`
+- **推断**（将写入 `parts.json -> assumptions`）：
+  - <列出基于参考图或工程常识补全的壁厚、圆角、段数等假设>
+- **建议**：
+  - Section 拆解：`10_<模块A>` / `20_<模块B>` / ...
+  - 预算与熔断：`total_triangle_budget = <N>`，`max_blind_rounds = 3`，`max_subagent_calls = 24`
+- **未决**（需确认或记入 `conflict_resolutions`）：
+  - <列出参考图矛盾或待确认尺寸；若无则写“无”>
+
+确认后我将起草 `parts.json` 并运行 L1 静态闸门校验。
+```
