@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build, Render & Runtime Artifacts (never commit heavy binaries or runtime outputs)
+dist/
+build/
+tmp/
+renders/
+output/
+.cache/
+*.zip
+*.blend
+*.blend1
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.mtl
+*.stl
+*.usd
+*.usdz
+*.exr
+*.mp4
+*.mov
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

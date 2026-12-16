@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/render-job.schema.json",
+  "title": "Render Job Dispatch Contract",
+  "description": "Compute-agnostic render job manifest with mandatory budget, timeout, and auto-teardown safety gates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "bundle_ref",
+    "adapter",
+    "render_config",
+    "sharding",
+    "safety",
+    "output_dir"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "bundle_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "adapter": {
+      "type": "string",
+      "enum": ["local", "higgsfield", "modal", "runpod", "flamenco", "custom"]
+    },
+    "render_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "renderer",
+        "width",
+        "height",
+        "samples",
+        "output_format",
+        "frame_start",
+        "frame_end",
+        "frame_step"
+      ],
+      "properties": {
+        "renderer": { "type": "string", "enum": ["cycles", "eevee", "workbench", "custom"] },
+        "width": { "type": "integer", "minimum": 64, "maximum": 16384 },
+        "height": { "type": "integer", "minimum": 64, "maximum": 16384 },
+        "samples": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "output_format": { "type": "string", "enum": ["PNG", "OPEN_EXR", "JPEG"] },
+        "frame_start": { "type": "integer", "minimum": 0 },
+        "frame_end": { "type": "integer", "minimum": 0 },
+        "frame_step": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "sharding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "max_workers"],
+      "properties": {
+        "strategy": { "type": "string", "enum": ["single_node", "frame_range"] },
+        "max_workers": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "budget_currency",
+        "budget_cap",
+        "max_wall_time_minutes",
+        "auto_teardown",
+        "retry_limit"
+      ],
+      "properties": {
+        "budget_currency": { "type": "string", "enum": ["NONE", "USD", "CREDITS"] },
+        "budget_cap": { "type": "number", "minimum": 0 },
+        "max_wall_time_minutes": { "type": "integer", "minimum": 1, "maximum": 720 },
+        "auto_teardown": { "type": "boolean", "const": true },
+        "retry_limit": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "output_dir": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/delivery-spec.schema.json",
+  "title": "Realtime Asset Delivery Specification Contract",
+  "description": "Target-agnostic specification for optimizing offline procedural 3D assets into realtime engine deliverables while preserving parts.json semantic hierarchy.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "delivery_id",
+    "source_ref",
+    "parts_spec_path",
+    "target",
+    "budgets",
+    "semantic_tree",
+    "output_path"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "delivery_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "source_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "path", "sha256"],
+      "properties": {
+        "type": { "type": "string", "enum": ["build_bundle", "blend_file"] },
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "parts_spec_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "enum": ["threejs_glb", "unity_fbx", "unreal_fbx", "usdz"]
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_triangles", "max_file_size_mb", "max_texture_size"],
+      "properties": {
+        "max_triangles": { "type": "integer", "minimum": 100 },
+        "max_file_size_mb": { "type": "number", "exclusiveMinimum": 0 },
+        "max_draw_calls": { "type": "integer", "minimum": 1 },
+        "max_texture_size": { "type": "integer", "enum": [256, 512, 1024, 2048, 4096] }
+      }
+    },
+    "semantic_tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preserve_section_nodes", "preserve_part_nodes"],
+      "properties": {
+        "preserve_section_nodes": { "type": "boolean" },
+        "preserve_part_nodes": { "type": "boolean" },
+        "required_node_ids": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "lod_levels": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "ratio", "max_triangles"],
+        "properties": {
+          "level": { "type": "integer", "minimum": 0, "maximum": 5 },
+          "ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+          "max_triangles": { "type": "integer", "minimum": 100 }
+        }
+      }
+    },
+    "material_baking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "bake_maps": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "enum": ["base_color", "roughness", "metallic", "normal", "ao"] }
+        }
+      }
+    },
+    "output_path": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

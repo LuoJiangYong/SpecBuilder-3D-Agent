@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/parts.schema.json",
+  "title": "Parts Specification Contract",
+  "description": "Single source of truth for hard-surface parametric 3D assemblies: coordinate system, envelopes, part bounds, shared interfaces, dependency DAG, and quality circuit breakers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "asset_class",
+    "units",
+    "coordinate_system",
+    "global_bounds",
+    "materials",
+    "sections",
+    "quality_gates"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "asset_class": {
+      "type": "string",
+      "enum": [
+        "hard_surface_parametric",
+        "mechanical_assembly",
+        "architectural",
+        "industrial_product"
+      ]
+    },
+    "units": {
+      "type": "string",
+      "enum": ["meters", "millimeters"]
+    },
+    "coordinate_system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["up_axis", "forward_axis", "handedness"],
+      "properties": {
+        "up_axis": { "type": "string", "enum": ["+Z", "+Y"] },
+        "forward_axis": { "type": "string", "enum": ["+X", "-X", "+Y", "-Y"] },
+        "handedness": { "type": "string", "enum": ["right", "left"] }
+      }
+    },
+    "global_bounds": {
+      "$ref": "#/$defs/aabb"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": []
+    },
+    "conflict_resolutions": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "views_in_conflict", "decision", "rationale"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "views_in_conflict": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "decision": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "finish"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "finish": { "type": "string", "minLength": 1 },
+          "base_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "metallic": { "type": "number", "minimum": 0, "maximum": 1 },
+          "roughness": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "position", "normal", "tolerance"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^iface_[a-z0-9_]{1,58}$" },
+          "position": { "$ref": "#/$defs/vec3" },
+          "normal": { "$ref": "#/$defs/vec3" },
+          "tolerance": { "type": "number", "minimum": 0 },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "script_file", "envelope", "parts"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9]{2}_[a-z0-9_]{1,60}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "script_file": { "type": "string", "pattern": "^[a-zA-Z0-9_./-]+\\.py$" },
+          "envelope": { "$ref": "#/$defs/bounds" },
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/part" }
+          }
+        }
+      }
+    },
+    "quality_gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_blind_rounds", "max_subagent_calls", "total_triangle_budget"],
+      "properties": {
+        "max_blind_rounds": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "max_subagent_calls": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "total_triangle_budget": { "type": "integer", "minimum": 100 }
+      }
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number" }
+    },
+    "aabb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape", "min", "max"],
+      "properties": {
+        "shape": { "type": "string", "const": "aabb" },
+        "min": { "$ref": "#/$defs/vec3" },
+        "max": { "$ref": "#/$defs/vec3" }
+      }
+    },
+    "cylinder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape", "axis", "center", "radius", "length"],
+      "properties": {
+        "shape": { "type": "string", "const": "cylinder" },
+        "axis": { "type": "string", "enum": ["X", "Y", "Z"] },
+        "center": { "$ref": "#/$defs/vec3" },
+        "radius": { "type": "number", "exclusiveMinimum": 0 },
+        "length": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "bounds": {
+      "oneOf": [
+        { "$ref": "#/$defs/aabb" },
+        { "$ref": "#/$defs/cylinder" }
+      ]
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "bounds", "material_id", "depends_on"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "bounds": { "$ref": "#/$defs/bounds" },
+        "material_id": { "type": "string", "minLength": 1 },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "interface_refs": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "pattern": "^iface_[a-z0-9_]{1,58}$" }
+        },
+        "allowed_overlaps": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "clearance_min": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        },
+        "triangle_budget": {
+          "type": "integer",
+          "minimum": 4
+        }
+      }
+    }
+  }
+}

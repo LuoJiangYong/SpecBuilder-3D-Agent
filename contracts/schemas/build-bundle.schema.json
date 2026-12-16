@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/build-bundle.schema.json",
+  "title": "Build Bundle Manifest Contract",
+  "description": "Portable, deterministic Code-as-Asset manifest enabling stateless scene reconstruction on any local or cloud compute node.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_id",
+    "project_id",
+    "parts_spec_path",
+    "parts_spec_sha256",
+    "engine",
+    "entrypoint",
+    "deterministic_seed",
+    "files",
+    "total_size_bytes",
+    "max_bundle_size_bytes"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "bundle_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "parts_spec_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parts_spec_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version_range"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": ["blender", "cadquery", "openscad", "custom"]
+        },
+        "version_range": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "entrypoint": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_./-]+\\.py$"
+    },
+    "deterministic_seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parameters": {
+      "type": "object",
+      "default": {}
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "size_bytes"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size_bytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "total_size_bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_bundle_size_bytes": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 52428800
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 10
+    }
+  }
+}
