@@ -101,7 +101,7 @@ SpecBuilder-3D-Agent/
 | Batch / Phase | 目标范围与核心功能结果 | 状态 |
 | :--- | :--- | :--- |
 | **Batch 0（Phase 0）** | 根治理 `AGENTS.md`、4 份核心契约 Schema、4 个 L1 确定性校验器、`verify_repo.py` / `run_tests.py`、21 项单测与 GitHub Actions CI（0 annotations） | `complete`（已验收基线 `a72751f`） |
-| **Batch 1（Phase 1）** | Skill 1 `procedural-3d-build` 路由/工作流/角色提示词/踩坑教训/无头 Blender 5.x 规范、`dag_impact.py`、`pack_bundle.py`、`l2_geometry_check.py`、真实喷气发动机样机 `examples/jet-engine/` 及本地 Blender 5.3.1 正负向闭环测试 | `in_progress` |
+| **Batch 1（Phase 1）** | Skill 1 `procedural-3d-build` 路由/工作流/角色提示词/踩坑教训/无头 Blender 5.x 规范、`dag_impact.py`、`pack_bundle.py`、`l2_geometry_check.py`、真实喷气发动机样机 `examples/jet-engine/` 及本地 Blender 5.3.1 正负向闭环测试 | `complete` |
 | **Batch 2（Phase 2）** | Skill 2 `compute-render`：消费 `build_bundle.zip` + `render-job.json` 在本地无头 Blender 5.3.1 真实分片渲染喷气发动机 + 标准云端 GPU Adapter 扩展协议与安全销毁闸门 | `planned` |
 | **Batch 3（Phase 3）** | Skill 3 `asset-realtime-delivery`：消费喷气发动机资产与 `parts.json` 语义树，执行减面烘焙并导出 Three.js GLB + 面数/体积/节点完整率校验 | `planned` |
 | **Batch 4（Phase 4）** | 三 Skill 端到端契约串联、单 Skill 独立可运行验证（删除任意两个 Skill 后单跑通过）、对话式路由审阅与安装指南收口 | `planned` |
