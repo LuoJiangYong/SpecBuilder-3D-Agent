@@ -1,9 +1,10 @@
-"""Deterministic assembly entrypoint for examples/jet-engine.
+"""Deterministic assembly entrypoint for examples/jet-engine v2.
 
 Supports both:
-1. Direct invocation from L2 check / downstream scripts via `build_scene(parts_spec, seed=42)`.
+1. Direct invocation from L2 check / downstream scripts via:
+   `build_scene(parts_spec, seed=42, detail_tier="standard", shot_mode=False)`
 2. Standalone headless Blender CLI execution:
-   `blender --background --factory-startup --python-exit-code 1 --python build.py -- --parts parts.json --seed 42`
+   `blender --background --factory-startup --python-exit-code 1 --python build.py -- --parts parts.json --seed 42 [--detail-tier hero] [--shot-mode]`
 """
 
 from __future__ import annotations
@@ -34,13 +35,20 @@ def _load_section_module(section_id: str, script_rel: str) -> Any:
     return mod
 
 
-def build_scene(parts_spec: dict[str, Any], seed: int = 42) -> dict[str, Any]:
+def build_scene(
+    parts_spec: dict[str, Any],
+    seed: int = 42,
+    *,
+    detail_tier: str = "standard",
+    shot_mode: bool = False,
+) -> dict[str, Any]:
     """Deterministically build all sections defined in parts_spec into the active Blender scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0 if parts_spec.get("units", "meters") == "meters" else 0.001
 
+    detail = kit.get_detail_profile(detail_tier)
     materials = kit.build_materials(parts_spec)
     interfaces = {iface["id"]: iface for iface in parts_spec.get("interfaces", [])}
     built_parts: list[str] = []
@@ -55,14 +63,22 @@ def build_scene(parts_spec: dict[str, Any], seed: int = 42) -> dict[str, Any]:
             materials=materials,
             interfaces=interfaces,
             seed=seed,
+            detail=detail,
         )
         built_parts.extend(ob.name for ob in objs)
+
+    staging_objs: list[str] = []
+    if shot_mode:
+        staging_objs = [ob.name for ob in kit.build_shot_staging()]
 
     return {
         "project_id": parts_spec.get("project_id", ""),
         "seed": seed,
+        "detail_tier": detail_tier,
+        "shot_mode": shot_mode,
         "sections_built": len(parts_spec.get("sections", [])),
         "parts_built": built_parts,
+        "staging_objects": staging_objs,
     }
 
 
@@ -71,9 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     if "--" in raw:
         raw = raw[raw.index("--") + 1 :]
 
-    parser = argparse.ArgumentParser(description="Build jet-engine prototype scene in headless Blender.")
+    parser = argparse.ArgumentParser(description="Build jet-engine v2 prototype scene in headless Blender.")
     parser.add_argument("--parts", type=str, default="parts.json", help="Relative path to parts.json")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic build seed")
+    parser.add_argument("--detail-tier", type=str, default="standard", choices=["standard", "hero"])
+    parser.add_argument("--shot-mode", action="store_true", help="Include hangar floor and bounded volumetric afterburner plume")
     parser.add_argument("--save-blend", type=str, default="", help="Optional .blend output path")
     args = parser.parse_args(raw)
 
@@ -81,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     if not parts_path.is_absolute():
         parts_path = PROJECT_ROOT / parts_path
     parts_spec = json.loads(parts_path.read_text(encoding="utf-8"))
-    summary = build_scene(parts_spec, seed=args.seed)
+    summary = build_scene(parts_spec, seed=args.seed, detail_tier=args.detail_tier, shot_mode=args.shot_mode)
 
     if args.save_blend:
         out_path = Path(args.save_blend)

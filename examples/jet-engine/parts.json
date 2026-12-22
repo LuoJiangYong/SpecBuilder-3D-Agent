@@ -15,57 +15,57 @@
   },
   "assumptions": [
     "Engine thrust axis is aligned with +X (intake at -X, exhaust nozzle at +X) in native Blender right-handed Z-up meters.",
-    "Outer bypass shroud wall thickness is 0.030 m (r_in=0.305 m, r_out=0.335 m), leaving >= 0.025 m radial clearance around the axial core.",
-    "Section clearances are >= 0.010 m at axial/radial mating stations to keep all solid parts collision-free in both L1 and L2 checks."
+    "Outer bypass shroud wall thickness is 0.030 m (r_in=0.305 m, r_out=0.335 m); combustor_core radial stanchions reach r=0.303 m for a 0.002 m precision mate with zero BVH collision and zero floating sections.",
+    "All axial flanges, pylon saddles, keel feet, and manifold clamp brackets maintain a 0.001 m precision mating gap (<= 0.002 m interface tolerance, > 0.0 m so L2 BVH triangle overlap is strictly zero)."
   ],
   "conflict_resolutions": [
     {
       "id": "cr_shroud_radius",
       "views_in_conflict": ["front_orthographic", "side_orthographic"],
       "decision": "Lock bypass_shroud outer radius at 0.335 m and axial span at [-0.52, 0.52] m per side_orthographic datum.",
-      "rationale": "Preserves >= 0.020 m lateral clearance for 30_tubes manifolds inside the 0.55 m half-width envelope."
+      "rationale": "Preserves exact lateral mounting envelope for 30_tubes clamp feet (|Y|=0.336..0.445) inside the 0.55 m half-width envelope."
     }
   ],
   "materials": [
     {
       "id": "titanium_machined",
       "name": "Machined Titanium Alloy",
-      "finish": "brushed_metallic",
+      "finish": "worn_brushed_metallic",
       "base_color_hex": "#8F969E",
-      "metallic": 0.92,
+      "metallic": 0.94,
       "roughness": 0.32
     },
     {
       "id": "inconel_dark",
       "name": "Heat-Treated Inconel",
-      "finish": "satin_dark_metal",
+      "finish": "heat_tinted_metal",
       "base_color_hex": "#3B4046",
-      "metallic": 0.88,
-      "roughness": 0.45
+      "metallic": 0.9,
+      "roughness": 0.42
     },
     {
       "id": "anodized_steel",
       "name": "Structural Forged Steel",
-      "finish": "matte_industrial",
+      "finish": "worn_industrial_metal",
       "base_color_hex": "#2A3038",
-      "metallic": 0.85,
-      "roughness": 0.52
+      "metallic": 0.88,
+      "roughness": 0.48
     },
     {
       "id": "copper_line",
       "name": "Braided Fuel & Bleed Conduit",
-      "finish": "warm_metallic",
+      "finish": "warm_worn_metallic",
       "base_color_hex": "#A86E42",
-      "metallic": 0.9,
-      "roughness": 0.38
+      "metallic": 0.92,
+      "roughness": 0.36
     },
     {
       "id": "ceramic_nozzle",
       "name": "Thermal-Barrier Exhaust Alloy",
-      "finish": "scorched_metallic",
+      "finish": "scorched_heat_metal",
       "base_color_hex": "#4E453E",
-      "metallic": 0.78,
-      "roughness": 0.48
+      "metallic": 0.82,
+      "roughness": 0.45
     }
   ],
   "interfaces": [
@@ -74,21 +74,21 @@
       "position": [-0.52, 0.0, 0.0],
       "normal": [-1.0, 0.0, 0.0],
       "tolerance": 0.002,
-      "description": "Front axial datum aligning 10_core compressor inlet with 20_frame bypass_shroud front flange; 10_core owns compressor drum, 20_frame owns hollow shroud."
+      "description": "Axial/radial datum coupling 10_core (combustor stanchions r=0.303) to 20_frame bypass_shroud inner wall (r_in=0.305); 10_core owns stanchions, 20_frame owns hollow shroud."
     },
     {
       "id": "iface_frame_to_tubes",
-      "position": [0.0, 0.34, 0.0],
+      "position": [0.0, 0.335, 0.0],
       "normal": [0.0, 1.0, 0.0],
       "tolerance": 0.002,
-      "description": "Lateral conduit mounting datum outside bypass_shroud (r_out=0.335); 20_frame owns shroud outer wall, 30_tubes owns lateral manifolds and clamp collars at |Y|>=0.355."
+      "description": "Lateral conduit clamp datum on bypass_shroud outer wall (r_out=0.335); 20_frame owns shroud wall, 30_tubes owns clamp feet starting at |Y|=0.336."
     },
     {
       "id": "iface_core_to_nozzle",
-      "position": [0.555, 0.0, 0.0],
+      "position": [0.56, 0.0, 0.0],
       "normal": [1.0, 0.0, 0.0],
       "tolerance": 0.002,
-      "description": "Aft exhaust mating datum between 10_core combustor rear face (X=0.55) and 40_nozzle diffuser inlet (X=0.57); 10_core owns combustor, 40_nozzle owns diffuser and petals."
+      "description": "Aft exhaust flange datum between 10_core combustor rear lip (X=0.559) and 40_nozzle diffuser inlet flange (X=0.560); 10_core owns rear lip, 40_nozzle owns diffuser and petals."
     }
   ],
   "sections": [
@@ -99,9 +99,9 @@
       "envelope": {
         "shape": "cylinder",
         "axis": "X",
-        "center": [-0.18, 0.0, 0.0],
-        "radius": 0.29,
-        "length": 1.48
+        "center": [-0.175, 0.0, 0.0],
+        "radius": 0.304,
+        "length": 1.47
       },
       "parts": [
         {
@@ -110,15 +110,15 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [-0.735, 0.0, 0.0],
-            "radius": 0.18,
-            "length": 0.35
+            "center": [-0.725, 0.0, 0.0],
+            "radius": 0.19,
+            "length": 0.368
           },
           "material_id": "titanium_machined",
           "depends_on": [],
           "interface_refs": [],
-          "clearance_min": 0.005,
-          "triangle_budget": 1500
+          "clearance_min": 0.0,
+          "triangle_budget": 1800
         },
         {
           "id": "compressor_stage",
@@ -126,15 +126,15 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [-0.225, 0.0, 0.0],
-            "radius": 0.28,
-            "length": 0.63
+            "center": [-0.2205, 0.0, 0.0],
+            "radius": 0.285,
+            "length": 0.639
           },
           "material_id": "titanium_machined",
           "depends_on": ["intake_cone"],
           "interface_refs": ["iface_core_to_frame"],
-          "clearance_min": 0.005,
-          "triangle_budget": 4500
+          "clearance_min": 0.0,
+          "triangle_budget": 5200
         },
         {
           "id": "combustor_core",
@@ -142,15 +142,15 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [0.325, 0.0, 0.0],
-            "radius": 0.26,
-            "length": 0.45
+            "center": [0.3295, 0.0, 0.0],
+            "radius": 0.304,
+            "length": 0.459
           },
           "material_id": "inconel_dark",
           "depends_on": ["compressor_stage"],
-          "interface_refs": ["iface_core_to_nozzle"],
-          "clearance_min": 0.005,
-          "triangle_budget": 3000
+          "interface_refs": ["iface_core_to_frame", "iface_core_to_nozzle"],
+          "clearance_min": 0.0,
+          "triangle_budget": 3800
         }
       ]
     },
@@ -178,22 +178,22 @@
           "depends_on": ["compressor_stage", "iface_core_to_frame"],
           "interface_refs": ["iface_core_to_frame", "iface_frame_to_tubes"],
           "allowed_overlaps": ["compressor_stage", "combustor_core"],
-          "clearance_min": 0.005,
-          "triangle_budget": 3500
+          "clearance_min": 0.0,
+          "triangle_budget": 4200
         },
         {
           "id": "upper_mount_pylon",
           "name": "Upper Wing-Mount Pylon Block",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.34, -0.1, 0.35],
+            "min": [-0.34, -0.1, 0.336],
             "max": [0.34, 0.1, 0.47]
           },
           "material_id": "anodized_steel",
           "depends_on": ["bypass_shroud"],
           "interface_refs": [],
-          "clearance_min": 0.005,
-          "triangle_budget": 1200
+          "clearance_min": 0.0,
+          "triangle_budget": 1000
         },
         {
           "id": "lower_keel_beam",
@@ -201,13 +201,13 @@
           "bounds": {
             "shape": "aabb",
             "min": [-0.34, -0.09, -0.45],
-            "max": [0.34, 0.09, -0.35]
+            "max": [0.34, 0.09, -0.336]
           },
           "material_id": "anodized_steel",
           "depends_on": ["bypass_shroud"],
           "interface_refs": [],
-          "clearance_min": 0.005,
-          "triangle_budget": 1200
+          "clearance_min": 0.0,
+          "triangle_budget": 1000
         }
       ]
     },
@@ -226,14 +226,14 @@
           "name": "Port Fuel Distribution Manifold",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.42, 0.355, -0.08],
+            "min": [-0.42, 0.336, -0.08],
             "max": [0.46, 0.445, 0.08]
           },
           "material_id": "copper_line",
           "depends_on": ["bypass_shroud", "iface_frame_to_tubes"],
           "interface_refs": ["iface_frame_to_tubes"],
-          "clearance_min": 0.005,
-          "triangle_budget": 2500
+          "clearance_min": 0.0,
+          "triangle_budget": 1600
         },
         {
           "id": "bleed_duct_starboard",
@@ -241,13 +241,13 @@
           "bounds": {
             "shape": "aabb",
             "min": [-0.42, -0.445, -0.08],
-            "max": [0.46, -0.355, 0.08]
+            "max": [0.46, -0.336, 0.08]
           },
           "material_id": "copper_line",
           "depends_on": ["bypass_shroud", "iface_frame_to_tubes"],
           "interface_refs": ["iface_frame_to_tubes"],
-          "clearance_min": 0.005,
-          "triangle_budget": 2500
+          "clearance_min": 0.0,
+          "triangle_budget": 1600
         }
       ]
     },
@@ -258,9 +258,9 @@
       "envelope": {
         "shape": "cylinder",
         "axis": "X",
-        "center": [0.81, 0.0, 0.0],
+        "center": [0.805, 0.0, 0.0],
         "radius": 0.33,
-        "length": 0.5
+        "length": 0.49
       },
       "parts": [
         {
@@ -269,15 +269,15 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [0.71, 0.0, 0.0],
+            "center": [0.7095, 0.0, 0.0],
             "radius": 0.32,
-            "length": 0.28
+            "length": 0.299
           },
           "material_id": "ceramic_nozzle",
           "depends_on": ["combustor_core", "iface_core_to_nozzle"],
           "interface_refs": ["iface_core_to_nozzle"],
-          "clearance_min": 0.005,
-          "triangle_budget": 2000
+          "clearance_min": 0.0,
+          "triangle_budget": 1800
         },
         {
           "id": "nozzle_petals_ring",
@@ -292,8 +292,8 @@
           "material_id": "ceramic_nozzle",
           "depends_on": ["exhaust_diffuser"],
           "interface_refs": [],
-          "clearance_min": 0.005,
-          "triangle_budget": 2100
+          "clearance_min": 0.0,
+          "triangle_budget": 2000
         }
       ]
     }
