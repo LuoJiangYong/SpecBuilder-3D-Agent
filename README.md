@@ -49,6 +49,7 @@
 | **Phase 3** | Skill 3 [`asset-realtime-delivery`](skills/asset-realtime-delivery/SKILL.md)（`threejs_glb` 语义保留减面导出与预算验收） | `complete` |
 | **Phase 4** | 三 Skill 端到端契约串联验证、单 Skill 独立隔离测试、对话式路由审阅与安装收口 | `complete` |
 | **Batch 5 (Wave 1 + Stage 0)** | 上游可选视觉/CAD 蓝图路由（`render_blueprint_svg.py`）、L2 悬空体检、L3 预览/防泄露盲审拼板、Skill 2/3 契约初始化脚本 | `complete` |
+| **Batch 6 (Wave 2A)** | Jet Engine v2（零悬空机械配合、`standard`/`hero` 双档、`shot_mode` 有限体积尾焰、程序化磨损热变色 PBR）、Skill 3 真实 Cycles 材质烘焙与 [`Three.js 拆解验收页`](examples/threejs-viewer/index.html) | `complete` |
 
 ---
 

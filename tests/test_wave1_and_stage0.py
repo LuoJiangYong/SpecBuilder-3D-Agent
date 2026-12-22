@@ -176,26 +176,36 @@ class TestContractInitializers(unittest.TestCase):
 @unittest.skipUnless(BLENDER_BIN is not None, "Headless Blender binary not available in this environment")
 class TestWave1HeadlessBlender(unittest.TestCase):
     def test_l2_floating_check_reports_exact_gaps(self) -> None:
-        # Jet-engine v1 has intentional >=0.01m gaps between parts: strict 0.005m catches floating, 0.03m passes
-        rep_strict = l2_mod.run_l2_check(
+        # Jet-engine v2 has precision 0.001-0.002 m mechanical mates: passes strict 0.004 m floating gate!
+        rep_ok = l2_mod.run_l2_check(
             JET_ENGINE_DIR,
             check_floating=True,
-            floating_tolerance=0.005,
+            floating_tolerance=0.004,
             blender_bin=BLENDER_BIN,
         )
-        self.assertFalse(rep_strict["ok"])
-        self.assertIn("L2_FLOATING_PART", {i["code"] for i in rep_strict["issues"]})
-        self.assertAlmostEqual(rep_strict["parts"]["upper_mount_pylon"]["nearest_neighbor"]["gap"], 0.02, places=3)
+        self.assertTrue(rep_ok["ok"], msg=rep_ok)
+        self.assertEqual(rep_ok["stats"]["floating_parts_count"], 0)
+        self.assertLessEqual(rep_ok["parts"]["upper_mount_pylon"]["nearest_neighbor"]["gap"], 0.002)
 
-        rep_relaxed = l2_mod.run_l2_check(
-            JET_ENGINE_DIR,
-            check_floating=True,
-            floating_tolerance=0.04,
-            blender_bin=BLENDER_BIN,
-        )
-        self.assertTrue(rep_relaxed["ok"], msg=rep_relaxed)
-        self.assertEqual(rep_relaxed["stats"]["floating_parts_count"], 0)
-        self.assertAlmostEqual(rep_relaxed["parts"]["fuel_manifold_port"]["nearest_neighbor"]["gap"], 0.03441, places=3)
+        # Negative test: detach upper_mount_pylon saddle feet in a temp copy -> must trigger L2_FLOATING_PART
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "floating_jet"
+            shutil.copytree(JET_ENGINE_DIR, proj)
+            frame_py = proj / "sections" / "s20_frame.py"
+            src = frame_py.read_text(encoding="utf-8")
+            mutated = src.replace("for x_foot in (-0.20, 0.0, 0.20):\n        kit.add_box(bm, center=(x_foot, 0.0, 0.346), size=(0.056, 0.08, 0.020))", "pass")
+            self.assertNotEqual(src, mutated)
+            frame_py.write_text(mutated, encoding="utf-8")
+
+            rep_float = l2_mod.run_l2_check(
+                proj,
+                check_floating=True,
+                floating_tolerance=0.004,
+                blender_bin=BLENDER_BIN,
+            )
+            self.assertFalse(rep_float["ok"])
+            float_issues = [i for i in rep_float["issues"] if i["code"] == "L2_FLOATING_PART"]
+            self.assertTrue(any(i["part_id"] == "upper_mount_pylon" for i in float_issues), msg=rep_float)
 
     def test_render_preview_and_real_blender_blind_sheet(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

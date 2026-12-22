@@ -327,6 +327,35 @@ class TestHeadlessBlenderGlbEndToEnd(unittest.TestCase):
             self.assertEqual(ver["semantic_tree"]["expected_count"], 4)
             self.assertEqual(ver["semantic_tree"]["completeness_ratio"], 1.0)
 
+    def test_cycles_material_baking_embeds_textures_verified_by_glb_budget(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copy(JET_ENGINE_DIR / "parts.json", root / "parts.json")
+            z = root / "jet.zip"
+            pack_rep = pack_bundle.pack_project_bundle(JET_ENGINE_DIR, output_zip=z, bundle_id="jet_b6_bake")
+            self.assertTrue(pack_rep["ok"])
+
+            spec = _base_delivery_spec(
+                "jet.zip",
+                pack_rep["zip_sha256"],
+                budgets={"max_triangles": 6500, "max_file_size_mb": 10.0, "max_draw_calls": 12, "max_texture_size": 256},
+                lod_levels=[],
+                material_baking={"enabled": True, "bake_maps": ["base_color", "roughness"]},
+            )
+            sf = root / "bake-spec.json"
+            sf.write_text(json.dumps(spec), encoding="utf-8")
+
+            exp_rep = export_glb_mod.export_glb(sf, blender_bin=BLENDER_BIN)
+            self.assertTrue(exp_rep["ok"], msg=exp_rep)
+            self.assertTrue(exp_rep["export"]["material_baking"]["enabled"])
+            self.assertEqual(exp_rep["export"]["material_baking"]["objects_baked"], 10)
+
+            ver = verify_glb_mod.verify_glb_against_spec(sf)
+            self.assertTrue(ver["ok"], msg=ver)
+            self.assertEqual(ver["metrics"]["max_texture_dimension"], 256)
+            self.assertEqual(ver["semantic_tree"]["completeness_ratio"], 1.0)
+            self.assertEqual(ver["semantic_tree"]["hierarchy_broken"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

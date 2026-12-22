@@ -119,7 +119,9 @@ flowchart LR
    - 在 `skills/asset-realtime-delivery/scripts/` 增加 `init_delivery_spec.py`（输入 `build_bundle.zip` + `parts.json` 自动算 `sha256`、自动提取 `required_node_ids` 生成合法 `delivery-spec.json`）。
    - **收益**：保持零跨 Skill 耦合，同时将 Agent 手写契约出错率降至接近 0。
 
-### Wave 2（按真实项目痛点触发 — 生产级渲染与 Web 视觉保真）
+### Wave 2（Wave 2A 已在 Batch 6 完成，云端 GPU 待 Batch 7 落地）
+
+> **最新进度**：Jet Engine v2（零悬空连接、程序化做旧/热变色金属、`standard`/`hero` 双档与 `shot_mode` 体积尾焰）、Skill 3 真实 Cycles PBR 纹理烘焙及轻量 `examples/threejs-viewer/index.html` 浏览器拆解验收页已在 **Batch 6** 落地实测；首个云端 GPU Adapter（Modal / RunPod）留待 Batch 7。
 
 4. **接入首个真实云端 GPU Adapter（Skill 2，建议优先 `Modal` 或 `RunPod`）**
    - **选型建议**：
