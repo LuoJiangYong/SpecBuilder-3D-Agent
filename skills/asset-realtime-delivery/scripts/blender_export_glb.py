@@ -372,42 +372,50 @@ def _build_semantic_hierarchy(parts_spec: dict[str, Any], semantic_cfg: dict[str
         # Merge parts inside each section into a single `<section.id>` Mesh Object
         dg = bpy.context.evaluated_depsgraph_get()
         dg.update()
+        to_remove: list[Any] = []
+        created_sections: list[tuple[str, Any, list[Any]]] = []
+
         for sec in parts_spec.get("sections", []):
             sid = sec["id"]
             bm = bmesh.new()
             mats: list[Any] = []
-            part_objs: list[Any] = []
             for part in sec.get("parts", []):
                 pobj = bpy.data.objects.get(part["id"])
                 if pobj is None or pobj.type != "MESH":
                     continue
-                part_objs.append(pobj)
+                to_remove.append(pobj)
                 ev = pobj.evaluated_get(dg)
-                me = ev.to_mesh()
-                me.transform(ev.matrix_world)
+                me_copy = bpy.data.meshes.new_from_object(ev)
+                me_copy.transform(pobj.matrix_world)
                 remap: list[int] = []
-                for mt in me.materials:
+                for mt in me_copy.materials:
                     if mt not in mats:
                         mats.append(mt)
                     remap.append(mats.index(mt))
                 start = len(bm.faces)
-                bm.from_mesh(me)
+                bm.from_mesh(me_copy)
                 bm.faces.ensure_lookup_table()
                 for f in bm.faces[start:]:
                     f.material_index = remap[f.material_index] if remap else 0
-                ev.to_mesh_clear()
+                bpy.data.meshes.remove(me_copy)
 
             merged_mesh = bpy.data.meshes.new(name=sid)
             bm.to_mesh(merged_mesh)
             bm.free()
+            created_sections.append((sid, merged_mesh, mats))
+
+        for pobj in to_remove:
+            bpy.data.objects.remove(pobj, do_unlink=True)
+
+        for sid, merged_mesh, mats in created_sections:
             for mt in mats:
                 merged_mesh.materials.append(mt)
             sec_obj = bpy.data.objects.new(name=sid, object_data=merged_mesh)
             sec_obj["spec_section_id"] = sid
             scene_coll.objects.link(sec_obj)
-            for pobj in part_objs:
-                bpy.data.objects.remove(pobj, do_unlink=True)
             section_nodes_created.append(sid)
+
+        bpy.context.view_layer.update()
 
     return {
         "preserve_section_nodes": preserve_sections,

@@ -23,7 +23,7 @@
 ┌──────────────────────────┐   ┌──────────────────────────────────┐
 │ Skill 2:                 │   │ Skill 3:                         │
 │ skills/compute-render/   │   │ skills/asset-realtime-delivery/  │
-│ [ready]                  │   │ [planned]                        │
+│ [ready]                  │   │ [ready]                          │
 │ 无状态分片渲染与安全销毁  │   │ 语义树保留减面与实时引擎交付     │
 └──────────────────────────┘   └──────────────────────────────────┘
 ```
@@ -41,7 +41,7 @@
 | **Phase 0** | 根治理 `AGENTS.md`、4 份核心契约 Schema、L1 确定性校验器、仓库边界 CI 门禁 | `complete` |
 | **Phase 1** | Skill 1 [`procedural-3d-build`](skills/procedural-3d-build/SKILL.md) + 喷气发动机样机 `examples/jet-engine/`（无头 Blender 5.3.1 闭环） | `complete` |
 | **Phase 2** | Skill 2 [`compute-render`](skills/compute-render/SKILL.md)（`local` 无头分片渲染 + 标准云端扩展协议） | `complete` |
-| **Phase 3** | Skill 3 `asset-realtime-delivery`（`threejs-glb` Target Adapter） | `planned` |
+| **Phase 3** | Skill 3 [`asset-realtime-delivery`](skills/asset-realtime-delivery/SKILL.md)（`threejs_glb` 语义保留减面导出与预算验收） | `complete` |
 | **Phase 4** | 端到端契约串联验证、对话式路由案例审阅与安装收口 | `planned` |
 
 ---
@@ -67,6 +67,10 @@ python skills/procedural-3d-build/scripts/pack_bundle.py \
 python skills/compute-render/scripts/shard_planner.py path/to/render-job.json
 python skills/compute-render/scripts/local_runner.py path/to/render-job.json
 python skills/compute-render/scripts/collect_frames.py path/to/render-job.json
+
+# 4. 单独验证 Skill 3 语义保留减面导出与 Three.js GLB 预算验收（消费 delivery-spec.json + parts.json）
+python skills/asset-realtime-delivery/scripts/blender_export_glb.py path/to/delivery-spec.json
+python skills/asset-realtime-delivery/scripts/verify_glb_budget.py path/to/delivery-spec.json
 ```
 
 ---
