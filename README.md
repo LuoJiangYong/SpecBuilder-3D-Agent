@@ -2,7 +2,11 @@
 
 基于第一性原理的**契约驱动、代码即资产、算力与交付解耦**的硬表面 3D 工程化多智能体 Skill 套件。
 
-核心治理与实施方案详见 [`AGENTS.md`](AGENTS.md) 与 [`docs/implementation-plan.md`](docs/implementation-plan.md)。
+核心治理、实施方案与路由审阅记录详见：
+- 最高治理宪法：[`AGENTS.md`](AGENTS.md)
+- 完整实施方案：[`docs/implementation-plan.md`](docs/implementation-plan.md)
+- 对话式路由审阅记录：[`docs/routing-review-cases.md`](docs/routing-review-cases.md)
+- 跨 Skill 纯数据契约：[`contracts/README.md`](contracts/README.md)
 
 ---
 
@@ -29,12 +33,12 @@
 ```
 
 - **高内聚**：三个 Skill 分别负责“建模收敛”“算力渲染”“实时交付”，互不越界。
-- **低耦合**：三个 Skill 严禁互相引用内部文件，仅通过 [`contracts/`](contracts/README.md) 下的纯数据契约协作，可整套使用，亦可单独安装任意一个。
+- **低耦合**：三个 Skill 严禁互相引用内部文件，仅通过 [`contracts/`](contracts/README.md) 下的纯数据契约协作；自动化隔离测试已验证**删除任意两个 Skill 目录后，剩余单个 Skill 仍可独立运行**。
 - **可扩展**：建模后端（`engines/`）、云算力供应商（`adapters/`）与交付目标（`targets/`）均通过插件化规范扩展。
 
 ---
 
-## 当前实施进度
+## 实施里程碑总览（Phase 0 → Phase 4 全闭环）
 
 | Phase | 范围 | 状态 |
 | :--- | :--- | :--- |
@@ -42,19 +46,43 @@
 | **Phase 1** | Skill 1 [`procedural-3d-build`](skills/procedural-3d-build/SKILL.md) + 喷气发动机样机 `examples/jet-engine/`（无头 Blender 5.3.1 闭环） | `complete` |
 | **Phase 2** | Skill 2 [`compute-render`](skills/compute-render/SKILL.md)（`local` 无头分片渲染 + 标准云端扩展协议） | `complete` |
 | **Phase 3** | Skill 3 [`asset-realtime-delivery`](skills/asset-realtime-delivery/SKILL.md)（`threejs_glb` 语义保留减面导出与预算验收） | `complete` |
-| **Phase 4** | 端到端契约串联验证、对话式路由案例审阅与安装收口 | `planned` |
+| **Phase 4** | 三 Skill 端到端契约串联验证、单 Skill 独立隔离测试、对话式路由审阅与安装收口 | `complete` |
+
+---
+
+## 按需安装指南（通用标准 `SKILL.md`）
+
+兼容 Codex、Claude Code、Antigravity、Hermes 等标准 Agent Skill 宿主；所有脚本仅依赖 **Python 3.11+ 标准库**，运行真实 3D 建模/渲染/GLB 导出需安装 **Blender 5.x**（已在 **Blender 5.3.1** 全链路实测）。
+
+### 方式 A：整套安装（完整三段流水线）
+
+直接克隆本仓库并将 `skills/` 注册至你的 Agent 宿主 Skill 目录（保留同级 `contracts/` 目录）：
+
+```bash
+git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
+cd SpecBuilder-3D-Agent
+python scripts/run_tests.py
+```
+
+### 方式 B：单 Skill 按需独立安装
+
+由于跨 Skill 零引用，你可以**只复制 `contracts/` + 任意单个 `skills/<name>/`** 到目标目录即可独立运行：
+
+- 仅需契约驱动建模与打包：拷贝 `contracts/` + `skills/procedural-3d-build/`
+- 仅需消费代码包执行分片渲染：拷贝 `contracts/` + `skills/compute-render/`
+- 仅需离线资产语义保留导出 Three.js GLB：拷贝 `contracts/` + `skills/asset-realtime-delivery/`
+
+> 如自定义放置 `contracts/` 位置，所有脚本均支持通过 `--contracts-dir <path>` 显式指定契约目录；自定义 Blender 路径可通过 `--blender-bin <path>` 或环境变量 `BLENDER_BIN` 指定。
 
 ---
 
 ## 快速验证与本地质量门
 
-要求：Python 3.11+（纯标准库，零第三方重依赖）；运行真实 L2 几何检查需本机安装 Blender 5.x（已在 **Blender 5.3.1** 实测）。
-
 ```bash
-# 1. 全仓库宪法边界检查 + 全部单测（本机有 Blender 时自动运行真实无头 Blender L2 闭环测试）
+# 1. 全仓库宪法边界检查 + 全部单测、单 Skill 独立测试与三 Skill 无头 Blender 5.3.1 端到端串联测试
 python scripts/run_tests.py
 
-# 2. 单独验证喷气发动机样机完整 Skill 1 闭环
+# 2. Skill 1：喷气发动机样机 L1 契约校验 → DAG 增量影响分析 → L2 无头体检 → KB 级确定性打包
 python contracts/validators/validate_parts.py examples/jet-engine/parts.json
 python skills/procedural-3d-build/scripts/dag_impact.py examples/jet-engine/parts.json --changed-parts exhaust_diffuser
 python skills/procedural-3d-build/scripts/l2_geometry_check.py --project-dir examples/jet-engine --seed 42
@@ -63,12 +91,12 @@ python skills/procedural-3d-build/scripts/pack_bundle.py \
   --bundle-id jet_engine_v1 \
   --output-zip dist/jet_engine_bundle.zip
 
-# 3. 单独验证 Skill 2 无状态分片渲染与缺帧校验（消费 build_bundle.zip + render-job.json）
+# 3. Skill 2：消费 build_bundle.zip + render-job.json 执行无状态分片渲染与缺帧验收
 python skills/compute-render/scripts/shard_planner.py path/to/render-job.json
 python skills/compute-render/scripts/local_runner.py path/to/render-job.json
 python skills/compute-render/scripts/collect_frames.py path/to/render-job.json
 
-# 4. 单独验证 Skill 3 语义保留减面导出与 Three.js GLB 预算验收（消费 delivery-spec.json + parts.json）
+# 4. Skill 3：消费 delivery-spec.json + parts.json 执行语义保留减面导出与 GLB 预算验收
 python skills/asset-realtime-delivery/scripts/blender_export_glb.py path/to/delivery-spec.json
 python skills/asset-realtime-delivery/scripts/verify_glb_budget.py path/to/delivery-spec.json
 ```
@@ -77,4 +105,4 @@ python skills/asset-realtime-delivery/scripts/verify_glb_budget.py path/to/deliv
 
 ## 致谢与参考来源
 
-- 无头 Blender 5.x `bmesh` 建模实践、Parts Inspector 算术复核与反确认偏误盲审经验部分参考开源项目 [`cth9191/blender-to-web`](https://github.com/cth9191/blender-to-web)（MIT License），并已严格按本仓库 [`AGENTS.md`](AGENTS.md) 第一性原理完成纯契约解耦重构。
+- 无头 Blender 5.x `bmesh` 建模实践、Parts Inspector 算术复核、反确认偏误盲审协议与 Web 3D 减面避坑经验部分参考开源项目 [`cth9191/blender-to-web`](https://github.com/cth9191/blender-to-web)（MIT License），并已严格按本仓库 [`AGENTS.md`](AGENTS.md) 第一性原理完成纯契约解耦重构。
