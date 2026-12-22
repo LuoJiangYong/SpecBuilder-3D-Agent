@@ -109,6 +109,8 @@ def run_l2_check(
     entrypoint_rel: str = "build.py",
     seed: int = 42,
     tolerance: float = 1e-4,
+    check_floating: bool = False,
+    floating_tolerance: float = 0.005,
     blender_bin: str | None = None,
     save_blend: Path | None = None,
     timeout_seconds: int = 120,
@@ -153,9 +155,13 @@ def run_l2_check(
             str(seed),
             "--tolerance",
             str(tolerance),
+            "--floating-tolerance",
+            str(floating_tolerance),
             "--report-json",
             str(report_path),
         ]
+        if check_floating:
+            cmd.append("--check-floating")
         if save_blend is not None:
             cmd.extend(["--save-blend", str(save_blend.resolve())])
 
@@ -440,6 +446,54 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                 }
             )
 
+    # Nearest-neighbor physical gap & optional floating-part check (BVHTree.find_nearest)
+    floating_tol = float(args.floating_tolerance)
+    floating_parts: list[str] = []
+    if len(sorted_pids) >= 2:
+        for pid in sorted_pids:
+            verts_a = part_meshes[pid][0]
+            step_a = max(1, len(verts_a) // 2000)
+            best_gap = float("inf")
+            best_other: str | None = None
+            for other in sorted_pids:
+                if other == pid:
+                    continue
+                if part_bvhs[pid].overlap(part_bvhs[other]):
+                    best_gap = 0.0
+                    best_other = other
+                    break
+                bvh_b = part_bvhs[other]
+                for pt in verts_a[::step_a]:
+                    hit = bvh_b.find_nearest(pt)
+                    if hit[0] is not None and hit[3] < best_gap:
+                        best_gap = float(hit[3])
+                        best_other = other
+                # Also check B -> A sampled vertices for symmetric minimum gap
+                verts_b = part_meshes[other][0]
+                step_b = max(1, len(verts_b) // 2000)
+                bvh_a = part_bvhs[pid]
+                for pt in verts_b[::step_b]:
+                    hit = bvh_a.find_nearest(pt)
+                    if hit[0] is not None and hit[3] < best_gap:
+                        best_gap = float(hit[3])
+                        best_other = other
+
+            gap_val = round(best_gap, 5) if best_gap < float("inf") else None
+            part_metrics[pid]["nearest_neighbor"] = {"part_id": best_other, "gap": gap_val}
+            if args.check_floating and (gap_val is None or gap_val > floating_tol):
+                floating_parts.append(pid)
+                issues.append(
+                    {
+                        "code": "L2_FLOATING_PART",
+                        "section_id": part_metrics[pid]["section_id"],
+                        "part_id": pid,
+                        "nearest_part_id": best_other,
+                        "gap": gap_val,
+                        "floating_tolerance": floating_tol,
+                        "message": f"Part '{pid}' is isolated/floating: nearest neighbor '{best_other}' is {gap_val} away (> {floating_tol})",
+                    }
+                )
+
     total_budget = parts_spec.get("quality_gates", {}).get("total_triangle_budget")
     if total_budget is not None and total_triangles > total_budget:
         issues.append(
@@ -456,12 +510,15 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
         "project_id": parts_spec.get("project_id", ""),
         "seed": int(args.seed),
         "tolerance": tol,
+        "check_floating": bool(args.check_floating),
+        "floating_tolerance": floating_tol,
         "issue_count": len(issues),
         "issues": issues,
         "stats": {
             "sections_expected": len(parts_spec.get("sections", [])),
             "parts_checked": len(part_metrics),
             "bvh_pairs_checked": bvh_pairs_checked,
+            "floating_parts_count": len(floating_parts),
             "total_triangles": total_triangles,
             "total_triangle_budget": total_budget,
         },
@@ -484,6 +541,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--entrypoint", type=str, default="build.py", help="Relative path to build.py")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic build seed")
     parser.add_argument("--tolerance", type=float, default=1e-4, help="AABB containment tolerance in project units")
+    parser.add_argument("--check-floating", action="store_true", help="Flag parts whose nearest neighbor gap exceeds --floating-tolerance")
+    parser.add_argument("--floating-tolerance", type=float, default=0.005, help="Max physical gap for non-floating contact check")
     parser.add_argument("--blender-bin", type=str, default=None, help="Optional explicit path to Blender binary")
     parser.add_argument("--save-blend", type=Path, default=None, help="Optional temporary .blend output path")
     parser.add_argument("--report-json", type=Path, default=None, help="Optional output path for JSON report")
@@ -500,6 +559,8 @@ def main(argv: list[str] | None = None) -> int:
         entrypoint_rel=args.entrypoint,
         seed=args.seed,
         tolerance=args.tolerance,
+        check_floating=args.check_floating,
+        floating_tolerance=args.floating_tolerance,
         blender_bin=args.blender_bin,
         save_blend=args.save_blend,
     )
