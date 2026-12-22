@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ REQUIRED_ROOT_FILES = [
 ]
 
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", "node_modules"}
+LOCAL_RUNTIME_DIRS = {"dist", "build", "output", "renders", "tmp", ".cache"}
 TEXT_EXTS = {".md", ".py", ".json", ".yml", ".yaml", ".toml", ".txt", ".sh", ".ps1"}
 FORBIDDEN_BINARY_EXTS = {".blend", ".blend1", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".usd", ".usdz", ".zip", ".mp4", ".mov", ".exr"}
 MAX_REPO_FILE_BYTES = 2 * 1024 * 1024
@@ -46,10 +48,35 @@ SECRET_PATTERNS = [
 ]
 
 
+def _tracked_runtime_dirs(repo_root: Path) -> set[str]:
+    """Return runtime dir names that contain git-tracked files (must still be scanned)."""
+    if not (repo_root / ".git").exists():
+        return set(LOCAL_RUNTIME_DIRS)
+    tracked: set[str] = set()
+    for dname in LOCAL_RUNTIME_DIRS:
+        if not (repo_root / dname).is_dir():
+            continue
+        proc = subprocess.run(
+            ["git", "ls-files", dname],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            tracked.add(dname)
+    return tracked
+
+
 def _iter_repo_files(repo_root: Path) -> list[Path]:
+    tracked_runtime = _tracked_runtime_dirs(repo_root)
+    ignored_runtime = LOCAL_RUNTIME_DIRS - tracked_runtime
     result: list[Path] = []
     for path in repo_root.rglob("*"):
-        if any(part in SKIP_DIRS for part in path.relative_to(repo_root).parts):
+        rel_parts = path.relative_to(repo_root).parts
+        if any(part in SKIP_DIRS for part in rel_parts):
+            continue
+        if rel_parts and rel_parts[0] in ignored_runtime:
             continue
         if path.is_file():
             result.append(path)

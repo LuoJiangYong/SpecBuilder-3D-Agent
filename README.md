@@ -2,8 +2,9 @@
 
 基于第一性原理的**契约驱动、代码即资产、算力与交付解耦**的硬表面 3D 工程化多智能体 Skill 套件。
 
-核心治理、实施方案、复盘与路由审阅记录详见：
+核心治理、实施方案、复盘、体验指南与路由审阅记录详见：
 - 最高治理宪法：[`AGENTS.md`](AGENTS.md)
+- 一键体验与本地演示归档：[`examples/README.md`](examples/README.md) · [`docs/showcase/README.md`](docs/showcase/README.md)
 - 完整实施方案：[`docs/implementation-plan.md`](docs/implementation-plan.md)
 - 架构复盘与后续演进路线：[`docs/architecture-retrospective-and-roadmap.md`](docs/architecture-retrospective-and-roadmap.md)
 - 对话式路由审阅记录：[`docs/routing-review-cases.md`](docs/routing-review-cases.md)
