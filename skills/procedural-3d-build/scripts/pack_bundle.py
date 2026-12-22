@@ -21,7 +21,25 @@ from typing import Any
 
 FIXED_ZIP_DATETIME = (2020, 1, 1, 0, 0, 0)
 DEFAULT_CREATED_AT = "2020-01-01T00:00:00Z"
-SKIP_DIR_NAMES = {"__pycache__", ".git", ".pytest_cache", ".venv", "venv", "node_modules", "renders", "previews", "logs", "out", "tmp", "dist"}
+SKIP_DIR_NAMES = {
+    "__pycache__",
+    ".git",
+    ".pytest_cache",
+    ".venv",
+    "venv",
+    "node_modules",
+    "renders",
+    "previews",
+    "logs",
+    "out",
+    "tmp",
+    "dist",
+    "concepts",
+    "views",
+    "refs",
+    "review",
+    "blueprints",
+}
 FORBIDDEN_BUNDLE_EXTS = {".blend", ".blend1", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".usd", ".usdz", ".zip", ".mp4", ".mov", ".exr", ".pyc", ".pyo"}
 INCLUDED_TEXT_EXTS = {".py", ".json", ".md", ".txt", ".toml", ".yaml", ".yml"}
 

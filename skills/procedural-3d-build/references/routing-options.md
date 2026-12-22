@@ -6,6 +6,13 @@
 
 ## 1. 关键分叉选项清单
 
+### 0. 上游视觉探索与工程蓝图路线（可选 Stage 0，见 [preproduction-visuals.md](preproduction-visuals.md)）
+- **路线 A（直出契约 + 确定性蓝图）**：已有清晰尺寸/图纸 → 直接起草 `parts.json`，并用 `scripts/render_blueprint_svg.py` 输出数学闭合的三视图工程蓝图 `.svg`。
+- **路线 B（视觉探索先行）**：想法尚模糊 → 先生成无字概念图与无字正交四视图（严禁由生图模型画假尺寸），再换算比例落盘 `parts.json` 并由 `render_blueprint_svg.py` 生成真工程蓝图。生图来源按真实环境三选一：
+  - `host_native`：调用当前 Agent 宿主原生生图能力（如 Antigravity `image-generator` 或已接入的生图 MCP 工具）；
+  - `external_api`：调用用户已配置的外部生图 CLI/API（凭环境变量运行）；
+  - `user_supplied`：使用用户自备本地参考图。
+
 ### A. 建模引擎后端（`engine.name`）
 - **`blender`（推荐 / 当前可用）**：无头 Blender 5.x（已在 5.3.1 实测），通过 `bmesh` 构建确定性硬表面网格并支持 L2 BVH 碰撞体检，详见 [../engines/blender-headless.md](../engines/blender-headless.md)。
 - **`cadquery`（`planned`）**：参数化 B-Rep/STEP 实体内核后端（当前未实现，暂不可执行）。
