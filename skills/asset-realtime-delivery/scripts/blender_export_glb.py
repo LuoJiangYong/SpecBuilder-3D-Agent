@@ -21,7 +21,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import inspect
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -474,6 +476,172 @@ def _apply_budget_decimation(target_max_tris: int, explicit_ratio: float | None 
     }
 
 
+def _bake_object_pbr_maps(obj: Any, bake_maps: list[str], tex_size: int) -> dict[str, Any]:
+    """Unwrap UVs and run headless Blender 5.x Cycles PBR baking, rewiring a glTF-native baked material."""
+    import bpy  # type: ignore
+
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8
+    scene.cycles.use_adaptive_sampling = False
+    scene.cycles.use_denoising = False
+    scene.render.bake.margin = 4
+    scene.render.bake.use_clear = True
+
+    # Ensure clean selection & apply modifiers before UV unwrap / bake
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    for mod in list(obj.modifiers):
+        try:
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        except Exception:
+            pass
+
+    if not obj.data.uv_layers:
+        obj.data.uv_layers.new(name="UVMap")
+    obj.data.uv_layers.active_index = 0
+
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    orig_mats = list(obj.data.materials)
+    baked_images: dict[str, Any] = {}
+
+    for map_name in bake_maps:
+        img = bpy.data.images.new(name=f"{obj.name}_{map_name}", width=tex_size, height=tex_size, alpha=False)
+        try:
+            img.colorspace_settings.name = "sRGB" if map_name == "base_color" else "Non-Color"
+        except Exception:
+            pass
+
+        temp_nodes: list[tuple[Any, Any]] = []
+        restore_links: list[tuple[Any, Any, Any]] = []
+        temp_emit_nodes: list[tuple[Any, Any]] = []
+
+        for mat in orig_mats:
+            if mat is None:
+                continue
+            if mat.node_tree is None:
+                mat.use_nodes = True
+            tree = mat.node_tree
+            tex_node = tree.nodes.new("ShaderNodeTexImage")
+            tex_node.image = img
+            tree.nodes.active = tex_node
+            temp_nodes.append((tree, tex_node))
+
+            if map_name == "metallic":
+                bsdf = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                out = next((n for n in tree.nodes if n.type == "OUTPUT_MATERIAL"), None)
+                if bsdf is not None and out is not None:
+                    surf_in = out.inputs["Surface"]
+                    prev_from = surf_in.links[0].from_socket if surf_in.is_linked else None
+                    emit = tree.nodes.new("ShaderNodeEmission")
+                    m_in = bsdf.inputs["Metallic"]
+                    if m_in.is_linked:
+                        tree.links.new(m_in.links[0].from_socket, emit.inputs["Color"])
+                    else:
+                        mv = float(m_in.default_value)
+                        emit.inputs["Color"].default_value = (mv, mv, mv, 1.0)
+                    tree.links.new(emit.outputs["Emission"], surf_in)
+                    restore_links.append((tree, surf_in, prev_from))
+                    temp_emit_nodes.append((tree, emit))
+
+        if map_name == "base_color":
+            scene.render.bake.use_pass_direct = False
+            scene.render.bake.use_pass_indirect = False
+            scene.render.bake.use_pass_color = True
+            bpy.ops.object.bake(type="DIFFUSE")
+        elif map_name == "roughness":
+            bpy.ops.object.bake(type="ROUGHNESS")
+        elif map_name == "normal":
+            bpy.ops.object.bake(type="NORMAL")
+        elif map_name == "ao":
+            bpy.ops.object.bake(type="AO")
+        elif map_name == "metallic":
+            bpy.ops.object.bake(type="EMIT")
+
+        for tree, surf_in, prev_from in restore_links:
+            for lk in list(surf_in.links):
+                tree.links.remove(lk)
+            if prev_from is not None:
+                tree.links.new(prev_from, surf_in)
+        for tree, en in temp_emit_nodes:
+            tree.nodes.remove(en)
+        for tree, tn in temp_nodes:
+            tree.nodes.remove(tn)
+
+        img.pack()
+        baked_images[map_name] = img
+
+    # Build clean glTF-native baked Principled BSDF material referencing baked PNGs
+    baked_mat = bpy.data.materials.new(name=f"{obj.name}_baked_pbr")
+    if baked_mat.node_tree is None:
+        baked_mat.use_nodes = True
+    tree = baked_mat.node_tree
+    nodes, links = tree.nodes, tree.links
+    nodes.clear()
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    # Preserve scalar metallic/roughness fallback from original material if not baked
+    if orig_mats and orig_mats[0] is not None and orig_mats[0].node_tree is not None:
+        orig_bsdf = next((n for n in orig_mats[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if orig_bsdf is not None:
+            bsdf.inputs["Metallic"].default_value = float(orig_bsdf.inputs["Metallic"].default_value)
+            bsdf.inputs["Roughness"].default_value = float(orig_bsdf.inputs["Roughness"].default_value)
+
+    if "base_color" in baked_images:
+        n = nodes.new("ShaderNodeTexImage")
+        n.image = baked_images["base_color"]
+        links.new(n.outputs["Color"], bsdf.inputs["Base Color"])
+    if "roughness" in baked_images:
+        n = nodes.new("ShaderNodeTexImage")
+        n.image = baked_images["roughness"]
+        links.new(n.outputs["Color"], bsdf.inputs["Roughness"])
+    if "metallic" in baked_images:
+        n = nodes.new("ShaderNodeTexImage")
+        n.image = baked_images["metallic"]
+        links.new(n.outputs["Color"], bsdf.inputs["Metallic"])
+    if "normal" in baked_images:
+        n = nodes.new("ShaderNodeTexImage")
+        n.image = baked_images["normal"]
+        nm = nodes.new("ShaderNodeNormalMap")
+        links.new(n.outputs["Color"], nm.inputs["Color"])
+        links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+
+    obj.data.materials.clear()
+    obj.data.materials.append(baked_mat)
+    return {"object": obj.name, "maps_baked": list(baked_images.keys()), "texture_size": tex_size}
+
+
+def _apply_material_baking(spec_data: dict[str, Any]) -> dict[str, Any]:
+    """Run Cycles texture baking across scene mesh objects when material_baking.enabled is true."""
+    import bpy  # type: ignore
+
+    mb = spec_data.get("material_baking") or {}
+    if not mb.get("enabled", False):
+        return {"enabled": False, "objects_baked": 0, "maps": []}
+
+    bake_maps = list(mb.get("bake_maps", []))
+    tex_size = int(spec_data["budgets"]["max_texture_size"])
+    baked_records: list[dict[str, Any]] = []
+    for obj in sorted((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: o.name):
+        baked_records.append(_bake_object_pbr_maps(obj, bake_maps, tex_size))
+
+    return {
+        "enabled": True,
+        "texture_size": tex_size,
+        "maps": bake_maps,
+        "objects_baked": len(baked_records),
+        "details": baked_records,
+    }
+
+
 def _invoke_gltf_export(filepath: Path) -> None:
     import bpy  # type: ignore
 
@@ -506,7 +674,10 @@ def _run_inner_export(args: argparse.Namespace) -> int:
         if str(bundle_root) not in sys.path:
             sys.path.insert(0, str(bundle_root))
         entry_mod = _load_module("specbuilder_deliver_entry", entry_path)
-        entry_mod.build_scene(parts_spec, seed=int(manifest["deterministic_seed"]))
+        params = manifest.get("parameters") or {}
+        sig = inspect.signature(entry_mod.build_scene)
+        extra_kwargs = {k: v for k, v in params.items() if k in sig.parameters}
+        entry_mod.build_scene(parts_spec, seed=int(manifest["deterministic_seed"]), **extra_kwargs)
     else:
         bpy.ops.wm.open_mainfile(filepath=str(args.source_path.resolve()))
 
@@ -520,6 +691,7 @@ def _run_inner_export(args: argparse.Namespace) -> int:
     primary_ratio = float(lods[0]["ratio"]) if lods and lods[0]["level"] == 0 else None
     primary_cap = min(max_tris, int(lods[0]["max_triangles"])) if lods and lods[0]["level"] == 0 else max_tris
     decim_info = _apply_budget_decimation(primary_cap, explicit_ratio=primary_ratio)
+    baking_info = _apply_material_baking(spec_data)
 
     out_path = args.output_path.resolve()
     _invoke_gltf_export(out_path)
@@ -557,6 +729,7 @@ def _run_inner_export(args: argparse.Namespace) -> int:
         "blender_version": bpy.app.version_string,
         "hierarchy": hierarchy_info,
         "decimation": decim_info,
+        "material_baking": baking_info,
         "exported_files": exported_files,
     }
     args.report_json.write_text(json.dumps(inner_rep, ensure_ascii=False, indent=2), encoding="utf-8")

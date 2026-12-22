@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import inspect
 import json
 import math
 import os
@@ -501,7 +502,10 @@ def _run_inner_blender_shard(args: argparse.Namespace) -> int:
         sys.path.insert(0, str(bundle_root))
     entry_mod = _load_module("specbuilder_render_entry", entry_path)
     seed = int(manifest["deterministic_seed"])
-    entry_mod.build_scene(parts_spec, seed=seed)
+    params = manifest.get("parameters") or {}
+    sig = inspect.signature(entry_mod.build_scene)
+    extra_kwargs = {k: v for k, v in params.items() if k in sig.parameters}
+    entry_mod.build_scene(parts_spec, seed=seed, **extra_kwargs)
 
     scene = bpy.context.scene
     cam_obj, center, span = _setup_deterministic_studio(parts_spec)
