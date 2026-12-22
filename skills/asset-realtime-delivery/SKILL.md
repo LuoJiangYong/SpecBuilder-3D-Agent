@@ -26,7 +26,7 @@ description: 离线硬表面 3D 资产面向实时引擎的语义保留交付 Sk
 
 完整减面、层级构建、烘焙与验收规范见 [optimization-pipeline.md](references/optimization-pipeline.md)：
 
-1. **契约交叉预检**：运行 `validate_delivery_spec.py <delivery-spec.json> --parts-spec <parts.json>`，校验预算、LOD 单调递减、`bake_maps` 合法性及 `required_node_ids` 均存在于 `parts.json`。
+1. **契约初始化与交叉预检**：可用 `scripts/init_delivery_spec.py` 自动算哈希并从 `parts.json` 提取 `required_node_ids`，再运行 `validate_delivery_spec.py <delivery-spec.json> --parts-spec <parts.json>` 校验预算、LOD 单调递减与 `bake_maps`。
 2. **无头语义保留减面与导出**：运行 `scripts/blender_export_glb.py <delivery-spec.json>`，校验 `source_ref.sha256`，在隔离临时目录无状态重建（`try/finally` 强清理），按 `parts.json` 建立 `<section.id> → <part.id>` 显式父子层级、执行护件减面并导出 `.glb`（及可选多级 LOD）。
 3. **二进制 GLB 预算与语义树验收**：运行 `scripts/verify_glb_budget.py <delivery-spec.json>` 直接解析 `.glb` 二进制块，核验面数、体积、Draw Call、内嵌贴图尺寸与节点完整率（100%）。
 

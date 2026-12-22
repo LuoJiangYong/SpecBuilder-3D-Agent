@@ -24,7 +24,7 @@ description: 无状态代码包分布式渲染调度 Skill。仅消费 build_bun
 
 完整分片、容错与回收协议见 [dispatch-protocol.md](references/dispatch-protocol.md)，严禁跳过校验或销毁步骤：
 
-1. **契约与哈希门禁**：运行 `validate_render_job.py` 校验安全闸门，核验 `build_bundle.zip` 的实际 SHA256 与 `render-job.json -> bundle_ref.sha256` 一致。
+1. **契约初始化与哈希门禁**：可用 `scripts/init_render_job.py` 从 `build_bundle.zip` 自动算哈希生成作业草案，再运行 `validate_render_job.py` 校验安全闸门，核验 `build_bundle.zip` 的实际 SHA256 与 `render-job.json -> bundle_ref.sha256` 一致。
 2. **确定性分片规划**：运行 `scripts/shard_planner.py` 生成帧区间分片计划（支持 `--skip-existing` 断点续渲）。
 3. **无状态重建与渲染（`try/finally` 强销毁）**：运行 `scripts/local_runner.py` 在隔离临时目录解包并经 `validate_bundle.py` 校验，逐片启动无头 Blender 5.x 重建渲染；无论成功或异常，在 `finally` 中强制清理临时工作区并记录销毁证据。
 4. **帧完整性回收校验**：运行 `scripts/collect_frames.py` 检查缺帧、空文件、图像魔数与目标分辨率一致率，并输出帧级 SHA256 清单。

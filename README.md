@@ -48,6 +48,7 @@
 | **Phase 2** | Skill 2 [`compute-render`](skills/compute-render/SKILL.md)（`local` 无头分片渲染 + 标准云端扩展协议） | `complete` |
 | **Phase 3** | Skill 3 [`asset-realtime-delivery`](skills/asset-realtime-delivery/SKILL.md)（`threejs_glb` 语义保留减面导出与预算验收） | `complete` |
 | **Phase 4** | 三 Skill 端到端契约串联验证、单 Skill 独立隔离测试、对话式路由审阅与安装收口 | `complete` |
+| **Batch 5 (Wave 1 + Stage 0)** | 上游可选视觉/CAD 蓝图路由（`render_blueprint_svg.py`）、L2 悬空体检、L3 预览/防泄露盲审拼板、Skill 2/3 契约初始化脚本 | `complete` |
 
 ---
 
@@ -83,23 +84,26 @@ python scripts/run_tests.py
 # 1. 全仓库宪法边界检查 + 全部单测、单 Skill 独立测试与三 Skill 无头 Blender 5.3.1 端到端串联测试
 python scripts/run_tests.py
 
-# 2. Skill 1：喷气发动机样机 L1 契约校验 → DAG 增量影响分析 → L2 无头体检 → KB 级确定性打包
+# 2. Skill 1：喷气发动机样机 L1 契约校验 → 三视图蓝图 → DAG 增量分析 → L2 无头体检 → L3 预览/盲审拼板 → KB 级打包
 python contracts/validators/validate_parts.py examples/jet-engine/parts.json
+python skills/procedural-3d-build/scripts/render_blueprint_svg.py examples/jet-engine/parts.json --output dist/blueprint.svg
 python skills/procedural-3d-build/scripts/dag_impact.py examples/jet-engine/parts.json --changed-parts exhaust_diffuser
 python skills/procedural-3d-build/scripts/l2_geometry_check.py --project-dir examples/jet-engine --seed 42
+python skills/procedural-3d-build/scripts/render_preview.py --project-dir examples/jet-engine --output-dir dist/previews --views q_front,side --colors section
 python skills/procedural-3d-build/scripts/pack_bundle.py \
   --project-dir examples/jet-engine \
   --bundle-id jet_engine_v1 \
   --output-zip dist/jet_engine_bundle.zip
 
-# 3. Skill 2：消费 build_bundle.zip + render-job.json 执行无状态分片渲染与缺帧验收
-python skills/compute-render/scripts/shard_planner.py path/to/render-job.json
-python skills/compute-render/scripts/local_runner.py path/to/render-job.json
-python skills/compute-render/scripts/collect_frames.py path/to/render-job.json
+# 3. Skill 2：一键初始化 render-job.json → 无状态分片渲染与缺帧验收
+python skills/compute-render/scripts/init_render_job.py --bundle-zip dist/jet_engine_bundle.zip --job-id jet_render_v1 --output dist/render-job.json
+python skills/compute-render/scripts/local_runner.py dist/render-job.json
+python skills/compute-render/scripts/collect_frames.py dist/render-job.json
 
-# 4. Skill 3：消费 delivery-spec.json + parts.json 执行语义保留减面导出与 GLB 预算验收
-python skills/asset-realtime-delivery/scripts/blender_export_glb.py path/to/delivery-spec.json
-python skills/asset-realtime-delivery/scripts/verify_glb_budget.py path/to/delivery-spec.json
+# 4. Skill 3：一键初始化 delivery-spec.json → 语义保留减面导出与 GLB 预算验收
+python skills/asset-realtime-delivery/scripts/init_delivery_spec.py --source dist/jet_engine_bundle.zip --delivery-id jet_glb_v1 --output dist/delivery-spec.json --max-triangles 4000
+python skills/asset-realtime-delivery/scripts/blender_export_glb.py dist/delivery-spec.json
+python skills/asset-realtime-delivery/scripts/verify_glb_budget.py dist/delivery-spec.json
 ```
 
 ---

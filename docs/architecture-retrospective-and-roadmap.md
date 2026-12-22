@@ -105,7 +105,9 @@ flowchart LR
 
 遵循 [`AGENTS.md`](../AGENTS.md) §4.1 **“极简优先（No abstraction before pain is real）”** 与 **“可扩展（通过 `engines/` / `adapters/` / `targets/` 增量扩展，不重写主干）”** 原则，建议按以下三波次按需演进：
 
-### Wave 1（强烈建议优先 — 补齐实战闭环与低摩擦体验，ROI 最高）
+### Wave 1（✅ 已在 Batch 5 完成 — 确定性工程底座与 Stage 0 上游路由）
+
+> **最新进度**：以下 Wave 1 全部工具及 Stage 0 上游双轨路由（`preproduction-visuals.md` + `render_blueprint_svg.py`）已在 **Batch 5** 全部落地并经无头 Blender 5.3.1 与 CI 实测验收。
 
 1. **L2 接触与悬空体检升级（Skill 1）**
    - 在 [`l2_geometry_check.py`](../skills/procedural-3d-build/scripts/l2_geometry_check.py) 中新增可选 `--check-floating` / 接口对接距离检查：利用 `BVHTree.find_nearest` 报告每个部件到最近邻部件的真实物理间隙，并与 `interfaces[*].tolerance` 对比，将“悬空支架/未接法兰”前移到零 LLM 成本的 L2 拦截。
