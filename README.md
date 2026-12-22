@@ -23,7 +23,7 @@
 ┌──────────────────────────┐   ┌──────────────────────────────────┐
 │ Skill 2:                 │   │ Skill 3:                         │
 │ skills/compute-render/   │   │ skills/asset-realtime-delivery/  │
-│ [planned]                │   │ [planned]                        │
+│ [ready]                  │   │ [planned]                        │
 │ 无状态分片渲染与安全销毁  │   │ 语义树保留减面与实时引擎交付     │
 └──────────────────────────┘   └──────────────────────────────────┘
 ```
@@ -40,7 +40,7 @@
 | :--- | :--- | :--- |
 | **Phase 0** | 根治理 `AGENTS.md`、4 份核心契约 Schema、L1 确定性校验器、仓库边界 CI 门禁 | `complete` |
 | **Phase 1** | Skill 1 [`procedural-3d-build`](skills/procedural-3d-build/SKILL.md) + 喷气发动机样机 `examples/jet-engine/`（无头 Blender 5.3.1 闭环） | `complete` |
-| **Phase 2** | Skill 2 `compute-render`（`local` Adapter + 标准云端扩展协议） | `planned` |
+| **Phase 2** | Skill 2 [`compute-render`](skills/compute-render/SKILL.md)（`local` 无头分片渲染 + 标准云端扩展协议） | `complete` |
 | **Phase 3** | Skill 3 `asset-realtime-delivery`（`threejs-glb` Target Adapter） | `planned` |
 | **Phase 4** | 端到端契约串联验证、对话式路由案例审阅与安装收口 | `planned` |
 
@@ -62,6 +62,11 @@ python skills/procedural-3d-build/scripts/pack_bundle.py \
   --project-dir examples/jet-engine \
   --bundle-id jet_engine_v1 \
   --output-zip dist/jet_engine_bundle.zip
+
+# 3. 单独验证 Skill 2 无状态分片渲染与缺帧校验（消费 build_bundle.zip + render-job.json）
+python skills/compute-render/scripts/shard_planner.py path/to/render-job.json
+python skills/compute-render/scripts/local_runner.py path/to/render-job.json
+python skills/compute-render/scripts/collect_frames.py path/to/render-job.json
 ```
 
 ---
