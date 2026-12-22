@@ -1,4 +1,4 @@
-"""Section 10_core: Axial engine core (intake_cone, compressor_stage, combustor_core) — v2."""
+"""Section 10_core: Axial engine core with twisted airfoil blades & fuel injector bosses — v3."""
 
 from __future__ import annotations
 
@@ -12,15 +12,15 @@ import kit
 def _build_intake_cone(part_def: dict[str, Any], collection: Any, materials: dict[str, Any], detail: dict[str, Any]) -> Any:
     bm = bmesh.new()
     seg = int(detail["seg_main"])
-    # Aerodynamic stepped nose spinner cone strictly within X in [-0.909, -0.541], r <= 0.19
-    # Rear mating lip at X=-0.541 leaves exact 0.001 m precision mate to compressor_stage (-0.540).
+    # Aerodynamic ogive spinner cone strictly within X in [-0.909, -0.541], r <= 0.19
     profile = [
         (-0.905, 0.0),
-        (-0.885, 0.034),
-        (-0.790, 0.108),
-        (-0.675, 0.160),
-        (-0.600, 0.184),
-        (-0.594, 0.172),
+        (-0.888, 0.032),
+        (-0.825, 0.088),
+        (-0.735, 0.142),
+        (-0.640, 0.174),
+        (-0.598, 0.184),
+        (-0.592, 0.172),
         (-0.562, 0.172),
         (-0.558, 0.186),
         (-0.541, 0.186),
@@ -28,7 +28,7 @@ def _build_intake_cone(part_def: dict[str, Any], collection: Any, materials: dic
     ]
     kit.add_lathe_x(bm, profile, segments=seg, closed=False)
 
-    # Rear mounting flange bolt ring (strictly inside X <= -0.541, r <= 0.186)
+    # Rear mounting flange hex bolt ring
     kit.add_bolt_ring_x(
         bm,
         x_pos=-0.554,
@@ -44,8 +44,7 @@ def _build_intake_cone(part_def: dict[str, Any], collection: Any, materials: dic
 def _build_compressor_stage(part_def: dict[str, Any], collection: Any, materials: dict[str, Any], detail: dict[str, Any]) -> Any:
     bm = bmesh.new()
     seg = int(detail["seg_main"])
-    # Multi-stage rotor hub strictly within X in [-0.540, 0.099], r <= 0.285
-    # Front lip (-0.540) mates intake_cone (-0.541); rear lip (0.099) mates combustor_core (0.100).
+    # Stepped multi-stage rotor drum strictly within X in [-0.540, 0.099], r <= 0.285
     hub_profile = [
         (-0.540, 0.0),
         (-0.540, 0.195),
@@ -62,21 +61,25 @@ def _build_compressor_stage(part_def: dict[str, Any], collection: Any, materials
     ]
     kit.add_lathe_x(bm, hub_profile, segments=seg, closed=False)
 
+    # Multi-stage counter-pitched twisted airfoil rotor/stator blades
     stages = int(detail["blade_stages"])
     bcount = int(detail["blade_count"])
-    x_lo, x_hi = -0.440, 0.030
+    x_lo, x_hi = -0.445, 0.030
     for s_idx in range(stages):
         u = s_idx / max(stages - 1, 1)
         x_pos = x_lo + (x_hi - x_lo) * u
-        kit.add_radial_box_array_x(
+        direction = 1.0 if s_idx % 2 == 0 else -1.0
+        kit.add_twisted_airfoil_blades_x(
             bm,
             x_center=x_pos,
-            x_len=0.036 if stages <= 3 else 0.022,
-            r_inner=0.205,
-            r_outer=0.280,
-            thickness=0.011 if stages <= 3 else 0.007,
+            chord=0.046 if stages <= 3 else 0.028,
+            thickness=0.010 if stages <= 3 else 0.007,
+            r_inner=0.198,
+            r_outer=0.279,
             count=bcount,
-            phase_deg=(s_idx * 7.5),
+            pitch_root_deg=26.0 * direction,
+            pitch_tip_deg=50.0 * direction,
+            phase_deg=(s_idx * 9.0),
         )
 
     return kit.finalize_part(bm, part_def=part_def, section_id="10_core", collection=collection, materials=materials, detail=detail)
@@ -86,7 +89,6 @@ def _build_combustor_core(part_def: dict[str, Any], collection: Any, materials: 
     bm = bmesh.new()
     seg = int(detail["seg_main"])
     # Ribbed annular combustor & turbine core strictly within X in [0.100, 0.559], r <= 0.304
-    # Front lip (0.100) mates compressor_stage (0.099); rear lip (0.559) mates exhaust_diffuser (0.560).
     profile = [
         (0.100, 0.0),
         (0.100, 0.230),
@@ -106,20 +108,33 @@ def _build_combustor_core(part_def: dict[str, Any], collection: Any, materials: 
     ]
     kit.add_lathe_x(bm, profile, segments=seg, closed=False)
 
-    # 6 radial structural bypass stanchions bridging combustor_core (r=0.245) to bypass_shroud inner wall (r_in=0.305)
-    # Stanchion tip at r=0.303 leaves exact 0.002 m precision mate with zero BVH overlap and zero floating sections!
+    # Circumferential radial fuel injector bosses around forward combustor bay
     kit.add_radial_box_array_x(
         bm,
-        x_center=0.290,
-        x_len=0.044,
-        r_inner=0.242,
+        x_center=0.195,
+        x_len=0.024,
+        r_inner=0.234,
+        r_outer=0.278,
+        thickness=0.018,
+        count=12,
+        phase_deg=15.0,
+    )
+
+    # 6 streamlined radial structural bypass stanchions bridging combustor_core to bypass_shroud (r_out=0.303 -> 0.002 m mate!)
+    kit.add_twisted_airfoil_blades_x(
+        bm,
+        x_center=0.295,
+        chord=0.056,
+        thickness=0.020,
+        r_inner=0.240,
         r_outer=0.303,
-        thickness=0.022,
         count=6,
+        pitch_root_deg=0.0,
+        pitch_tip_deg=0.0,
         phase_deg=30.0,
     )
 
-    # Rear turbine flange bolt ring
+    # Aft turbine flange bolt ring
     kit.add_bolt_ring_x(
         bm,
         x_pos=0.542,
