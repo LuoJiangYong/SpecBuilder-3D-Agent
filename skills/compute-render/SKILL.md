@@ -29,6 +29,7 @@ description: 无状态代码包分布式渲染调度 Skill。仅消费 build_bun
 2. **确定性分片规划**：运行 `scripts/shard_planner.py` 生成帧区间分片计划（支持 `--skip-existing` 断点续渲）。
 3. **无状态重建与渲染（`try/finally` 强销毁）**：本地作业运行 `scripts/local_runner.py`，Modal 云端 GPU 作业先以 `scripts/modal_runner.py --dry-run` 预演预算上限再派发至云端 `L4/A10G` 并行渲染；无论成功或异常，均在 `finally` 中强制清理临时工作区与云端容器并记录销毁证据。
 4. **帧完整性回收校验**：运行 `scripts/collect_frames.py` 检查缺帧、空文件、图像魔数与目标分辨率一致率，并输出帧级 SHA256 清单。
+5. **可选视频封装**：全帧核验通过后，运行 `scripts/assemble_video.py` 自动调用 `ffmpeg` 将有序帧封装为通用 H.264（`yuv420p` / `+faststart`）`.mp4` 成片并输出文件 SHA256 与时长报告。
 
 ## 4. 铁律与禁止清单
 

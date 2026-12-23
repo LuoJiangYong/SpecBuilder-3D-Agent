@@ -295,9 +295,10 @@ def _setup_lighting_and_camera(scene, parts_spec, shot_mode, frame, idx, total_f
             bg.inputs["Strength"].default_value = 0.42
         tgt = Vector((0.28, 0.0, -0.22))
         for nm, loc, pwr, sz, col in (
-            ("key_hangar", (2.8, -3.8, 2.5), 2100.0, 2.8, (1.0, 0.96, 0.90)),
-            ("fill_cool", (-3.1, -2.3, 1.4), 760.0, 3.4, (0.76, 0.88, 1.0)),
-            ("rim_back", (1.4, 3.6, 2.2), 1650.0, 2.4, (0.86, 0.92, 1.0)),
+            ("key_starboard", (2.8, -3.8, 2.5), 2100.0, 2.8, (1.0, 0.96, 0.90)),
+            ("fill_front", (-3.3, -2.0, 1.5), 920.0, 3.4, (0.78, 0.89, 1.0)),
+            ("key_port", (1.6, 3.8, 2.4), 1950.0, 2.8, (0.94, 0.96, 1.0)),
+            ("fill_port_front", (-2.6, 2.8, 1.5), 860.0, 3.2, (0.82, 0.90, 1.0)),
         ):
             ld = bpy.data.lights.new(nm, "AREA")
             ld.energy, ld.size, ld.color = pwr, sz, col
@@ -313,7 +314,7 @@ def _setup_lighting_and_camera(scene, parts_spec, shot_mode, frame, idx, total_f
         scene.camera = co
         # Evaluate shot.json if present for smooth cinematic orbit
         shot_file = Path(args.bundle_root) / "shot.json"
-        az_deg, dist = -38.0 + (54.0 * idx / max(total_frames - 1, 1)), 3.10
+        az_deg, dist, elev_deg = -38.0 + (54.0 * idx / max(total_frames - 1, 1)), 3.10, 16.0
         if shot_file.is_file():
             ss = json.loads(shot_file.read_text(encoding="utf-8"))
             fps = float(ss.get("fps", 24))
@@ -330,8 +331,9 @@ def _setup_lighting_and_camera(scene, parts_spec, shot_mode, frame, idx, total_f
                 return float(ks[-1][1])
             az_deg = _eval("camera_azimuth_deg", az_deg)
             dist = _eval("camera_distance", dist)
+            elev_deg = _eval("camera_elevation_deg", elev_deg)
         az = math.radians(az_deg - 90.0)
-        elev = math.radians(16.0)
+        elev = math.radians(elev_deg)
         hr = dist * math.cos(elev)
         co.location = tgt + Vector((math.cos(az) * hr, math.sin(az) * hr, dist * math.sin(elev)))
         co.rotation_euler = (tgt - co.location).to_track_quat("-Z", "Y").to_euler()

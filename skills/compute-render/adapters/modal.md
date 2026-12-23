@@ -38,7 +38,8 @@
 # 1. 本地零扣费全流程预演（契约 + SHA256 + 预算估算 + 强销毁演练）
 python skills/compute-render/scripts/modal_runner.py render-job.json --gpu L4 --dry-run
 
-# 2. 真实云端 GPU 分片渲染 + 帧完整性核验（如 L4 排队可随时切换 --gpu A10G）
+# 2. 真实云端 GPU 分片渲染 + 帧完整性核验 + H.264 MP4 成片封装（如 L4 排队可随时切换 --gpu A10G）
 python skills/compute-render/scripts/modal_runner.py render-job.json --gpu A10G --detail-tier hero --shot-mode --show-progress --report-json modal_report.json
 python skills/compute-render/scripts/collect_frames.py render-job.json
+python skills/compute-render/scripts/assemble_video.py render-job.json --fps 24 --output-mp4 output.mp4
 ```

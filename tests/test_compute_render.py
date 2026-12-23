@@ -34,6 +34,7 @@ shard_planner = _load_script("b2_test_shard_planner", RENDER_SCRIPTS / "shard_pl
 local_runner = _load_script("b2_test_local_runner", RENDER_SCRIPTS / "local_runner.py")
 modal_runner = _load_script("b2_test_modal_runner", RENDER_SCRIPTS / "modal_runner.py")
 collect_frames = _load_script("b2_test_collect_frames", RENDER_SCRIPTS / "collect_frames.py")
+assemble_video = _load_script("b2_test_assemble_video", RENDER_SCRIPTS / "assemble_video.py")
 
 BLENDER_BIN = local_runner.find_blender_binary()
 
@@ -416,6 +417,56 @@ class TestModalRunnerOffline(unittest.TestCase):
             self.assertTrue(rep_fail["teardown"]["executed"])
             self.assertTrue(rep_fail["teardown"]["workspace_cleaned"])
             self.assertFalse(Path(rep_fail["teardown"]["scratch_dir"]).exists())
+
+
+class TestAssembleVideo(unittest.TestCase):
+    @staticmethod
+    def _make_valid_rgb_png(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
+        import zlib
+
+        def _chunk(ctype: bytes, data: bytes) -> bytes:
+            crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
+            return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
+
+        ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+        row = b"\x00" + bytes(rgb) * width
+        idat = zlib.compress(row * height)
+        return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", idat) + _chunk(b"IEND", b"")
+
+    def test_dry_run_incomplete_rejection_and_real_mp4_encode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "frames"
+            out_dir.mkdir()
+            job = _base_local_job("bundle.zip", "a" * 64)
+            job["render_config"].update({"width": 64, "height": 64, "frame_start": 1, "frame_end": 3})
+            job_file = root / "render-job.json"
+            job_file.write_text(json.dumps(job), encoding="utf-8")
+
+            # Missing frame 3 -> assemble_video MUST refuse via collect_frames gate
+            (out_dir / "frame_0001.png").write_bytes(self._make_valid_rgb_png(64, 64, (20, 40, 80)))
+            (out_dir / "frame_0002.png").write_bytes(self._make_valid_rgb_png(64, 64, (40, 80, 120)))
+            rep_miss = assemble_video.assemble_video(job_file, fps=24.0, dry_run=True)
+            self.assertFalse(rep_miss["ok"])
+            self.assertEqual(rep_miss["stage"], "collect_frames_gate")
+
+            # Complete 3/3 frames -> dry-run passes and computes exact duration
+            (out_dir / "frame_0003.png").write_bytes(self._make_valid_rgb_png(64, 64, (60, 120, 180)))
+            rep_dry = assemble_video.assemble_video(job_file, fps=24.0, dry_run=True)
+            self.assertTrue(rep_dry["ok"], msg=rep_dry)
+            self.assertEqual(rep_dry["frame_count"], 3)
+            self.assertEqual(rep_dry["duration_seconds"], 0.125)
+            self.assertEqual(rep_dry["resolution"], [64, 64])
+
+            # If local ffmpeg is installed, verify real H.264 MP4 assembly end-to-end
+            if assemble_video.discover_ffmpeg():
+                mp4_out = root / "out_test.mp4"
+                rep_real = assemble_video.assemble_video(job_file, output_mp4=mp4_out, fps=24.0, crf=23, preset="ultrafast")
+                self.assertTrue(rep_real["ok"], msg=rep_real)
+                self.assertTrue(mp4_out.is_file())
+                self.assertGreater(rep_real["size_bytes"], 512)
+                self.assertEqual(len(rep_real["sha256"]), 64)
+                self.assertTrue(rep_real["workspace_cleaned"])
 
 
 if __name__ == "__main__":

@@ -913,7 +913,7 @@ def finalize_part(
 # Cinematic Shot Staging (Industrial Rail Test Stand + Hangar + Afterburner)
 # ---------------------------------------------------------------------------
 
-def _build_mach_diamond_volume_mat(intensity: float = 1.0) -> Any:
+def _build_mach_diamond_volume_mat(intensity: float = 1.0, phase_offset: float = 0.0) -> Any:
     """Soft radial-falloff supersonic Mach-diamond volumetric afterburner shader (zero hard cone edges!)."""
     mat = bpy.data.materials.new("afterburner_mach_volume")
     if mat.node_tree is None:
@@ -970,6 +970,7 @@ def _build_mach_diamond_volume_mat(intensity: float = 1.0) -> Any:
     wave.inputs["Scale"].default_value = 4.8
     wave.inputs["Distortion"].default_value = 0.9
     wave.inputs["Detail"].default_value = 2.0
+    wave.inputs["Phase Offset"].default_value = float(phase_offset)
     links.new(tc.outputs["Generated"], wave.inputs["Vector"])
 
     falloff = nodes.new("ShaderNodeMapRange")
@@ -1075,9 +1076,9 @@ def build_shot_staging(
 
     shot_spec = load_shot_spec()
     ab_intensity = curve_value(shot_spec, "afterburner_intensity", frame, default=1.0)
-    rpm_factor = curve_value(shot_spec, "rpm_factor", frame, default=1.0)
 
-    spin_rad = (frame * 0.42) * rpm_factor
+    # Monotonic cumulative phase integral so fan spins smoothly forward during both spool-up and cooldown
+    spin_rad = sum(curve_value(shot_spec, "rpm_factor", f_i, default=1.0) for f_i in range(1, max(1, frame) + 1)) * 0.42
     for spin_name in ("intake_cone",):
         sob = bpy.data.objects.get(spin_name)
         if sob is not None:
@@ -1308,13 +1309,15 @@ def build_shot_staging(
     # 5. Volumetric Mach-diamond afterburner plume + fiery internal flameholder glow (omitted in pure clay inspection!)
     if include_plume:
         bm_plume = bmesh.new()
+        plume_len = 0.65 + 1.18 * max(0.05, ab_intensity)
+        r_scale = 0.72 + 0.28 * max(0.05, ab_intensity)
         plume_profile = [
             (1.18, 0.0),
-            (1.18, 0.215),
-            (1.56, 0.195),
-            (2.02, 0.155),
-            (2.50, 0.105),
-            (2.96, 0.0),
+            (1.18, 0.215 * r_scale),
+            (1.18 + plume_len * 0.22, 0.195 * r_scale),
+            (1.18 + plume_len * 0.48, 0.155 * r_scale),
+            (1.18 + plume_len * 0.75, 0.105 * r_scale),
+            (1.18 + plume_len, 0.0),
         ]
         add_lathe_x(bm_plume, plume_profile, segments=48, closed=False)
         bmesh.ops.remove_doubles(bm_plume, verts=bm_plume.verts, dist=1e-7)
@@ -1322,7 +1325,7 @@ def build_shot_staging(
         mesh_p = bpy.data.meshes.new("afterburner_plume")
         bm_plume.to_mesh(mesh_p)
         bm_plume.free()
-        mesh_p.materials.append(_build_mach_diamond_volume_mat(intensity=ab_intensity))
+        mesh_p.materials.append(_build_mach_diamond_volume_mat(intensity=ab_intensity, phase_offset=frame * 0.55))
         ob_p = bpy.data.objects.new("afterburner_plume", mesh_p)
         coll.objects.link(ob_p)
         created.append(ob_p)
