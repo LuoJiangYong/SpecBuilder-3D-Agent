@@ -1,116 +1,168 @@
+<div align="center">
+
 # SpecBuilder-3D-Agent
 
-基于第一性原理的**契约驱动、代码即资产、算力与交付解耦**的硬表面 3D 工程化多智能体 Skill 套件。
+**Contract-First, Asset-as-Code, Compute- & Delivery-Orthogonal Multi-Agent Engineering Suite for Hard-Surface 3D**
 
-核心治理、实施方案、复盘、体验指南与路由审阅记录详见：
-- 最高治理宪法：[`AGENTS.md`](AGENTS.md)
-- 一键体验与本地演示归档：[`examples/README.md`](examples/README.md) · [`docs/showcase/README.md`](docs/showcase/README.md)
-- 完整实施方案：[`docs/implementation-plan.md`](docs/implementation-plan.md)
-- 架构复盘与后续演进路线：[`docs/architecture-retrospective-and-roadmap.md`](docs/architecture-retrospective-and-roadmap.md)
-- 对话式路由审阅记录：[`docs/routing-review-cases.md`](docs/routing-review-cases.md)
-- 跨 Skill 纯数据契约：[`contracts/README.md`](contracts/README.md)
+**English** · [简体中文](README.zh-CN.md) · [Visual Gallery (All Clay, Cinema & WebGL)](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
+
+[![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/quality-gate.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/quality-gate.yml)
+[![Tests](https://img.shields.io/badge/tests-66%2F66%20passing-brightgreen)](scripts/run_tests.py)
+[![Python](https://img.shields.io/badge/python-3.11%2B%20stdlib--only-blue)](contracts/README.md)
+[![Blender](https://img.shields.io/badge/Blender-4.5%20%7C%205.3%20headless-orange)](examples/README.md)
+[![Modal GPU](https://img.shields.io/badge/cloud%20GPU-Modal%20A10G%20%2F%20L4-purple)](skills/compute-render/adapters/modal.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+<br/>
+
+> **Build a 454,204-triangle afterburning turbofan from a `44.4 KB` deterministic Python code bundle** — L1/L2 verified for zero collisions & zero floating parts, rendered into a **15-second 30fps 1080p film** across 18 Modal `NVIDIA A10G` shards for **`$2.04 USD`** (**59× faster than local CPU**), and delivered as a **`4.16 MB` Cycles-baked Three.js exploded GLB**.
+
+<a href="https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.4.4-showcase/jet_engine_v44_cinema_15s_30fps_with_sfx.mp4">
+  <img src="docs/showcase/img/hero_preview.gif" alt="Jet Engine v4.4 Cinema — 4-Shot Montage Preview (Click for Full 1080p 30fps Film with SFX)" width="820" />
+</a>
+
+**🎬 [Watch / Download Full 15s 1080p 30fps Cinema Film (with Turbofan SFX, 18.3 MB)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.4.4-showcase/jet_engine_v44_cinema_15s_30fps_with_sfx.mp4)** · **🔄 [10s 360° Orbit Film (19.8 MB)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.4.4-showcase/jet_engine_v4_360_1080p_24fps.mp4)** · **⚡ [4.16 MB Baked Three.js GLB](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.4.4-showcase/jet_engine_v4_baked.glb)**
+
+**🖼️ [Explore Complete Gallery: All 9 Clay White-Models + 5 Cinema Stills + 4 Three.js Views →](docs/showcase/GALLERY.md)** · **📐 [Stage 0B CAD Blueprint (SVG)](docs/showcase/jet_engine_blueprint.svg)**
+
+</div>
 
 ---
 
-## 架构总览（Monorepo：3 正交 Skill + 1 纯数据契约）
+## End-to-End Visual Pipeline (Zero Binary Bloat in Git)
+
+Every image below is deterministically compiled from pure Python + JSON contracts (`44.4 KB` total) — **no `.blend`, `.glb`, `.zip`, or `.mp4` is ever committed to Git**.
+
+| 1. Stage 0B CAD Blueprint (SVG) | 2. L2 Studio Clay Acceptance (9 Views) | 3. Modal GPU 15s Cinema Film | 4. Three.js Live Exploded GLB |
+| :---: | :---: | :---: | :---: |
+| [<img src="docs/showcase/jet_engine_blueprint.svg" alt="Stage 0B CAD Blueprint SVG" width="210"/>](docs/showcase/jet_engine_blueprint.svg) | [<img src="docs/showcase/img/clay_01_q_front.jpg" alt="Industrial Clay White Model" width="210"/>](docs/showcase/GALLERY.md#2-industrial-clay-white-model-acceptance-pack-all-9-views) | [<img src="docs/showcase/img/cinema_05_hangar_epic.jpg" alt="Modal A10G Cinema Render" width="210"/>](docs/showcase/GALLERY.md#1-cinema-film-keyframes-all-5-1080p-shots) | [<img src="docs/showcase/img/threejs_02_exploded_85.jpg" alt="Three.js 85% Exploded Teardown" width="210"/>](docs/showcase/GALLERY.md#3-threejs-real-time-webgl-semantic-teardown-all-4-views) |
+| Pure math 3-view SVG straight from `parts.json` (`18 KB`) | `454,204` hero tris · **0 collisions · 0 floating · 0 non-manifold** | 450 frames @ 30fps · 36 live flaps · 6 Mach diamonds · **`$2.04`** | `4.16 MB` · `21,368` tris · `10` draw calls · `14/14` semantic nodes |
+
+---
+
+## Why SpecBuilder-3D-Agent? (Five First Principles)
+
+Most AI-to-3D workflows fail on industrial/mechanical assemblies because 2D images lose depth, monolithic prompts cause parts to intersect, GB-sized `.blend` files cannot scale across cloud GPUs, and self-review suffers from confirmation bias. [`AGENTS.md`](AGENTS.md) enforces five non-negotiable engineering axioms:
+
+1. **Contract Before Geometry** — Never generate meshes directly from natural language. Compile specs into a machine-verified [`parts.json`](contracts/schemas/parts.schema.json) (coordinate frame, bounds, interfaces, triangle budgets, dependency DAG) and pass L1 math collision checks + Stage 0B CAD SVG blueprint before writing any geometry code.
+2. **Asset-as-Code & Determinism** — Headless, idempotent Python/`bmesh` modules + `deterministic_seed` + file `sha256` manifest are the source of truth. `.blend`, `.glb`, and `.png`/`.mp4` are pure build artifacts. Any cloud worker reproduces identical geometry from a `44.4 KB` `build_bundle.zip`.
+3. **Spatial Isolation & Incremental DAG** — Divide assemblies by physical envelopes (`sections/s10..s40`). Lead owns contracts; Builders own only their section envelope; edits recompute only affected subgraphs via [`dag_impact.py`](skills/procedural-3d-build/scripts/dag_impact.py).
+4. **Epistemic Isolation & Verification Funnel** — Strict write/verify separation across rising-cost gates: **L1** static math (`0s`, `$0`) → **L2** headless Blender BVH collision, floating-gap & manifold audit → **L3** leak-proof blind A/B visual judge.
+5. **Orthogonal Skills (Zero Cross-Skill References)** — Three physically independent Agent Skills communicating **only** through pure data contracts in [`contracts/`](contracts/README.md). Automated CI verifies that **deleting any two skills leaves the remaining skill 100% runnable**.
 
 ```text
-[参考图 / 正交图 / 尺寸需求]
-              │
-              ▼  contracts/schemas/parts.schema.json
-┌───────────────────────────────────────────────────┐
-│ Skill 1: skills/procedural-3d-build/   [ready]    │
-│ 契约预检 → 模块化并行代码建模 → L2/L3 校验与打包    │
-└───────────────────────────────────────────────────┘
-              │
-              ▼  contracts/schemas/build-bundle.schema.json (KB级代码包)
-       ┌──────┴──────┐
-       ▼             ▼
-┌──────────────────────────┐   ┌──────────────────────────────────┐
-│ Skill 2:                 │   │ Skill 3:                         │
-│ skills/compute-render/   │   │ skills/asset-realtime-delivery/  │
-│ [ready]                  │   │ [ready]                          │
-│ 无状态分片渲染与安全销毁  │   │ 语义树保留减面与实时引擎交付     │
-└──────────────────────────┘   └──────────────────────────────────┘
+[Reference Images / Orthographic Specs]
+                  │
+                  ▼  contracts/schemas/parts.schema.json
+┌───────────────────────────────────────────────────────────┐
+│ Skill 1: skills/procedural-3d-build/            [ready]   │
+│ L1 Contract → Stage 0B SVG → Parallel Code → L2/L3 → Pack │
+└───────────────────────────────────────────────────────────┘
+                  │
+                  ▼  contracts/schemas/build-bundle.schema.json (44.4 KB)
+         ┌────────┴────────┐
+         ▼                 ▼
+┌──────────────────────────────┐   ┌─────────────────────────────────────┐
+│ Skill 2:                     │   │ Skill 3:                            │
+│ skills/compute-render/       │   │ skills/asset-realtime-delivery/     │
+│ [ready: local + modal GPU]   │   │ [ready: threejs_glb + Cycles bake]  │
+│ Sharded Render + CFR MP4 +   │   │ Semantic-Preserving Decimation,     │
+│ Mandatory auto_teardown:true │   │ PBR Bake & Binary GLB Budget Gate   │
+└──────────────────────────────┘   └─────────────────────────────────────┘
 ```
 
-- **高内聚**：三个 Skill 分别负责“建模收敛”“算力渲染”“实时交付”，互不越界。
-- **低耦合**：三个 Skill 严禁互相引用内部文件，仅通过 [`contracts/`](contracts/README.md) 下的纯数据契约协作；自动化隔离测试已验证**删除任意两个 Skill 目录后，剩余单个 Skill 仍可独立运行**。
-- **可扩展**：建模后端（`engines/`）、云算力供应商（`adapters/`）与交付目标（`targets/`）均通过插件化规范扩展。
-
 ---
 
-## 实施里程碑总览（Phase 0 → Phase 4 全闭环）
+## Real-World Benchmarks (Local CPU vs Modal Cloud GPU)
 
-| Phase | 范围 | 状态 |
+Measured on the open-source flagship prototype [`examples/jet-engine/`](examples/jet-engine/parts.json) (**Jet Engine v4.4** — Open-Spine afterburning turbofan + heavy rail test stand + dark industrial test-cell hangar):
+- **Local Machine**: Intel Core Ultra 7 155H (16C/22T), 31.5 GB RAM, CPU-only Blender `5.3.1` Cycles.
+- **Cloud GPU**: Stateless ephemeral Modal containers (Blender `4.5.3 LTS` Linux x64 + `NVIDIA A10G` 24 GB CUDA), strict `budget_cap` pre-flight gate & `auto_teardown: true`.
+
+| Stage / Workload | Measured Result | Engineering Takeaway |
 | :--- | :--- | :--- |
-| **Phase 0** | 根治理 `AGENTS.md`、4 份核心契约 Schema、L1 确定性校验器、仓库边界 CI 门禁 | `complete` |
-| **Phase 1** | Skill 1 [`procedural-3d-build`](skills/procedural-3d-build/SKILL.md) + 喷气发动机样机 `examples/jet-engine/`（无头 Blender 5.3.1 闭环） | `complete` |
-| **Phase 2** | Skill 2 [`compute-render`](skills/compute-render/SKILL.md)（`local` 无头分片渲染 + 标准云端扩展协议） | `complete` |
-| **Phase 3** | Skill 3 [`asset-realtime-delivery`](skills/asset-realtime-delivery/SKILL.md)（`threejs_glb` 语义保留减面导出与预算验收） | `complete` |
-| **Phase 4** | 三 Skill 端到端契约串联验证、单 Skill 独立隔离测试、对话式路由审阅与安装收口 | `complete` |
-| **Batch 5 (Wave 1 + Stage 0)** | 上游可选视觉/CAD 蓝图路由（`render_blueprint_svg.py`）、L2 悬空体检、L3 预览/防泄露盲审拼板、Skill 2/3 契约初始化脚本 | `complete` |
-| **Batch 6 (Wave 2A)** | Jet Engine v2→v3（扭转翼型叶片、3D 弯曲扫掠管+波纹管、24 片收敛尾喷瓣片、轮式试车台架、`shot.json` 曲线与马赫环体积尾焰）、Skill 3 真实 Cycles 材质烘焙与 [`Three.js 拆解验收页`](examples/threejs-viewer/index.html) | `complete` |
-| **Batch 7 (Jet Engine v4.3 + Modal Cloud GPU)** | 工业级开放桁架加力涡扇 **Jet Engine v4.3**（`hero` 451k 引擎 / 531k 含重型轨式试车台、零碰撞零悬空、热蓝钛尾喷与马赫环体积尾焰）+ Skill 2 [`modal`](skills/compute-render/adapters/modal.md) 云端 GPU 分片适配器（4 路 `NVIDIA A10G` 实机 8 帧 1080p 64spp `48.7s` / `$0.027 USD` / `auto_teardown` 闭环） | `complete` |
+| **L1 Contract Static Gate** | 4 sections / 10 parts / 3 interfaces, **`0` errors** | Catches bounds/budget/cycle bugs before Blender launches |
+| **L2 Headless Geometry (`standard`)** | `21,368` tris (`≤ 24,000`), 45 BVH pairs **0 collisions**, **0 floating** (`0.0008–0.002 m`), **0 non-manifold** | Watertight WebGL-ready baseline |
+| **L2 Headless Geometry (`hero`)** | **`454,204`** engine tris (`531K+` w/ test stand), 45 BVH pairs **0 collisions**, **0 floating**, **0 non-manifold** | Film-grade mechanical density, mathematically watertight |
+| **Code Bundle (`build_bundle.zip`)** | 8 files (`parts.json` + `shot.json` + Python), **`44.4 KB`** (`45,493 B`), byte-identical SHA256 | Zero GB `.blend` uploads; instant cloud offload |
+| **Local CPU 1080p 64spp (`frame_0065`)** | Build `3.53s` · **Render `123.403s / frame`** (~`15.4 hours` for 450 frames) | Proves why multi-frame cinema needs cloud GPU offload |
+| **Modal `4 × A10G` (8-Frame Bench)** | Avg **`7.63s / frame`** (`frame_0065`: `7.806s`), wall **`48.75s`**, cost **`$0.0273 USD`** | **15.8× single-frame · 20.3× wall-clock speedup** |
+| **Modal Gate 1 Look-Dev (5 Stills)** | `5 × A10G` 1080p 64spp (Motion Blur + Fog Glow), wall **`38.0s`**, cost **`$0.0238 USD`** | Inspect every shot for 2¢ before full render |
+| **Modal Gate 2 — 15s 30fps Cinema Film** | `18` shards × `25` frames `A10G` (**450 frames**, 4-shot 7-DOF rig, 36 live flaps, 6 Mach diamonds), wall **`15m 39s`**, cost **`$2.0445 USD`**, CFR MP4 **`18.00 MB`** (`18.33 MB` w/ SFX) | **~59× faster than CPU**; 15s cinema showcase for ~$2 |
+| **Skill 3 Three.js Baked GLB** | `jet_engine_v4_baked.glb`: **`4.16 MB`**, `21,368` tris, `10` draw calls, `14/14` semantic nodes (`100%`), `20` baked `512px` PBR maps | Instant browser teardown & node highlighting |
 
 ---
 
-## 按需安装指南（通用标准 `SKILL.md`）
+## Visual Highlights Preview
 
-兼容 Codex、Claude Code、Antigravity、Hermes 等标准 Agent Skill 宿主；所有脚本仅依赖 **Python 3.11+ 标准库**，运行真实 3D 建模/渲染/GLB 导出需安装 **Blender 5.x**（已在 **Blender 5.3.1** 全链路实测）。
+Click any thumbnail to open the **[Complete Visual Gallery (`docs/showcase/GALLERY.md`)](docs/showcase/GALLERY.md)** containing **all 9 studio clay white-models**, **all 5 cinema look-dev stills**, **all 4 Three.js WebGL captures**, and **direct video/GLB links**.
 
-### 方式 A：整套安装（完整三段流水线）
+| Spinning 26-Blade Fan (Cycles Motion Blur) | Live 36-Flap Nozzle & Incandescent Flameholder | 6-Diamond Mach Plume & Dark Hangar |
+| :---: | :---: | :---: |
+| [<img src="docs/showcase/img/cinema_01_intake.jpg" alt="Shot 1 Intake Fan Motion Blur" width="280"/>](docs/showcase/GALLERY.md#1-cinema-film-keyframes-all-5-1080p-shots) | [<img src="docs/showcase/img/cinema_04_afterburner.jpg" alt="Shot 3 Nozzle Ignition" width="280"/>](docs/showcase/GALLERY.md#1-cinema-film-keyframes-all-5-1080p-shots) | [<img src="docs/showcase/img/cinema_05_hangar_epic.jpg" alt="Shot 4 Hangar Epic" width="280"/>](docs/showcase/GALLERY.md#1-cinema-film-keyframes-all-5-1080p-shots) |
 
-直接克隆本仓库并将 `skills/` 注册至你的 Agent 宿主 Skill 目录（保留同级 `contracts/` 目录）：
+| Studio Clay — Rear 3/4 Open-Spine Truss | Studio Clay — Nozzle & Turnbuckle Actuators | Three.js Live WebGL — Semantic Highlight |
+| :---: | :---: | :---: |
+| [<img src="docs/showcase/img/clay_02_q_rear.jpg" alt="Clay Rear 3/4" width="280"/>](docs/showcase/GALLERY.md#2-industrial-clay-white-model-acceptance-pack-all-9-views) | [<img src="docs/showcase/img/clay_06_nozzle_actuators.jpg" alt="Clay Nozzle Closeup" width="280"/>](docs/showcase/GALLERY.md#2-industrial-clay-white-model-acceptance-pack-all-9-views) | [<img src="docs/showcase/img/threejs_03_selected_nozzle.jpg" alt="Three.js Cyan Highlight" width="280"/>](docs/showcase/GALLERY.md#3-threejs-real-time-webgl-semantic-teardown-all-4-views) |
 
+---
+
+## Modular Installation & 1-Minute Quickstart
+
+Compatible with **Codex, Claude Code, Antigravity, Hermes**, and any standard `SKILL.md` agent host. All scripts use **Python 3.11+ stdlib only** (optional `modal` SDK only when offloading to Modal cloud GPUs; **Blender 4.5 / 5.x** required for headless 3D execution).
+
+### Option A: Full Monorepo Install
 ```bash
 git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
 cd SpecBuilder-3D-Agent
+
+# Run constitutional repo checks + all 66 unit, isolation & headless Blender tests
 python scripts/run_tests.py
+
+# Reproduce the complete local Jet Engine v4.4 showcase pack (blueprint, L2, previews, Cycles-baked GLB)
+python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
+
+# Launch zero-build Three.js interactive semantic teardown viewer locally
+python -m http.server 8765 --bind 127.0.0.1 --directory output/jet-engine-demo/05_web_glb
+# Open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb
 ```
 
-### 方式 B：单 Skill 按需独立安装
+### Option B: Standalone Single-Skill Install (Zero Lock-In)
+Because cross-skill references are strictly forbidden and enforced by CI, copy `contracts/` plus **any single skill** you need:
+- Modeling & Verification only: `contracts/` + `skills/procedural-3d-build/`
+- Sharded Local / Modal GPU Rendering & MP4 Assembly only: `contracts/` + `skills/compute-render/`
+- Three.js GLB Semantic Decimation & Cycles Baking only: `contracts/` + `skills/asset-realtime-delivery/`
 
-由于跨 Skill 零引用，你可以**只复制 `contracts/` + 任意单个 `skills/<name>/`** 到目标目录即可独立运行：
-
-- 仅需契约驱动建模与打包：拷贝 `contracts/` + `skills/procedural-3d-build/`
-- 仅需消费代码包执行分片渲染：拷贝 `contracts/` + `skills/compute-render/`
-- 仅需离线资产语义保留导出 Three.js GLB：拷贝 `contracts/` + `skills/asset-realtime-delivery/`
-
-> 如自定义放置 `contracts/` 位置，所有脚本均支持通过 `--contracts-dir <path>` 显式指定契约目录；自定义 Blender 路径可通过 `--blender-bin <path>` 或环境变量 `BLENDER_BIN` 指定。
-
----
-
-## 快速验证与本地质量门
-
+### Cloud GPU Rendering + CFR MP4 Assembly (Modal)
 ```bash
-# 1. 全仓库宪法边界检查 + 全部单测、单 Skill 独立测试与三 Skill 无头 Blender 5.3.1 端到端串联测试
-python scripts/run_tests.py
+pip install "modal[api-proxy-support]"   # or `pip install modal` if no local proxy
+modal setup                              # stores credentials locally in ~/.modal.toml
 
-# 2. Skill 1：喷气发动机样机 L1 契约校验 → 三视图蓝图 → DAG 增量分析 → L2 无头体检 → L3 预览/盲审拼板 → KB 级打包
-python contracts/validators/validate_parts.py examples/jet-engine/parts.json
-python skills/procedural-3d-build/scripts/render_blueprint_svg.py examples/jet-engine/parts.json --output dist/blueprint.svg
-python skills/procedural-3d-build/scripts/dag_impact.py examples/jet-engine/parts.json --changed-parts exhaust_diffuser
-python skills/procedural-3d-build/scripts/l2_geometry_check.py --project-dir examples/jet-engine --seed 42
-python skills/procedural-3d-build/scripts/render_preview.py --project-dir examples/jet-engine --output-dir dist/previews --views q_front,side --colors section
-python skills/procedural-3d-build/scripts/pack_bundle.py \
-  --project-dir examples/jet-engine \
-  --bundle-id jet_engine_v1 \
-  --output-zip dist/jet_engine_bundle.zip
+# 1. Zero-cost preflight & USD budget gate dry-run
+python skills/compute-render/scripts/modal_runner.py render-job.json --gpu A10G --detail-tier hero --shot-mode --dry-run
 
-# 3. Skill 2：一键初始化 render-job.json → 无状态分片渲染与缺帧验收
-python skills/compute-render/scripts/init_render_job.py --bundle-zip dist/jet_engine_bundle.zip --job-id jet_render_v1 --output dist/render-job.json
-python skills/compute-render/scripts/local_runner.py dist/render-job.json
-python skills/compute-render/scripts/collect_frames.py dist/render-job.json
+# 2. Dispatch stateless KB bundle to parallel Modal GPUs (auto_teardown: true enforced)
+python skills/compute-render/scripts/modal_runner.py render-job.json --gpu A10G --detail-tier hero --shot-mode --show-progress
 
-# 4. Skill 3：一键初始化 delivery-spec.json → 语义保留减面导出与 GLB 预算验收
-python skills/asset-realtime-delivery/scripts/init_delivery_spec.py --source dist/jet_engine_bundle.zip --delivery-id jet_glb_v1 --output dist/delivery-spec.json --max-triangles 4000
-python skills/asset-realtime-delivery/scripts/blender_export_glb.py dist/delivery-spec.json
-python skills/asset-realtime-delivery/scripts/verify_glb_budget.py dist/delivery-spec.json
+# 3. Verify every frame & encode universal CFR H.264 MP4
+python skills/compute-render/scripts/collect_frames.py render-job.json
+python skills/compute-render/scripts/assemble_video.py render-job.json --fps 30 --crf 16 --output-mp4 output.mp4
 ```
 
 ---
 
-## 致谢与参考来源
+## Documentation & Governance Map
 
-- 无头 Blender 5.x `bmesh` 建模实践、Parts Inspector 算术复核、反确认偏误盲审协议与 Web 3D 减面避坑经验部分参考开源项目 [`cth9191/blender-to-web`](https://github.com/cth9191/blender-to-web)（MIT License），并已严格按本仓库 [`AGENTS.md`](AGENTS.md) 第一性原理完成纯契约解耦重构。
+- **Constitution & First Principles**: [`AGENTS.md`](AGENTS.md)
+- **Full Visual Gallery (All Clay / Cinema / Three.js / Video Links)**: [`docs/showcase/GALLERY.md`](docs/showcase/GALLERY.md)
+- **Measured Benchmarks & Technical Audit**: [`docs/showcase/README.md`](docs/showcase/README.md)
+- **Local Demo & Examples Guide**: [`examples/README.md`](examples/README.md)
+- **Pure Data Contracts (`Draft 2020-12` Schemas & Validators)**: [`contracts/README.md`](contracts/README.md)
+- **Implementation Plan & Architecture Retrospective**: [`docs/implementation-plan.md`](docs/implementation-plan.md) · [`docs/architecture-retrospective-and-roadmap.md`](docs/architecture-retrospective-and-roadmap.md)
+
+---
+
+## Acknowledgements & License
+
+- Headless Blender `bmesh` practices, arithmetic part inspection, anti-confirmation-bias blind review, and Open-Spine turbofan aesthetics drew inspiration from [`cth9191/blender-to-web`](https://github.com/cth9191/blender-to-web) (MIT License; note that the upstream repo does not include jet-engine `.py`/`.blend` source code — [`examples/jet-engine/`](examples/jet-engine/parts.json) here is a ground-up open-source, contract-verified, deterministically reproducible implementation).
+- Released under the [MIT License](LICENSE).

@@ -1,6 +1,8 @@
-# GitHub Showcase — Jet Engine v4.3 实测基准与 Modal 云端 GPU 对比
+# GitHub Showcase — Jet Engine v4.4 实测基准与 Modal 云端 GPU 对比
 
-本目录仅保留轻量级、面向 GitHub 读者与技术文章/视频复盘的矢量蓝图与实测指标摘要（所有重型 `.glb` / `.zip` / 高清渲染帧均通过 [`examples/reproduce_jet_engine_demo.py`](../../examples/reproduce_jet_engine_demo.py) 一键生成至 `.gitignore` 屏蔽的本地目录 `output/jet-engine-demo/`，严格遵守 [`AGENTS.md`](../../AGENTS.md) 仓库无重二进制原则）。
+> 🖼️ **完整成品视觉画廊（9 张工业白模 + 5 张电影分镜剧照 + 4 张 Three.js 拆解图 + 高清视频直链）**：见 **[`GALLERY.md`](GALLERY.md)** · [English README](../../README.md) · [中文 README](../../README.zh-CN.md)
+
+本目录仅保留轻量级、面向 GitHub 读者与技术文章/视频复盘的矢量蓝图、轻量压缩预览图与实测指标摘要（所有重型 `.glb` / `.zip` / 高清 `.mp4` 均托管于 [GitHub Release `v0.4.4-showcase`](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/tag/v0.4.4-showcase) 或通过 [`examples/reproduce_jet_engine_demo.py`](../../examples/reproduce_jet_engine_demo.py) 一键生成至 `.gitignore` 屏蔽的本地目录 `output/jet-engine-demo/`，严格遵守 [`AGENTS.md`](../../AGENTS.md) 仓库无重二进制原则）。
 
 ---
 
