@@ -167,7 +167,7 @@ def run_showcase(
     (d_rep / "blind_sheet_report.json").write_text(json.dumps(blind_rep, indent=2), encoding="utf-8")
 
     # 4. Pack deterministic KB-sized build_bundle.zip
-    bundle_zip = d_web / "jet_engine_v3_bundle.zip"
+    bundle_zip = d_web / "jet_engine_v4_bundle.zip"
     pack_rep = _run_json(
         [
             sys.executable,
@@ -175,7 +175,7 @@ def run_showcase(
             "--project-dir",
             str(JET_ENGINE_DIR),
             "--bundle-id",
-            "jet_engine_v3_demo",
+            "jet_engine_v4_demo",
             "--output-zip",
             str(bundle_zip),
             "--output-manifest",
@@ -186,7 +186,7 @@ def run_showcase(
     (d_rep / "bundle_pack_report.json").write_text(json.dumps(pack_rep, indent=2), encoding="utf-8")
 
     # 5. Skill 2: Initialize render-job.json -> sharded Cycles turntable render -> collect_frames
-    render_bundle = d_ren / "jet_engine_v3_bundle.zip"
+    render_bundle = d_ren / "jet_engine_v4_bundle.zip"
     shutil.copy(bundle_zip, render_bundle)
     rj_file = d_ren / "render-job.json"
     _run_json(
@@ -198,7 +198,7 @@ def run_showcase(
             "--output",
             str(rj_file),
             "--job-id",
-            "jet_engine_v3_turntable",
+            "jet_engine_v4_turntable",
             "--preset",
             "smoke",
             "--frame-start",
@@ -244,13 +244,13 @@ def run_showcase(
             "--output",
             str(ds_file),
             "--delivery-id",
-            "jet_engine_v3_threejs",
+            "jet_engine_v4_threejs",
             "--preset",
             "mobile",
             "--max-triangles",
-            "9500",
+            "22000",
             "--output-glb",
-            "jet_engine_v3_baked.glb",
+            "jet_engine_v4_baked.glb",
         ],
         label="8a/8 Init delivery-spec.json",
     )
@@ -290,15 +290,15 @@ def run_showcase(
                 "import json, sys, time; from pathlib import Path; import bpy; from mathutils import Vector; "
                 f"sys.path.insert(0, {str(JET_ENGINE_DIR)!r}); import build; "
                 f"ps = json.loads(Path({str(JET_ENGINE_DIR / 'parts.json')!r}).read_text(encoding='utf-8')); "
-                "build.build_scene(ps, seed=42, detail_tier='hero', shot_mode=True, frame=72); "
+                "build.build_scene(ps, seed=42, detail_tier='hero', shot_mode=True, frame=65); "
                 "s = bpy.context.scene; w = bpy.data.worlds.new('hw'); s.world = w; "
                 "w.use_nodes = True if w.node_tree is None else w.use_nodes; "
                 "bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); "
                 "bg.inputs['Color'].default_value = (0.03, 0.04, 0.06, 1.0); bg.inputs['Strength'].default_value = 0.45; "
-                "c = Vector((0.28, 0.0, -0.10)); "
-                "for nm, loc, pwr, sz in (('k',(2.6,-3.4,2.3),1600,2.4),('f',(-2.6,-2.0,1.1),500,3.2),('r',(1.0,3.2,1.9),1200,2.0)):\n"
+                "c = Vector((0.28, 0.0, -0.22)); "
+                "for nm, loc, pwr, sz in (('k',(2.8,-3.6,2.4),1800,2.6),('f',(-2.8,-2.2,1.2),620,3.4),('r',(1.2,3.4,2.0),1400,2.2)):\n"
                 "  ld = bpy.data.lights.new(nm,'AREA'); ld.energy=pwr; ld.size=sz; lo=bpy.data.objects.new(nm,ld); lo.location=loc; lo.rotation_euler=(c-Vector(loc)).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(lo)\n"
-                "cd = bpy.data.cameras.new('hc'); cd.lens=52.0; co=bpy.data.objects.new('hc',cd); co.location=(2.25,-2.75,0.72); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(co); s.camera=co; "
+                "cd = bpy.data.cameras.new('hc'); cd.lens=46.0; co=bpy.data.objects.new('hc',cd); co.location=(2.58,-3.12,0.52); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(co); s.camera=co; "
                 "s.render.engine='CYCLES'; s.cycles.device='CPU'; s.cycles.samples=64; s.cycles.use_adaptive_sampling=True; s.cycles.use_denoising=True; "
                 "s.render.resolution_x=1920; s.render.resolution_y=1080; s.render.resolution_percentage=100; "
                 "s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGB'; "
@@ -308,7 +308,7 @@ def run_showcase(
         subprocess.run(hero_cmd, check=True)
         hero_note = f"Rendered: `{hero_out.name}`"
 
-    summary_md = f"""# Jet Engine v3 Local Showcase Pack
+    summary_md = f"""# Jet Engine v4.3 Local Showcase Pack
 
 Generated deterministically by `examples/reproduce_jet_engine_demo.py`.
 
@@ -317,12 +317,12 @@ Generated deterministically by `examples/reproduce_jet_engine_demo.py`.
 - `02_reports/` — Full JSON audit reports (L1, DAG, L2 zero-collision/zero-floating, bundle manifest, frames manifest, GLB budget)
 - `03_previews/` — Multi-view material (`q_front/side/front/top`), clay, section-color diagnostics & leak-proof blind A/B sheet
 - `04_renders/` — Skill 2 sharded Cycles turntable (`{col_rep['stats']['verified_count']}` verified PNGs) + Hero shot ({hero_note})
-- `05_web_glb/` — Skill 3 Cycles-baked `jet_engine_v3_baked.glb` (`{ver_rep['metrics']['file_size_mb']} MB`, `{ver_rep['metrics']['total_triangles']}` tris, `{ver_rep['metrics']['max_texture_dimension']}px` baked maps, `14/14` semantic nodes `100%`) + `index.html` interactive Three.js viewer
+- `05_web_glb/` — Skill 3 Cycles-baked `jet_engine_v4_baked.glb` (`{ver_rep['metrics']['file_size_mb']} MB`, `{ver_rep['metrics']['total_triangles']}` tris, `{ver_rep['metrics']['max_texture_dimension']}px` baked maps, `14/14` semantic nodes `100%`) + `index.html` interactive Three.js viewer
 
 ## Open Interactive Three.js Teardown Viewer Locally
 ```bash
 python -m http.server 8765 --bind 127.0.0.1 --directory "{d_web}"
-# Then open: http://127.0.0.1:8765/index.html?model=jet_engine_v3_baked.glb
+# Then open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb
 ```
 """
     (out_dir / "README_LOCAL_RESULTS.md").write_text(summary_md, encoding="utf-8")
@@ -331,7 +331,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory "{d_web}"
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Reproduce the complete Jet Engine v3 showcase pack locally.")
+    parser = argparse.ArgumentParser(description="Reproduce the complete Jet Engine v4.3 showcase pack locally.")
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "output" / "jet-engine-demo")
     parser.add_argument("--include-hero-frame", action="store_true", help="Also render the hero 1080p Mach-diamond afterburner & test-stand shot")
     parser.add_argument("--bake-texture-size", type=int, default=512, choices=[256, 512, 1024])

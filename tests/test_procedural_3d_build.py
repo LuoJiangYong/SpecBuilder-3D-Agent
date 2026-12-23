@@ -240,7 +240,7 @@ class TestHeadlessBlenderEndToEnd(unittest.TestCase):
             # Deliberately drop upper_mount_pylon downward into bypass_shroud (causes both L2_BOUNDS_EXCEEDED and L2_MESH_COLLISION)
             frame_py = proj / "sections" / "s20_frame.py"
             src = frame_py.read_text(encoding="utf-8")
-            mutated = src.replace("center=(0.0, 0.0, 0.378)", "center=(0.0, 0.0, 0.320)")
+            mutated = src.replace("PYLON_BASE_Z = 0.400", "PYLON_BASE_Z = 0.340")
             self.assertNotEqual(src, mutated)
             frame_py.write_text(mutated, encoding="utf-8")
 

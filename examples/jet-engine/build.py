@@ -1,8 +1,8 @@
-"""Deterministic assembly entrypoint for examples/jet-engine v3.
+"""Deterministic assembly entrypoint for examples/jet-engine v4 (Open-Spine Industrial Turbofan).
 
 Supports both:
 1. Direct invocation from L2 check / downstream scripts via:
-   `build_scene(parts_spec, seed=42, detail_tier="standard", shot_mode=False, frame=72)`
+   `build_scene(parts_spec, seed=42, detail_tier="standard", shot_mode=False, frame=72, include_plume=True)`
 2. Standalone headless Blender CLI execution:
    `blender --background --factory-startup --python-exit-code 1 --python build.py -- --parts parts.json --seed 42 [--detail-tier hero] [--shot-mode] [--frame 72]`
 """
@@ -42,6 +42,7 @@ def build_scene(
     detail_tier: str = "standard",
     shot_mode: bool = False,
     frame: int = 72,
+    include_plume: bool = True,
 ) -> dict[str, Any]:
     """Deterministically build all sections defined in parts_spec into the active Blender scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -70,7 +71,7 @@ def build_scene(
 
     staging_objs: list[str] = []
     if shot_mode:
-        staging_objs = [ob.name for ob in kit.build_shot_staging(frame=frame)]
+        staging_objs = [ob.name for ob in kit.build_shot_staging(frame=frame, detail=detail, include_plume=include_plume)]
 
     return {
         "project_id": parts_spec.get("project_id", ""),
@@ -89,11 +90,12 @@ def main(argv: list[str] | None = None) -> int:
     if "--" in raw:
         raw = raw[raw.index("--") + 1 :]
 
-    parser = argparse.ArgumentParser(description="Build jet-engine v3 prototype scene in headless Blender.")
+    parser = argparse.ArgumentParser(description="Build jet-engine v4 scene in headless Blender.")
     parser.add_argument("--parts", type=str, default="parts.json", help="Relative path to parts.json")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic build seed")
     parser.add_argument("--detail-tier", type=str, default="standard", choices=["standard", "hero"])
-    parser.add_argument("--shot-mode", action="store_true", help="Include wheeled test stand, hangar floor, and Mach-diamond afterburner")
+    parser.add_argument("--shot-mode", action="store_true", help="Include heavy industrial rail test stand & hangar floor")
+    parser.add_argument("--no-plume", action="store_true", help="Omit volumetric afterburner plume (for clay inspection)")
     parser.add_argument("--frame", type=int, default=72, help="Animation frame index evaluated against shot.json curves")
     parser.add_argument("--save-blend", type=str, default="", help="Optional .blend output path")
     args = parser.parse_args(raw)
@@ -102,7 +104,14 @@ def main(argv: list[str] | None = None) -> int:
     if not parts_path.is_absolute():
         parts_path = PROJECT_ROOT / parts_path
     parts_spec = json.loads(parts_path.read_text(encoding="utf-8"))
-    summary = build_scene(parts_spec, seed=args.seed, detail_tier=args.detail_tier, shot_mode=args.shot_mode, frame=args.frame)
+    summary = build_scene(
+        parts_spec,
+        seed=args.seed,
+        detail_tier=args.detail_tier,
+        shot_mode=args.shot_mode,
+        frame=args.frame,
+        include_plume=not args.no_plume,
+    )
 
     if args.save_blend:
         out_path = Path(args.save_blend)

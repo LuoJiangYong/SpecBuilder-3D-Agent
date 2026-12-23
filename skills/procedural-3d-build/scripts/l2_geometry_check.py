@@ -108,6 +108,7 @@ def run_l2_check(
     parts_spec_rel: str = "parts.json",
     entrypoint_rel: str = "build.py",
     seed: int = 42,
+    detail_tier: str = "standard",
     tolerance: float = 1e-4,
     check_floating: bool = False,
     floating_tolerance: float = 0.005,
@@ -153,6 +154,8 @@ def run_l2_check(
             entrypoint_rel,
             "--seed",
             str(seed),
+            "--detail-tier",
+            str(detail_tier),
             "--tolerance",
             str(tolerance),
             "--floating-tolerance",
@@ -233,7 +236,10 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
 
     if not hasattr(entry_mod, "build_scene"):
         raise RuntimeError(f"Entrypoint {args.entrypoint} must expose build_scene(parts_spec, seed=...)")
-    entry_mod.build_scene(parts_spec, seed=int(args.seed))
+    try:
+        entry_mod.build_scene(parts_spec, seed=int(args.seed), detail_tier=str(args.detail_tier))
+    except TypeError:
+        entry_mod.build_scene(parts_spec, seed=int(args.seed))
 
     if args.save_blend:
         args.save_blend.parent.mkdir(parents=True, exist_ok=True)
@@ -386,7 +392,7 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                 )
 
             p_budget = part.get("triangle_budget")
-            if p_budget is not None and tri_count > p_budget:
+            if args.detail_tier == "standard" and p_budget is not None and tri_count > p_budget:
                 issues.append(
                     {
                         "code": "L2_PART_TRIANGLE_BUDGET_EXCEEDED",
@@ -495,7 +501,7 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                 )
 
     total_budget = parts_spec.get("quality_gates", {}).get("total_triangle_budget")
-    if total_budget is not None and total_triangles > total_budget:
+    if args.detail_tier == "standard" and total_budget is not None and total_triangles > total_budget:
         issues.append(
             {
                 "code": "L2_TOTAL_TRIANGLE_BUDGET_EXCEEDED",
@@ -509,6 +515,7 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
         "blender_version": bpy.app.version_string,
         "project_id": parts_spec.get("project_id", ""),
         "seed": int(args.seed),
+        "detail_tier": str(args.detail_tier),
         "tolerance": tol,
         "check_floating": bool(args.check_floating),
         "floating_tolerance": floating_tol,
@@ -540,6 +547,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--parts-spec", type=str, default="parts.json", help="Relative path to parts.json")
     parser.add_argument("--entrypoint", type=str, default="build.py", help="Relative path to build.py")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic build seed")
+    parser.add_argument("--detail-tier", type=str, default="standard", help="Optional build_scene detail tier (default: standard)")
     parser.add_argument("--tolerance", type=float, default=1e-4, help="AABB containment tolerance in project units")
     parser.add_argument("--check-floating", action="store_true", help="Flag parts whose nearest neighbor gap exceeds --floating-tolerance")
     parser.add_argument("--floating-tolerance", type=float, default=0.005, help="Max physical gap for non-floating contact check")
@@ -558,6 +566,7 @@ def main(argv: list[str] | None = None) -> int:
         parts_spec_rel=args.parts_spec,
         entrypoint_rel=args.entrypoint,
         seed=args.seed,
+        detail_tier=args.detail_tier,
         tolerance=args.tolerance,
         check_floating=args.check_floating,
         floating_tolerance=args.floating_tolerance,

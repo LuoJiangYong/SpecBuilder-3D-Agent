@@ -8,143 +8,149 @@
 <rect x="28.0" y="94.0" width="860.0" height="390.0" fill="#0B192C" stroke="#254E70" stroke-width="1.5" rx="6" />
 <text x="42.0" y="118.0" fill="#E2E8F0" font-size="13" font-weight="bold">SIDE ELEVATION (ORTHOGRAPHIC)</text>
 <text x="874.0" y="118.0" fill="#7DD3FC" font-size="11" text-anchor="end">Horizontal: +X | Vertical: +Z</text>
-<rect x="218.71" y="154.80" width="508.58" height="266.40" fill="none" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4 4" />
-<line x1="460.89" y1="146.80" x2="460.89" y2="429.20" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
-<line x1="210.71" y1="288.00" x2="735.29" y2="288.00" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
-<rect x="240.51" y="214.38" width="356.01" height="147.25" fill="#38BDF8" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="240.75" y="241.99" width="89.12" height="92.03" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
-<text x="285.31" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">intake_cone</text>
-<rect x="330.11" y="218.98" width="154.75" height="138.04" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
-<text x="407.49" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">compressor_stage</text>
-<rect x="485.11" y="214.38" width="111.16" height="147.25" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
-<text x="540.69" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">combustor_core</text>
-<rect x="330.11" y="171.75" width="261.56" height="227.65" fill="#F59E0B" fill-opacity="0.06" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="334.96" y="206.87" width="251.87" height="162.26" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="460.89" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bypass_shroud</text>
-<rect x="378.55" y="174.17" width="164.68" height="32.45" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="460.89" y="193.90" fill="#F8FAFC" font-size="9" text-anchor="middle">upper_mount_pylon</text>
-<rect x="378.55" y="369.37" width="164.68" height="27.61" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="460.89" y="386.68" fill="#F8FAFC" font-size="9" text-anchor="middle">lower_keel_beam</text>
-<rect x="354.33" y="254.09" width="222.81" height="67.81" fill="#34D399" fill-opacity="0.06" stroke="#34D399" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="359.17" y="268.63" width="213.12" height="38.75" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
-<text x="465.73" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">fuel_manifold_port</text>
-<rect x="359.17" y="268.63" width="213.12" height="38.75" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
-<text x="465.73" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bleed_duct_starboard</text>
-<rect x="596.51" y="208.08" width="118.67" height="159.84" fill="#F472B6" fill-opacity="0.06" stroke="#F472B6" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="596.51" y="210.50" width="72.41" height="155.00" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
-<text x="632.72" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">exhaust_diffuser</text>
-<rect x="669.17" y="217.77" width="46.01" height="140.47" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
-<circle cx="334.96" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="340.96" y="283.00" fill="#FDE047" font-size="8.5">iface_core_to_frame</text>
-<circle cx="460.89" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="466.89" y="283.00" fill="#FDE047" font-size="8.5">iface_frame_to_tubes</text>
-<circle cx="596.51" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="602.51" y="283.00" fill="#FDE047" font-size="8.5">iface_core_to_nozzle</text>
-<line x1="218.71" y1="443.20" x2="727.29" y2="443.20" stroke="#93C5FD" stroke-width="1.1" />
-<line x1="218.71" y1="425.20" x2="218.71" y2="448.20" stroke="#93C5FD" stroke-width="0.9" />
-<line x1="727.29" y1="425.20" x2="727.29" y2="448.20" stroke="#93C5FD" stroke-width="0.9" />
-<text x="473.00" y="457.20" fill="#BAE6FD" font-size="10.5" text-anchor="middle">2.100 m [-1.000 .. 1.100]</text>
-<line x1="200.71" y1="154.80" x2="200.71" y2="421.20" stroke="#93C5FD" stroke-width="1.1" />
-<line x1="195.71" y1="154.80" x2="214.71" y2="154.80" stroke="#93C5FD" stroke-width="0.9" />
-<line x1="195.71" y1="421.20" x2="214.71" y2="421.20" stroke="#93C5FD" stroke-width="0.9" />
-<text x="194.71" y="288.00" fill="#BAE6FD" font-size="10.5" text-anchor="middle" transform="rotate(-90 194.71 288.00)">1.100 m</text>
+<rect x="197.41" y="154.80" width="551.17" height="266.40" fill="none" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4 4" />
+<line x1="450.03" y1="146.80" x2="450.03" y2="429.20" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
+<line x1="189.41" y1="288.00" x2="756.59" y2="288.00" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
+<rect x="211.19" y="216.35" width="367.45" height="143.30" fill="#38BDF8" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="211.42" y="216.58" width="114.37" height="142.85" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
+<text x="268.61" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">intake_cone</text>
+<rect x="326.02" y="216.58" width="146.75" height="142.85" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
+<text x="399.40" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">compressor_stage</text>
+<rect x="473.00" y="216.58" width="105.41" height="142.85" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
+<text x="525.71" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">combustor_core</text>
+<rect x="234.16" y="168.58" width="344.48" height="241.14" fill="#F59E0B" fill-opacity="0.06" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="236.46" y="201.65" width="341.73" height="172.70" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="407.32" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bypass_shroud</text>
+<rect x="344.39" y="170.88" width="229.66" height="32.61" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="459.22" y="190.68" fill="#F8FAFC" font-size="9" text-anchor="middle">upper_mount_pylon</text>
+<rect x="339.80" y="372.51" width="229.66" height="34.91" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="454.63" y="393.47" fill="#F8FAFC" font-size="9" text-anchor="middle">lower_keel_beam</text>
+<rect x="342.10" y="219.10" width="236.09" height="137.79" fill="#34D399" fill-opacity="0.06" stroke="#34D399" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="344.39" y="221.40" width="233.33" height="133.20" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
+<text x="461.06" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">fuel_manifold_port</text>
+<rect x="344.39" y="221.40" width="233.33" height="133.20" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
+<text x="461.06" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bleed_duct_starboard</text>
+<rect x="578.64" y="186.95" width="160.76" height="202.10" fill="#F472B6" fill-opacity="0.06" stroke="#F472B6" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="578.64" y="188.10" width="82.68" height="199.80" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
+<text x="619.98" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">exhaust_diffuser</text>
+<rect x="648.69" y="192.69" width="89.57" height="190.61" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
+<text x="693.47" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">nozzle_petals_ring</text>
+<circle cx="330.61" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="336.61" y="283.00" fill="#FDE047" font-size="8.5">iface_core_to_frame</text>
+<circle cx="450.03" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="456.03" y="283.00" fill="#FDE047" font-size="8.5">iface_frame_to_tubes</text>
+<circle cx="578.64" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="584.64" y="283.00" fill="#FDE047" font-size="8.5">iface_core_to_nozzle</text>
+<line x1="197.41" y1="443.20" x2="748.59" y2="443.20" stroke="#93C5FD" stroke-width="1.1" />
+<line x1="197.41" y1="425.20" x2="197.41" y2="448.20" stroke="#93C5FD" stroke-width="0.9" />
+<line x1="748.59" y1="425.20" x2="748.59" y2="448.20" stroke="#93C5FD" stroke-width="0.9" />
+<text x="473.00" y="457.20" fill="#BAE6FD" font-size="10.5" text-anchor="middle">2.400 m [-1.100 .. 1.300]</text>
+<line x1="179.41" y1="154.80" x2="179.41" y2="421.20" stroke="#93C5FD" stroke-width="1.1" />
+<line x1="174.41" y1="154.80" x2="193.41" y2="154.80" stroke="#93C5FD" stroke-width="0.9" />
+<line x1="174.41" y1="421.20" x2="193.41" y2="421.20" stroke="#93C5FD" stroke-width="0.9" />
+<text x="173.41" y="288.00" fill="#BAE6FD" font-size="10.5" text-anchor="middle" transform="rotate(-90 173.41 288.00)">1.160 m</text>
 <rect x="904.0" y="94.0" width="468.0" height="390.0" fill="#0B192C" stroke="#254E70" stroke-width="1.5" rx="6" />
 <text x="918.0" y="118.0" fill="#E2E8F0" font-size="13" font-weight="bold">FRONT ELEVATION (ORTHOGRAPHIC)</text>
 <text x="1358.0" y="118.0" fill="#7DD3FC" font-size="11" text-anchor="end">Horizontal: +Y | Vertical: +Z</text>
 <rect x="1019.80" y="154.80" width="266.40" height="266.40" fill="none" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4 4" />
 <line x1="1153.00" y1="146.80" x2="1153.00" y2="429.20" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
 <line x1="1011.80" y1="288.00" x2="1294.20" y2="288.00" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
-<rect x="1079.38" y="214.38" width="147.25" height="147.25" fill="#38BDF8" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<circle cx="1153.00" cy="288.00" r="46.01" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.6" />
-<circle cx="1153.00" cy="288.00" r="69.02" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.6" />
-<circle cx="1153.00" cy="288.00" r="73.62" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.6" />
-<rect x="1068.24" y="171.75" width="169.53" height="227.65" fill="#F59E0B" fill-opacity="0.06" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<circle cx="1153.00" cy="288.00" r="81.13" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.6" />
-<rect x="1128.78" y="174.17" width="48.44" height="32.45" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="1153.00" y="193.90" fill="#F8FAFC" font-size="9" text-anchor="middle">upper_mount_pylon</text>
-<rect x="1131.20" y="369.37" width="43.59" height="27.61" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<rect x="1041.60" y="254.09" width="222.81" height="67.81" fill="#34D399" fill-opacity="0.06" stroke="#34D399" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="1234.37" y="268.63" width="26.40" height="38.75" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
-<rect x="1045.23" y="268.63" width="26.40" height="38.75" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
-<rect x="1073.08" y="208.08" width="159.84" height="159.84" fill="#F472B6" fill-opacity="0.06" stroke="#F472B6" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<circle cx="1153.00" cy="288.00" r="77.50" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-width="1.6" />
-<circle cx="1153.00" cy="288.00" r="70.23" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-width="1.6" />
+<rect x="1081.35" y="216.35" width="143.30" height="143.30" fill="#38BDF8" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<circle cx="1153.00" cy="288.00" r="71.42" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.6" />
+<circle cx="1153.00" cy="288.00" r="71.42" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.6" />
+<circle cx="1153.00" cy="288.00" r="71.42" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.6" />
+<rect x="1047.36" y="168.58" width="211.28" height="241.14" fill="#F59E0B" fill-opacity="0.06" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="1051.95" y="201.65" width="202.10" height="172.70" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="1153.00" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bypass_shroud</text>
+<rect x="1074.92" y="170.88" width="156.17" height="32.61" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="1153.00" y="190.68" fill="#F8FAFC" font-size="9" text-anchor="middle">upper_mount_pylon</text>
+<rect x="1070.32" y="372.51" width="165.35" height="34.91" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="1153.00" y="393.47" fill="#F8FAFC" font-size="9" text-anchor="middle">lower_keel_beam</text>
+<rect x="1042.77" y="219.10" width="220.47" height="137.79" fill="#34D399" fill-opacity="0.06" stroke="#34D399" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="1208.12" y="221.40" width="53.97" height="133.20" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
+<text x="1235.10" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">fuel_manifold_port</text>
+<rect x="1043.91" y="221.40" width="53.97" height="133.20" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
+<text x="1070.90" y="291.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bleed_duct_starboard</text>
+<rect x="1051.95" y="186.95" width="202.10" height="202.10" fill="#F472B6" fill-opacity="0.06" stroke="#F472B6" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<circle cx="1153.00" cy="288.00" r="99.90" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-width="1.6" />
+<circle cx="1153.00" cy="288.00" r="95.31" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-width="1.6" />
 <circle cx="1153.00" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
 <text x="1159.00" y="283.00" fill="#FDE047" font-size="8.5">iface_core_to_frame</text>
-<circle cx="1234.13" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="1240.13" y="283.00" fill="#FDE047" font-size="8.5">iface_frame_to_tubes</text>
+<circle cx="1239.12" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="1245.12" y="283.00" fill="#FDE047" font-size="8.5">iface_frame_to_tubes</text>
 <circle cx="1153.00" cy="288.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
 <text x="1159.00" y="283.00" fill="#FDE047" font-size="8.5">iface_core_to_nozzle</text>
 <line x1="1019.80" y1="443.20" x2="1286.20" y2="443.20" stroke="#93C5FD" stroke-width="1.1" />
 <line x1="1019.80" y1="425.20" x2="1019.80" y2="448.20" stroke="#93C5FD" stroke-width="0.9" />
 <line x1="1286.20" y1="425.20" x2="1286.20" y2="448.20" stroke="#93C5FD" stroke-width="0.9" />
-<text x="1153.00" y="457.20" fill="#BAE6FD" font-size="10.5" text-anchor="middle">1.100 m [-0.550 .. 0.550]</text>
+<text x="1153.00" y="457.20" fill="#BAE6FD" font-size="10.5" text-anchor="middle">1.160 m [-0.580 .. 0.580]</text>
 <line x1="1001.80" y1="154.80" x2="1001.80" y2="421.20" stroke="#93C5FD" stroke-width="1.1" />
 <line x1="996.80" y1="154.80" x2="1015.80" y2="154.80" stroke="#93C5FD" stroke-width="0.9" />
 <line x1="996.80" y1="421.20" x2="1015.80" y2="421.20" stroke="#93C5FD" stroke-width="0.9" />
-<text x="995.80" y="288.00" fill="#BAE6FD" font-size="10.5" text-anchor="middle" transform="rotate(-90 995.80 288.00)">1.100 m</text>
+<text x="995.80" y="288.00" fill="#BAE6FD" font-size="10.5" text-anchor="middle" transform="rotate(-90 995.80 288.00)">1.160 m</text>
 <rect x="28.0" y="500.0" width="860.0" height="430.0" fill="#0B192C" stroke="#254E70" stroke-width="1.5" rx="6" />
 <text x="42.0" y="524.0" fill="#E2E8F0" font-size="13" font-weight="bold">TOP PLAN VIEW (ORTHOGRAPHIC)</text>
 <text x="874.0" y="524.0" fill="#7DD3FC" font-size="11" text-anchor="end">Horizontal: +X | Vertical: +Y</text>
-<rect x="184.35" y="562.80" width="577.31" height="302.40" fill="none" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4 4" />
-<line x1="459.25" y1="554.80" x2="459.25" y2="873.20" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
-<line x1="176.35" y1="714.00" x2="769.65" y2="714.00" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
-<rect x="209.09" y="630.43" width="404.12" height="167.14" fill="#38BDF8" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="209.36" y="661.77" width="101.17" height="104.47" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
-<text x="259.95" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">intake_cone</text>
-<rect x="310.80" y="635.65" width="175.67" height="156.70" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
-<text x="398.64" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">compressor_stage</text>
-<rect x="486.75" y="630.43" width="126.18" height="167.14" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
-<text x="549.84" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">combustor_core</text>
-<rect x="310.80" y="617.78" width="296.90" height="192.44" fill="#F59E0B" fill-opacity="0.06" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="316.30" y="621.91" width="285.91" height="184.19" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="459.25" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bypass_shroud</text>
-<rect x="365.79" y="686.51" width="186.94" height="54.98" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="459.25" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">upper_mount_pylon</text>
-<rect x="365.79" y="689.26" width="186.94" height="49.48" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
-<text x="459.25" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">lower_keel_beam</text>
-<rect x="338.29" y="587.54" width="252.92" height="252.92" fill="#34D399" fill-opacity="0.06" stroke="#34D399" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="343.79" y="591.67" width="241.92" height="29.97" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
-<text x="464.75" y="610.15" fill="#F8FAFC" font-size="9" text-anchor="middle">fuel_manifold_port</text>
-<rect x="343.79" y="806.37" width="241.92" height="29.97" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
-<text x="464.75" y="824.85" fill="#F8FAFC" font-size="9" text-anchor="middle">bleed_duct_starboard</text>
-<rect x="613.20" y="623.28" width="134.71" height="181.44" fill="#F472B6" fill-opacity="0.06" stroke="#F472B6" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
-<rect x="613.20" y="626.03" width="82.20" height="175.94" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
-<text x="654.30" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">exhaust_diffuser</text>
-<rect x="695.68" y="634.28" width="52.23" height="159.45" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
-<text x="721.79" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">nozzle_petals_ring</text>
-<circle cx="316.30" cy="714.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="322.30" y="709.00" fill="#FDE047" font-size="8.5">iface_core_to_frame</text>
-<circle cx="459.25" cy="621.91" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="465.25" y="616.91" fill="#FDE047" font-size="8.5">iface_frame_to_tubes</text>
-<circle cx="613.20" cy="714.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
-<text x="619.20" y="709.00" fill="#FDE047" font-size="8.5">iface_core_to_nozzle</text>
-<line x1="184.35" y1="887.20" x2="761.65" y2="887.20" stroke="#93C5FD" stroke-width="1.1" />
-<line x1="184.35" y1="869.20" x2="184.35" y2="892.20" stroke="#93C5FD" stroke-width="0.9" />
-<line x1="761.65" y1="869.20" x2="761.65" y2="892.20" stroke="#93C5FD" stroke-width="0.9" />
-<text x="473.00" y="901.20" fill="#BAE6FD" font-size="10.5" text-anchor="middle">2.100 m [-1.000 .. 1.100]</text>
-<line x1="166.35" y1="562.80" x2="166.35" y2="865.20" stroke="#93C5FD" stroke-width="1.1" />
-<line x1="161.35" y1="562.80" x2="180.35" y2="562.80" stroke="#93C5FD" stroke-width="0.9" />
-<line x1="161.35" y1="865.20" x2="180.35" y2="865.20" stroke="#93C5FD" stroke-width="0.9" />
-<text x="160.35" y="714.00" fill="#BAE6FD" font-size="10.5" text-anchor="middle" transform="rotate(-90 160.35 714.00)">1.100 m</text>
+<rect x="160.17" y="562.80" width="625.66" height="302.40" fill="none" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4 4" />
+<line x1="446.93" y1="554.80" x2="446.93" y2="873.20" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
+<line x1="152.17" y1="714.00" x2="793.83" y2="714.00" stroke="#334155" stroke-width="1" stroke-dasharray="8 3 2 3" />
+<rect x="175.81" y="632.66" width="417.10" height="162.67" fill="#38BDF8" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="176.07" y="632.93" width="129.82" height="162.15" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
+<text x="240.99" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">intake_cone</text>
+<rect x="306.16" y="632.93" width="166.58" height="162.15" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
+<text x="389.45" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">compressor_stage</text>
+<rect x="473.00" y="632.93" width="119.66" height="162.15" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="1.6" />
+<text x="532.83" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">combustor_core</text>
+<rect x="201.88" y="594.08" width="391.03" height="239.83" fill="#F59E0B" fill-opacity="0.06" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="204.49" y="599.30" width="387.91" height="229.41" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="398.44" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">bypass_shroud</text>
+<rect x="327.01" y="625.37" width="260.69" height="177.27" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="457.36" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">upper_mount_pylon</text>
+<rect x="321.80" y="620.15" width="260.69" height="187.70" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.6" />
+<text x="452.14" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">lower_keel_beam</text>
+<rect x="324.41" y="588.87" width="267.99" height="250.26" fill="#34D399" fill-opacity="0.06" stroke="#34D399" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="327.01" y="590.17" width="264.86" height="61.26" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
+<text x="459.44" y="624.30" fill="#F8FAFC" font-size="9" text-anchor="middle">fuel_manifold_port</text>
+<rect x="327.01" y="776.57" width="264.86" height="61.26" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-width="1.6" />
+<text x="459.44" y="810.70" fill="#F8FAFC" font-size="9" text-anchor="middle">bleed_duct_starboard</text>
+<rect x="592.92" y="599.30" width="182.48" height="229.41" fill="#F472B6" fill-opacity="0.06" stroke="#F472B6" stroke-opacity="0.65" stroke-width="1" stroke-dasharray="5 3" />
+<rect x="592.92" y="600.60" width="93.85" height="226.80" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
+<text x="639.84" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">exhaust_diffuser</text>
+<rect x="672.43" y="605.81" width="101.67" height="216.37" fill="#F472B6" fill-opacity="0.18" stroke="#F472B6" stroke-width="1.6" />
+<text x="723.26" y="717.50" fill="#F8FAFC" font-size="9" text-anchor="middle">nozzle_petals_ring</text>
+<circle cx="311.37" cy="714.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="317.37" y="709.00" fill="#FDE047" font-size="8.5">iface_core_to_frame</text>
+<circle cx="446.93" cy="616.24" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="452.93" y="611.24" fill="#FDE047" font-size="8.5">iface_frame_to_tubes</text>
+<circle cx="592.92" cy="714.00" r="3.5" fill="#FDE047" stroke="#0B192C" stroke-width="1" />
+<text x="598.92" y="709.00" fill="#FDE047" font-size="8.5">iface_core_to_nozzle</text>
+<line x1="160.17" y1="887.20" x2="785.83" y2="887.20" stroke="#93C5FD" stroke-width="1.1" />
+<line x1="160.17" y1="869.20" x2="160.17" y2="892.20" stroke="#93C5FD" stroke-width="0.9" />
+<line x1="785.83" y1="869.20" x2="785.83" y2="892.20" stroke="#93C5FD" stroke-width="0.9" />
+<text x="473.00" y="901.20" fill="#BAE6FD" font-size="10.5" text-anchor="middle">2.400 m [-1.100 .. 1.300]</text>
+<line x1="142.17" y1="562.80" x2="142.17" y2="865.20" stroke="#93C5FD" stroke-width="1.1" />
+<line x1="137.17" y1="562.80" x2="156.17" y2="562.80" stroke="#93C5FD" stroke-width="0.9" />
+<line x1="137.17" y1="865.20" x2="156.17" y2="865.20" stroke="#93C5FD" stroke-width="0.9" />
+<text x="136.17" y="714.00" fill="#BAE6FD" font-size="10.5" text-anchor="middle" transform="rotate(-90 136.17 714.00)">1.160 m</text>
 <rect x="904" y="500" width="468" height="430" fill="#0B192C" stroke="#254E70" stroke-width="1.5" rx="6" />
 <text x="918" y="524" fill="#E2E8F0" font-size="13" font-weight="bold">CONTRACT LEGEND &amp; DATUM TABLE</text>
 <line x1="916" y1="534" x2="1360" y2="534" stroke="#1E3A5F" stroke-width="1" />
 <text x="918" y="554" fill="#7DD3FC" font-size="11" font-weight="bold">SECTIONS (DASHED=ENVELOPE, SOLID=PART)</text>
 <rect x="920" y="563" width="12" height="12" fill="#38BDF8" fill-opacity="0.3" stroke="#38BDF8" stroke-width="1.4" />
-<text x="940" y="573" fill="#E2E8F0" font-size="10.5">10_core — Axial Engine Core (3 parts)</text>
+<text x="940" y="573" fill="#E2E8F0" font-size="10.5">10_core — Axial Engine Core &amp; Wide-Chord Fan (3 parts)</text>
 <rect x="920" y="581" width="12" height="12" fill="#F59E0B" fill-opacity="0.3" stroke="#F59E0B" stroke-width="1.4" />
-<text x="940" y="591" fill="#E2E8F0" font-size="10.5">20_frame — Bypass Shroud &amp; Structural Mount Frame (3 parts)</text>
+<text x="940" y="591" fill="#E2E8F0" font-size="10.5">20_frame — Bellmouth Intake, Open Exoskeleton Truss &amp; AGB (3 parts)</text>
 <rect x="920" y="599" width="12" height="12" fill="#34D399" fill-opacity="0.3" stroke="#34D399" stroke-width="1.4" />
-<text x="940" y="609" fill="#E2E8F0" font-size="10.5">30_tubes — External Fuel &amp; Bleed Manifolds (2 parts)</text>
+<text x="940" y="609" fill="#E2E8F0" font-size="10.5">30_tubes — Multi-Barrel Bypass Ducts &amp; Contoured Pipe Harnesses (2 parts)</text>
 <rect x="920" y="617" width="12" height="12" fill="#F472B6" fill-opacity="0.3" stroke="#F472B6" stroke-width="1.4" />
-<text x="940" y="627" fill="#E2E8F0" font-size="10.5">40_nozzle — Convergent-Divergent Exhaust Nozzle (2 parts)</text>
+<text x="940" y="627" fill="#E2E8F0" font-size="10.5">40_nozzle — Vectoring Actuation Bulkhead &amp; Interleaved Turkey-Feather Nozzle (2 parts)</text>
 <text x="918" y="652" fill="#FDE047" font-size="11" font-weight="bold">SHARED INTERFACES (DATUM POINTS)</text>
 <text x="920" y="670" fill="#FEF08A" font-size="10">• iface_core_to_frame: [-0.520, 0.000, 0.000] ±0.0020</text>
-<text x="920" y="686" fill="#FEF08A" font-size="10">• iface_frame_to_tubes: [0.000, 0.335, 0.000] ±0.0020</text>
+<text x="920" y="686" fill="#FEF08A" font-size="10">• iface_frame_to_tubes: [0.000, 0.375, 0.000] ±0.0020</text>
 <text x="920" y="702" fill="#FEF08A" font-size="10">• iface_core_to_nozzle: [0.560, 0.000, 0.000] ±0.0020</text>
 <text x="918" y="726" fill="#7DD3FC" font-size="11" font-weight="bold">CONFLICT RESOLUTIONS &amp; QUALITY GATES</text>
-<text x="920" y="744" fill="#CBD5E1" font-size="9.5">• cr_shroud_radius: Lock bypass_shroud outer radius at 0.335 m and axial sp...</text>
-<text x="920" y="765" fill="#34D399" font-size="10">Circuit Breakers: max_blind_rounds=3 | max_subagent_calls=24</text>
+<text x="920" y="744" fill="#CBD5E1" font-size="9.5">• cr_shroud_radius: Lock front fan bellmouth inner throat at r_in=0.312 m a...</text>
+<text x="920" y="759" fill="#CBD5E1" font-size="9.5">• cr_nozzle_interleave: Offset secondary inner seal flaps by half angular pitch...</text>
+<text x="920" y="780" fill="#34D399" font-size="10">Circuit Breakers: max_blind_rounds=3 | max_subagent_calls=24</text>
 <text x="920" y="916" fill="#64748B" font-size="9">Generated deterministically from parts.json (schema 1.0.0) — Zero LLM hallucination</text>
 </svg>

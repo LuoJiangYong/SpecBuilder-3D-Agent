@@ -10,20 +10,26 @@
   },
   "global_bounds": {
     "shape": "aabb",
-    "min": [-1.0, -0.55, -0.55],
-    "max": [1.1, 0.55, 0.55]
+    "min": [-1.10, -0.58, -0.58],
+    "max": [1.30, 0.58, 0.58]
   },
   "assumptions": [
-    "Engine thrust axis is aligned with +X (intake at -X, exhaust nozzle at +X) in native Blender right-handed Z-up meters.",
-    "Outer bypass shroud wall thickness is 0.030 m (r_in=0.305 m, r_out=0.335 m); combustor_core radial stanchions reach r=0.303 m for a 0.002 m precision mate with zero BVH collision and zero floating sections.",
-    "All axial flanges, pylon saddles, keel feet, and manifold clamp brackets maintain a 0.001 m precision mating gap (<= 0.002 m interface tolerance, > 0.0 m so L2 BVH triangle overlap is strictly zero)."
+    "Engine thrust axis is aligned with +X (rolled bellmouth intake & wide-chord fan at -X, convergent-divergent vectoring nozzle at +X) in native Blender right-handed Z-up meters.",
+    "Open-spine industrial turbofan architecture: rolled fan bellmouth (r_in=0.312 m, r_out=0.376 m) transitions into an open bolted exoskeleton truss cage (corner rails at |Y|=0.375 m, |Z|=0.345 m) exposing the waist-sculpted axial core and 4 large corrugated bypass transfer ducts.",
+    "All axial flanges, exoskeleton saddle feet, AGB mounts, tube clamp brackets, and nozzle actuator linkages maintain a 0.001-0.002 m precision mechanical mating gap (strictly > 0.0 m for zero L2 BVH triangle overlap and <= 0.004 m for zero floating parts)."
   ],
   "conflict_resolutions": [
     {
       "id": "cr_shroud_radius",
       "views_in_conflict": ["front_orthographic", "side_orthographic"],
-      "decision": "Lock bypass_shroud outer radius at 0.335 m and axial span at [-0.52, 0.52] m per side_orthographic datum.",
-      "rationale": "Preserves exact lateral mounting envelope for 30_tubes clamp feet (|Y|=0.336..0.445) inside the 0.55 m half-width envelope."
+      "decision": "Lock front fan bellmouth inner throat at r_in=0.312 m and open exoskeleton corner rail envelope at |Y|<=0.435 m, |Z|<=0.367 m per side_orthographic datum.",
+      "rationale": "Exposes full wide-chord fan rotor at front intake while opening an annular bay (r in [0.242, 0.352]) for 30_tubes bypass ducts and keeping outer harnesses inside the 0.58 m half-width envelope."
+    },
+    {
+      "id": "cr_nozzle_interleave",
+      "views_in_conflict": ["rear_three_quarter", "side_orthographic"],
+      "decision": "Offset secondary inner seal flaps by half angular pitch and 0.033 m shorter trailing edge inside primary turkey-feather flaps with 0.004 m radial clearance.",
+      "rationale": "Reproduces the staggered castellated convergent-divergent exhaust silhouette with watertight closed manifold plates and zero self-penetration."
     }
   ],
   "materials": [
@@ -33,39 +39,39 @@
       "finish": "worn_brushed_metallic",
       "base_color_hex": "#8F969E",
       "metallic": 0.94,
-      "roughness": 0.32
+      "roughness": 0.30
     },
     {
       "id": "inconel_dark",
       "name": "Heat-Treated Inconel",
       "finish": "heat_tinted_metal",
       "base_color_hex": "#3B4046",
-      "metallic": 0.9,
-      "roughness": 0.42
+      "metallic": 0.90,
+      "roughness": 0.40
     },
     {
       "id": "anodized_steel",
       "name": "Structural Forged Steel",
       "finish": "worn_industrial_metal",
-      "base_color_hex": "#2A3038",
-      "metallic": 0.88,
-      "roughness": 0.48
+      "base_color_hex": "#4A4640",
+      "metallic": 0.86,
+      "roughness": 0.44
     },
     {
       "id": "copper_line",
       "name": "Braided Fuel & Bleed Conduit",
       "finish": "warm_worn_metallic",
-      "base_color_hex": "#A86E42",
+      "base_color_hex": "#9C7856",
       "metallic": 0.92,
-      "roughness": 0.36
+      "roughness": 0.34
     },
     {
       "id": "ceramic_nozzle",
       "name": "Thermal-Barrier Exhaust Alloy",
       "finish": "scorched_heat_metal",
-      "base_color_hex": "#4E453E",
-      "metallic": 0.82,
-      "roughness": 0.45
+      "base_color_hex": "#544A42",
+      "metallic": 0.86,
+      "roughness": 0.38
     }
   ],
   "interfaces": [
@@ -74,138 +80,138 @@
       "position": [-0.52, 0.0, 0.0],
       "normal": [-1.0, 0.0, 0.0],
       "tolerance": 0.002,
-      "description": "Axial/radial datum coupling 10_core (combustor stanchions r=0.303) to 20_frame bypass_shroud inner wall (r_in=0.305); 10_core owns stanchions, 20_frame owns hollow shroud."
+      "description": "Radial/axial structural datum coupling 10_core IGV & combustor stanchions (r_out=0.310) to 20_frame bellmouth & aft bulkhead inner walls (r_in=0.312); 10_core owns stanchions, 20_frame owns bellmouth & exoskeleton."
     },
     {
       "id": "iface_frame_to_tubes",
-      "position": [0.0, 0.335, 0.0],
+      "position": [0.0, 0.375, 0.0],
       "normal": [0.0, 1.0, 0.0],
       "tolerance": 0.002,
-      "description": "Lateral conduit clamp datum on bypass_shroud outer wall (r_out=0.335); 20_frame owns shroud wall, 30_tubes owns clamp feet starting at |Y|=0.336."
+      "description": "Lateral exoskeleton bay & outer truss clamp datum (|Y|=0.353 inner / 0.397 outer, X=-0.41/+0.46 bulkheads); 20_frame owns truss rails & bulkheads, 30_tubes owns bypass ducts, elbows, and harness clamps."
     },
     {
       "id": "iface_core_to_nozzle",
       "position": [0.56, 0.0, 0.0],
       "normal": [1.0, 0.0, 0.0],
       "tolerance": 0.002,
-      "description": "Aft exhaust flange datum between 10_core combustor rear lip (X=0.559) and 40_nozzle diffuser inlet flange (X=0.560); 10_core owns rear lip, 40_nozzle owns diffuser and petals."
+      "description": "Aft exhaust flange datum between 10_core turbine rear lip (X=0.559) and 40_nozzle diffuser inlet flange (X=0.560); 10_core owns turbine flange, 40_nozzle owns diffuser, flameholder, actuators, and petals."
     }
   ],
   "sections": [
     {
       "id": "10_core",
-      "name": "Axial Engine Core",
+      "name": "Axial Engine Core & Wide-Chord Fan",
       "script_file": "sections/s10_core.py",
       "envelope": {
         "shape": "cylinder",
         "axis": "X",
-        "center": [-0.175, 0.0, 0.0],
-        "radius": 0.304,
-        "length": 1.47
+        "center": [-0.240, 0.0, 0.0],
+        "radius": 0.312,
+        "length": 1.600
       },
       "parts": [
         {
           "id": "intake_cone",
-          "name": "Intake Spinner Cone",
+          "name": "Intake Spinner Cone & Wide-Chord Fan Rotor",
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [-0.725, 0.0, 0.0],
-            "radius": 0.19,
-            "length": 0.368
+            "center": [-0.790, 0.0, 0.0],
+            "radius": 0.311,
+            "length": 0.498
           },
           "material_id": "titanium_machined",
           "depends_on": [],
           "interface_refs": [],
           "clearance_min": 0.0,
-          "triangle_budget": 1800
+          "triangle_budget": 1400
         },
         {
           "id": "compressor_stage",
-          "name": "Multi-Stage Compressor Rotor Drum",
+          "name": "Waisted Multi-Stage Compressor & VSV Casing",
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
             "center": [-0.2205, 0.0, 0.0],
-            "radius": 0.285,
+            "radius": 0.311,
             "length": 0.639
           },
           "material_id": "titanium_machined",
           "depends_on": ["intake_cone"],
           "interface_refs": ["iface_core_to_frame"],
           "clearance_min": 0.0,
-          "triangle_budget": 5200
+          "triangle_budget": 2800
         },
         {
           "id": "combustor_core",
-          "name": "Combustor & Turbine Core Casing",
+          "name": "Annular Combustor & Turbine Core Casing",
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
             "center": [0.3295, 0.0, 0.0],
-            "radius": 0.304,
+            "radius": 0.311,
             "length": 0.459
           },
           "material_id": "inconel_dark",
           "depends_on": ["compressor_stage"],
           "interface_refs": ["iface_core_to_frame", "iface_core_to_nozzle"],
           "clearance_min": 0.0,
-          "triangle_budget": 3800
+          "triangle_budget": 1800
         }
       ]
     },
     {
       "id": "20_frame",
-      "name": "Bypass Shroud & Structural Mount Frame",
+      "name": "Bellmouth Intake, Open Exoskeleton Truss & AGB",
       "script_file": "sections/s20_frame.py",
       "envelope": {
         "shape": "aabb",
-        "min": [-0.54, -0.35, -0.46],
-        "max": [0.54, 0.35, 0.48]
+        "min": [-0.94, -0.46, -0.53],
+        "max": [0.56, 0.46, 0.52]
       },
       "parts": [
         {
           "id": "bypass_shroud",
-          "name": "Hollow Outer Bypass Shroud",
+          "name": "Rolled Fan Bellmouth & Open Bolted Exoskeleton Frame",
           "bounds": {
-            "shape": "cylinder",
-            "axis": "X",
-            "center": [0.0, 0.0, 0.0],
-            "radius": 0.335,
-            "length": 1.04
+            "shape": "aabb",
+            "min": [-0.93, -0.44, -0.376],
+            "max": [0.558, 0.44, 0.376]
           },
           "material_id": "anodized_steel",
           "depends_on": ["compressor_stage", "iface_core_to_frame"],
           "interface_refs": ["iface_core_to_frame", "iface_frame_to_tubes"],
-          "allowed_overlaps": ["compressor_stage", "combustor_core"],
+          "allowed_overlaps": ["intake_cone", "compressor_stage", "combustor_core"],
           "clearance_min": 0.0,
-          "triangle_budget": 4200
+          "triangle_budget": 3600
         },
         {
           "id": "upper_mount_pylon",
-          "name": "Upper Wing-Mount Pylon Block",
+          "name": "Dorsal Aerospace Thrust-Mount Truss Spine",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.34, -0.1, 0.336],
-            "max": [0.34, 0.1, 0.47]
+            "min": [-0.46, -0.34, 0.368],
+            "max": [0.54, 0.34, 0.51]
           },
           "material_id": "anodized_steel",
           "depends_on": ["bypass_shroud"],
           "interface_refs": [],
+          "allowed_overlaps": ["bypass_shroud"],
           "clearance_min": 0.0,
-          "triangle_budget": 1000
+          "triangle_budget": 800
         },
         {
           "id": "lower_keel_beam",
-          "name": "Lower Structural Keel Beam",
+          "name": "Contoured Accessory Gearbox (AGB) & Mount Sump",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.34, -0.09, -0.45],
-            "max": [0.34, 0.09, -0.336]
+            "min": [-0.48, -0.36, -0.52],
+            "max": [0.52, 0.36, -0.368]
           },
           "material_id": "anodized_steel",
           "depends_on": ["bypass_shroud"],
           "interface_refs": [],
+          "allowed_overlaps": ["bypass_shroud"],
           "clearance_min": 0.0,
           "triangle_budget": 1000
         }
@@ -213,87 +219,90 @@
     },
     {
       "id": "30_tubes",
-      "name": "External Fuel & Bleed Manifolds",
+      "name": "Multi-Barrel Bypass Ducts & Contoured Pipe Harnesses",
       "script_file": "sections/s30_tubes.py",
       "envelope": {
         "shape": "aabb",
-        "min": [-0.44, -0.46, -0.14],
-        "max": [0.48, 0.46, 0.14]
+        "min": [-0.47, -0.48, -0.30],
+        "max": [0.558, 0.48, 0.30]
       },
       "parts": [
         {
           "id": "fuel_manifold_port",
-          "name": "Port Fuel Distribution Manifold",
+          "name": "Port Twin Bypass Ducts, Fuel Harness & Valve Block",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.42, 0.336, -0.08],
-            "max": [0.46, 0.445, 0.08]
+            "min": [-0.46, 0.240, -0.29],
+            "max": [0.556, 0.475, 0.29]
           },
           "material_id": "copper_line",
           "depends_on": ["bypass_shroud", "iface_frame_to_tubes"],
           "interface_refs": ["iface_frame_to_tubes"],
+          "allowed_overlaps": ["bypass_shroud", "compressor_stage", "combustor_core"],
           "clearance_min": 0.0,
-          "triangle_budget": 1600
+          "triangle_budget": 3100
         },
         {
           "id": "bleed_duct_starboard",
-          "name": "Starboard Bleed Air Duct",
+          "name": "Starboard Bleed Ducts, Accumulator & Sensor Harness",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.42, -0.445, -0.08],
-            "max": [0.46, -0.336, 0.08]
+            "min": [-0.46, -0.475, -0.29],
+            "max": [0.556, -0.240, 0.29]
           },
           "material_id": "copper_line",
           "depends_on": ["bypass_shroud", "iface_frame_to_tubes"],
           "interface_refs": ["iface_frame_to_tubes"],
+          "allowed_overlaps": ["bypass_shroud", "compressor_stage", "combustor_core"],
           "clearance_min": 0.0,
-          "triangle_budget": 1600
+          "triangle_budget": 3300
         }
       ]
     },
     {
       "id": "40_nozzle",
-      "name": "Convergent-Divergent Exhaust Nozzle",
+      "name": "Vectoring Actuation Bulkhead & Interleaved Turkey-Feather Nozzle",
       "script_file": "sections/s40_nozzle.py",
       "envelope": {
         "shape": "cylinder",
         "axis": "X",
-        "center": [0.805, 0.0, 0.0],
-        "radius": 0.33,
-        "length": 0.49
+        "center": [0.910, 0.0, 0.0],
+        "radius": 0.440,
+        "length": 0.700
       },
       "parts": [
         {
           "id": "exhaust_diffuser",
-          "name": "Hollow Exhaust Diffuser Cone",
+          "name": "Afterburner Diffuser, Flameholder, Actuation Ring & Hydraulics",
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [0.7095, 0.0, 0.0],
-            "radius": 0.32,
-            "length": 0.299
+            "center": [0.740, 0.0, 0.0],
+            "radius": 0.435,
+            "length": 0.360
           },
           "material_id": "ceramic_nozzle",
           "depends_on": ["combustor_core", "iface_core_to_nozzle"],
           "interface_refs": ["iface_core_to_nozzle"],
           "clearance_min": 0.0,
-          "triangle_budget": 1800
+          "triangle_budget": 3800
         },
         {
           "id": "nozzle_petals_ring",
-          "name": "Variable Exhaust Nozzle Petals Ring",
+          "name": "Dual-Layer Interleaved Turkey-Feather Petals & Linkages",
           "bounds": {
             "shape": "cylinder",
             "axis": "X",
-            "center": [0.955, 0.0, 0.0],
-            "radius": 0.29,
-            "length": 0.19
+            "center": [1.060, 0.0, 0.0],
+            "radius": 0.415,
+            "length": 0.390
           },
           "material_id": "ceramic_nozzle",
           "depends_on": ["exhaust_diffuser"],
           "interface_refs": [],
+          "allowed_overlaps": ["exhaust_diffuser"],
           "clearance_min": 0.0,
-          "triangle_budget": 2000
+          "triangle_budget": 2400
         }
       ]
     }

@@ -193,7 +193,7 @@ class TestWave1HeadlessBlender(unittest.TestCase):
             shutil.copytree(JET_ENGINE_DIR, proj)
             frame_py = proj / "sections" / "s20_frame.py"
             src = frame_py.read_text(encoding="utf-8")
-            mutated = src.replace("for x_foot in (-0.20, 0.0, 0.20):\n        kit.add_box(bm, center=(x_foot, 0.0, 0.346), size=(0.056, 0.08, 0.020))", "pass")
+            mutated = src.replace("INCLUDE_PYLON_SADDLE_FEET = True", "INCLUDE_PYLON_SADDLE_FEET = False")
             self.assertNotEqual(src, mutated)
             frame_py.write_text(mutated, encoding="utf-8")
 
