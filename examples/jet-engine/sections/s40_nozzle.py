@@ -16,6 +16,9 @@ def _build_exhaust_diffuser(part_def: dict[str, Any], collection: Any, materials
     seg_t = int(detail["seg_tube"])
     seg_f = int(detail["seg_fine"])
     is_hero = bool(detail.get("is_hero", False))
+    shot_mode = bool(detail.get("shot_mode", False))
+    aperture = max(0.0, min(1.0, float(detail.get("nozzle_aperture", 0.0)))) if shot_mode else 0.0
+    fh_heat = max(0.0, min(1.0, float(detail.get("flameholder_heat", 0.0)))) if shot_mode else 0.0
     bolt_sides = int(detail["bolt_sides"])
     webs = int(detail["bulkhead_webs"])
 
@@ -48,6 +51,8 @@ def _build_exhaust_diffuser(part_def: dict[str, Any], collection: Any, materials
     )
 
     # 2. Internal Afterburner Flameholder Assembly (directly matching engine-nozzle.jpg deep interior!)
+    # Record face count before/after so in shot_mode we can assign the dynamic molten flameholder glow material!
+    fh_face_start = len(bm.faces)
     bullet_profile = [
         (0.585, 0.0),
         (0.585, 0.108),
@@ -106,6 +111,10 @@ def _build_exhaust_diffuser(part_def: dict[str, Any], collection: Any, materials
             count=24,
             phase_deg=7.5,
         )
+    if shot_mode and fh_heat > 0.02:
+        bm.faces.ensure_lookup_table()
+        for f_idx in range(fh_face_start, len(bm.faces)):
+            bm.faces[f_idx].material_index = 1
 
     # 3. Heavy Machined H-Section Twin-Ring Slotted Actuation Bulkhead (X in [0.786, 0.858], r_outer=0.426!)
     kit.add_slotted_bulkhead_ring_x(
@@ -186,29 +195,32 @@ def _build_exhaust_diffuser(part_def: dict[str, Any], collection: Any, materials
             ca, sa = math.cos(ang), math.sin(ang)
             ty, tz = -sa, ca
             cy, cz = 0.340 * ca, 0.340 * sa
-            # Perimeter nozzle-flap hydraulic actuator barrel + gland nut + piston rod into bulkhead
+            # Perimeter nozzle-flap hydraulic actuator barrel + gland nut + live-actuated piston rod into bulkhead
             kit.add_cylinder_between(bm, (0.625, cy, cz), (0.768, cy, cz), 0.0145, 0.0145, segments=12)
             kit.add_cylinder_between(bm, (0.622, cy, cz), (0.638, cy, cz), 0.0175, 0.0175, segments=12)
             kit.add_cylinder_between(bm, (0.762, cy, cz), (0.778, cy, cz), 0.0175, 0.0175, segments=6)
-            kit.add_cylinder_between(bm, (0.774, cy, cz), (0.800, cy, cz), 0.0085, 0.0085, segments=8)
+            rod_tip_x = 0.800 + 0.022 * aperture
+            kit.add_cylinder_between(bm, (0.774, cy, cz), (rod_tip_x, cy, cz), 0.0085, 0.0085, segments=8)
             # Dual hex hydraulic T-fitting jumper stubs connecting both manifold rings into each actuator barrel!
             for x_f, r_f in ((0.648, 0.366), (0.734, 0.370)):
                 kit.add_cylinder_between(bm, (x_f, cy, cz), (x_f, r_f * ca, r_f * sa), 0.0055, 0.0055, segments=6)
                 kit.add_cylinder_between(bm, (x_f, (r_f - 0.014) * ca, (r_f - 0.014) * sa), (x_f, (r_f - 0.004) * ca, (r_f - 0.004) * sa), 0.009, 0.009, segments=6)
-            # Forward twin-ear clevis bracket on bulkhead aft face + internal bellcrank rocker arm inside bulkhead window!
+            # Forward twin-ear clevis bracket on bulkhead aft face + live bellcrank rocker arm inside bulkhead window!
             for s_ear in (-0.012, 0.012):
                 kit.add_box(bm, (0.858, 0.360 * ca + s_ear * ty, 0.360 * sa + s_ear * tz), (0.014, 0.008, 0.008))
-            # Articulated bellcrank lever arm bridging actuator piston rod (r=0.340) out to pushrod pivot (r=0.368) inside window
             kit.add_oriented_beam(
                 bm,
-                (0.802, 0.340 * ca, 0.340 * sa),
-                (0.848, 0.376 * ca, 0.376 * sa),
+                (rod_tip_x, 0.340 * ca, 0.340 * sa),
+                (0.848 + 0.008 * aperture, (0.376 + 0.006 * aperture) * ca, (0.376 + 0.006 * aperture) * sa),
                 width=0.010,
                 height=0.014,
                 up_hint=(0.0, ty, tz),
             )
 
-    return kit.finalize_part(bm, part_def=part_def, section_id="40_nozzle", collection=collection, materials=materials, detail=detail)
+    ob = kit.finalize_part(bm, part_def=part_def, section_id="40_nozzle", collection=collection, materials=materials, detail=detail)
+    if shot_mode and fh_heat > 0.02:
+        ob.data.materials.append(kit.build_flameholder_glow_material(heat=fh_heat))
+    return ob
 
 
 def _build_nozzle_petals_ring(part_def: dict[str, Any], collection: Any, materials: dict[str, Any], detail: dict[str, Any]) -> Any:
@@ -216,7 +228,19 @@ def _build_nozzle_petals_ring(part_def: dict[str, Any], collection: Any, materia
     seg = int(detail["seg_main"])
     seg_f = int(detail["seg_fine"])
     is_hero = bool(detail.get("is_hero", False))
+    shot_mode = bool(detail.get("shot_mode", False))
+    aperture = max(0.0, min(1.0, float(detail.get("nozzle_aperture", 0.0)))) if shot_mode else 0.0
     petals = int(detail["petal_count"])
+
+    # Live kinematic nozzle expansion: r_end_pri opens from 0.236m (tight convergent) to 0.286m (full afterburner!)
+    r_start_pri = 0.292
+    r_end_pri = 0.236 + 0.050 * aperture
+    r_start_sec = 0.278
+    r_end_sec = 0.222 + 0.048 * aperture
+
+    def _flap_r(x_val: float) -> float:
+        u = (x_val - 0.916) / (1.248 - 0.916)
+        return r_start_pri + (r_end_pri - r_start_pri) * u
 
     # 1. Aft Petal Hinge Ring & Inner Sync Collar (starts at X=0.902, exact 0.002 m aft of exhaust_diffuser X=0.900!)
     hinge_collar = [
@@ -228,20 +252,22 @@ def _build_nozzle_petals_ring(part_def: dict[str, Any], collection: Any, materia
     ]
     kit.add_lathe_x(bm, hinge_collar, segments=seg, closed=True)
 
-    # Hero-tier secondary floating synchronization linkage ring wrapping around actuator mid-span (X=0.948)
+    # Hero-tier secondary floating synchronization linkage ring translating cleanly with nozzle actuation!
+    x_sync = 0.948 + 0.014 * aperture
+    r_sync = 0.318 + 0.014 * aperture
     if is_hero:
-        sync_prof = [(0.942, 0.312), (0.942, 0.324), (0.954, 0.324), (0.954, 0.312)]
+        sync_prof = [(x_sync - 0.006, r_sync - 0.006), (x_sync - 0.006, r_sync + 0.006), (x_sync + 0.006, r_sync + 0.006), (x_sync + 0.006, r_sync - 0.006)]
         kit.add_lathe_x(bm, sync_prof, segments=seg, closed=True)
 
     # 2. Primary Outer Convergent-Divergent 3-Step Shingled Turkey-Feather Flaps!
-    w0_pri = (math.tau * 0.292 / petals) * 0.84
+    w0_pri = (math.tau * r_start_pri / petals) * 0.84
     w1_pri = (math.tau * 0.236 / petals) * 0.82
     kit.add_turkey_feather_flaps_x(
         bm,
         x_start=0.916,
         x_end=1.248,
-        r_start=0.292,
-        r_end=0.236,
+        r_start=r_start_pri,
+        r_end=r_end_pri,
         thickness=0.0095,
         width_start=w0_pri,
         width_end=w1_pri,
@@ -253,15 +279,15 @@ def _build_nozzle_petals_ring(part_def: dict[str, Any], collection: Any, materia
         rivets=is_hero,
     )
 
-    # 3. Secondary Inner Interleaved Seal Flaps (offset by half pitch 180/N, tucked 0.014 m radially inside!)
-    w0_sec = (math.tau * 0.278 / petals) * 0.68
+    # 3. Secondary Inner Interleaved Seal Flaps (offset by half pitch 180/N, tucked radially inside!)
+    w0_sec = (math.tau * r_start_sec / petals) * 0.68
     w1_sec = (math.tau * 0.222 / petals) * 0.68
     kit.add_turkey_feather_flaps_x(
         bm,
         x_start=0.918,
         x_end=1.214,
-        r_start=0.278,
-        r_end=0.222,
+        r_start=r_start_sec,
+        r_end=r_end_sec,
         thickness=0.0075,
         width_start=w0_sec,
         width_end=w1_sec,
@@ -273,40 +299,48 @@ def _build_nozzle_petals_ring(part_def: dict[str, Any], collection: Any, materia
     )
 
     # 4. Multi-Stage Articulated Pushrod Linkages, Bellcrank Yokes, Turnbuckles, Locknuts & Dorsal Clevis Brackets!
+    r_lug = _flap_r(1.040) + 0.008
+    r_shingle2 = _flap_r(1.138) + 0.005
+    r_fwd_hinge = _flap_r(0.968) + 0.004
     for idx in range(petals):
         ang = math.tau * idx / petals
         ca, sa = math.cos(ang), math.sin(ang)
         ty, tz = -sa, ca
 
         p_front = (0.871, 0.360 * ca, 0.360 * sa)
-        p_rear = (1.040, 0.278 * ca, 0.278 * sa)
-        # Main machined actuator pushrod shaft
+        p_rear = (1.040, r_lug * ca, r_lug * sa)
+        # Main machined actuator pushrod shaft (live kinematic vector from bulkhead to moving dorsal lug!)
         kit.add_cylinder_between(bm, p_front, p_rear, 0.0052, 0.0052, segments=seg_f)
-        # Central hexagonal turnbuckle barrel sleeve + twin locknut collars
-        p_tb0 = (0.922, 0.335 * ca, 0.335 * sa)
-        p_tb1 = (0.980, 0.307 * ca, 0.307 * sa)
-        kit.add_cylinder_between(bm, p_tb0, p_tb1, 0.0095, 0.0095, segments=6)
+        # Central hexagonal turnbuckle barrel sleeve interpolated along exact pushrod axis
+        def _lerp_rod(frac: float) -> tuple[float, float, float]:
+            return (
+                p_front[0] + (p_rear[0] - p_front[0]) * frac,
+                p_front[1] + (p_rear[1] - p_front[1]) * frac,
+                p_front[2] + (p_rear[2] - p_front[2]) * frac,
+            )
 
-        # Forged twin-ear dorsal hinge clevis saddle seated solidly onto primary flap surface
-        p_lug0 = (1.024, 0.268 * ca, 0.268 * sa)
-        p_lug1 = (1.052, 0.288 * ca, 0.288 * sa)
+        kit.add_cylinder_between(bm, _lerp_rod(0.30), _lerp_rod(0.64), 0.0095, 0.0095, segments=6)
+
+        # Forged twin-ear dorsal hinge clevis saddle seated solidly onto moving primary flap surface
+        p_lug0 = (1.024, (r_lug - 0.010) * ca, (r_lug - 0.010) * sa)
+        p_lug1 = (1.052, (r_lug + 0.010) * ca, (r_lug + 0.010) * sa)
         kit.add_oriented_beam(bm, p_lug0, p_lug1, width=0.020, height=0.015, up_hint=(0.0, ca, sa))
 
         if is_hero:
-            # Front & rear turnbuckle jam-nuts
-            kit.add_cylinder_between(bm, (0.916, 0.338 * ca, 0.338 * sa), (0.924, 0.334 * ca, 0.334 * sa), 0.0115, 0.0115, segments=6)
-            kit.add_cylinder_between(bm, (0.978, 0.308 * ca, 0.308 * sa), (0.986, 0.304 * ca, 0.304 * sa), 0.0115, 0.0115, segments=6)
-            # Secondary triangular drag-link strut connecting mid-sync ring (X=0.948, r=0.318) down to flap forward hinge (X=0.960, r=0.286)!
-            kit.add_cylinder_between(bm, (0.948, 0.318 * ca, 0.318 * sa), (0.968, 0.286 * ca, 0.286 * sa), 0.0045, 0.0045, segments=8)
-            # Aft secondary trailing stiffener strut from dorsal lug down to second shingle step (X=1.135)
-            kit.add_cylinder_between(bm, (1.044, 0.282 * ca, 0.282 * sa), (1.138, 0.260 * ca, 0.260 * sa), 0.0040, 0.0040, segments=8)
-            # Twin-ear rear dorsal clevis flanks + transverse pivot pin + end circlip washers
+            # Front & rear turnbuckle jam-nuts along exact pushrod axis
+            kit.add_cylinder_between(bm, _lerp_rod(0.26), _lerp_rod(0.31), 0.0115, 0.0115, segments=6)
+            kit.add_cylinder_between(bm, _lerp_rod(0.63), _lerp_rod(0.68), 0.0115, 0.0115, segments=6)
+            # Secondary triangular drag-link strut connecting live mid-sync ring down to flap forward hinge
+            kit.add_cylinder_between(bm, (x_sync, r_sync * ca, r_sync * sa), (0.968, r_fwd_hinge * ca, r_fwd_hinge * sa), 0.0045, 0.0045, segments=8)
+            # Aft secondary trailing stiffener strut from moving dorsal lug down to second shingle step
+            kit.add_cylinder_between(bm, (1.044, (r_lug + 0.004) * ca, (r_lug + 0.004) * sa), (1.138, r_shingle2 * ca, r_shingle2 * sa), 0.0040, 0.0040, segments=8)
+            # Twin-ear rear dorsal clevis flanks + transverse pivot pin
             for s_e in (-0.011, 0.011):
-                kit.add_box(bm, (1.040, 0.278 * ca + s_e * ty, 0.278 * sa + s_e * tz), (0.024, 0.006, 0.006))
+                kit.add_box(bm, (1.040, r_lug * ca + s_e * ty, r_lug * sa + s_e * tz), (0.024, 0.006, 0.006))
             kit.add_cylinder_between(
                 bm,
-                (1.040, 0.278 * ca - 0.017 * ty, 0.278 * sa - 0.017 * tz),
-                (1.040, 0.278 * ca + 0.017 * ty, 0.278 * sa + 0.017 * tz),
+                (1.040, r_lug * ca - 0.017 * ty, r_lug * sa - 0.017 * tz),
+                (1.040, r_lug * ca + 0.017 * ty, r_lug * sa + 0.017 * tz),
                 0.0048,
                 0.0048,
                 segments=8,

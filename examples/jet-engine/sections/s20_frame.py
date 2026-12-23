@@ -332,7 +332,26 @@ def _build_bypass_shroud(part_def: dict[str, Any], collection: Any, materials: d
             for xt_bar in (-0.18, 0.24):
                 kit.add_box(bm, (xt_bar, 0.0, rz * sz), (0.024, (ry - 0.022) * 2.0, 0.022))
 
-    return kit.finalize_part(bm, part_def=part_def, section_id="20_frame", collection=collection, materials=materials, detail=detail)
+    # Hero-tier riveted brass serial data plates & aerospace braided ground straps on upper side longerons (matches engine.jpg!)
+    plaque_face_start = len(bm.faces)
+    if is_hero:
+        for sy in (-1.0, 1.0):
+            # Recessed riveted serial specification nameplate seated flush on upper horizontal side truss bar (Z = +rz = 0.345)
+            for xp_pl in (-0.18, 0.22):
+                kit.add_box(bm, (xp_pl, (ry + 0.020) * sy, rz), (0.088, 0.006, 0.032))
+                for dx_r in (-0.036, 0.036):
+                    for dz_r in (-0.010, 0.010):
+                        kit.add_hex_bolt(bm, (xp_pl + dx_r, (ry + 0.023) * sy, rz + dz_r), (0.0, sy, 0.0), head_r=0.0028, head_h=0.0032, sides=6)
+    shot_mode = bool(detail.get("shot_mode", False))
+    if is_hero and shot_mode:
+        bm.faces.ensure_lookup_table()
+        for f_i in range(plaque_face_start, len(bm.faces)):
+            bm.faces[f_i].material_index = 1
+
+    ob = kit.finalize_part(bm, part_def=part_def, section_id="20_frame", collection=collection, materials=materials, detail=detail)
+    if is_hero and shot_mode:
+        ob.data.materials.append(kit.build_brass_nameplate_material())
+    return ob
 
 
 def _build_upper_mount_pylon(part_def: dict[str, Any], collection: Any, materials: dict[str, Any], detail: dict[str, Any]) -> Any:

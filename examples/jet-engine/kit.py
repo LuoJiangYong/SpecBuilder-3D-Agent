@@ -913,9 +913,56 @@ def finalize_part(
 # Cinematic Shot Staging (Industrial Rail Test Stand + Hangar + Afterburner)
 # ---------------------------------------------------------------------------
 
-def _build_mach_diamond_volume_mat(intensity: float = 1.0, phase_offset: float = 0.0) -> Any:
-    """Soft radial-falloff supersonic Mach-diamond volumetric afterburner shader (zero hard cone edges!)."""
-    mat = bpy.data.materials.new("afterburner_mach_volume")
+def build_brass_nameplate_material() -> Any:
+    """Brushed antique aerospace brass serial nameplate material."""
+    mat = bpy.data.materials.new("brass_serial_nameplate")
+    _build_worn_metal_tree(mat, base_hex="#B58E44", metallic=0.92, roughness=0.34, finish="worn")
+    return mat
+
+
+def build_flameholder_glow_material(heat: float = 1.0) -> Any:
+    """Dynamic thermal shader: dark scorched alloy -> incandescent molten orange-red flameholder (engine-nozzle.jpg!)."""
+    mat = bpy.data.materials.new("flameholder_incandescent")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    tree = mat.node_tree
+    nodes, links = tree.nodes, tree.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    tc = nodes.new("ShaderNodeTexCoord")
+    n_hot = nodes.new("ShaderNodeTexNoise")
+    n_hot.inputs["Scale"].default_value = 14.0
+    n_hot.inputs["Detail"].default_value = 8.0
+    n_hot.inputs["Roughness"].default_value = 0.65
+    links.new(tc.outputs["Object"], n_hot.inputs["Vector"])
+
+    # Molten iron-red -> vivid furnace orange -> blazing yellow-orange hot spots (rich crimson contrast, zero white wash!)
+    ramp = nodes.new("ShaderNodeValToRGB")
+    el = ramp.color_ramp.elements
+    el[0].position = 0.24
+    el[0].color = (0.28, 0.015, 0.001, 1.0)
+    el[1].position = 0.86
+    el[1].color = (1.0, 0.24, 0.015, 1.0)
+    mid = ramp.color_ramp.elements.new(0.56)
+    mid.color = (0.92, 0.08, 0.004, 1.0)
+    links.new(n_hot.outputs["Fac"], ramp.inputs["Fac"])
+
+    bsdf.inputs["Base Color"].default_value = (0.04, 0.025, 0.02, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.82
+    bsdf.inputs["Roughness"].default_value = 0.55
+    links.new(ramp.outputs["Color"], bsdf.inputs["Emission Color"])
+    h_clamped = max(0.0, min(1.0, float(heat)))
+    bsdf.inputs["Emission Strength"].default_value = 11.5 * (h_clamped ** 1.45)
+    return mat
+
+
+def _build_plume_sheath_mat(intensity: float = 1.0) -> Any:
+    """Layer A: High-translucency violet-blue/magenta supersonic outer shear cone (zero opaque white fog!)."""
+    mat = bpy.data.materials.new("afterburner_shear_sheath")
     if mat.node_tree is None:
         mat.use_nodes = True
     tree = mat.node_tree
@@ -930,7 +977,98 @@ def _build_mach_diamond_volume_mat(intensity: float = 1.0, phase_offset: float =
     sep = nodes.new("ShaderNodeSeparateXYZ")
     links.new(tc.outputs["Generated"], sep.inputs["Vector"])
 
-    # Soft radial distance falloff from centerline (Y=0.5, Z=0.5) so plume edge fades seamlessly into air!
+    dy = nodes.new("ShaderNodeMath")
+    dy.operation = "SUBTRACT"
+    dy.inputs[1].default_value = 0.5
+    links.new(sep.outputs["Y"], dy.inputs[0])
+    dz = nodes.new("ShaderNodeMath")
+    dz.operation = "SUBTRACT"
+    dz.inputs[1].default_value = 0.5
+    links.new(sep.outputs["Z"], dz.inputs[0])
+    dy2 = nodes.new("ShaderNodeMath")
+    dy2.operation = "MULTIPLY"
+    links.new(dy.outputs[0], dy2.inputs[0])
+    links.new(dy.outputs[0], dy2.inputs[1])
+    dz2 = nodes.new("ShaderNodeMath")
+    dz2.operation = "MULTIPLY"
+    links.new(dz.outputs[0], dz2.inputs[0])
+    links.new(dz.outputs[0], dz2.inputs[1])
+    r2 = nodes.new("ShaderNodeMath")
+    r2.operation = "ADD"
+    links.new(dy2.outputs[0], r2.inputs[0])
+    links.new(dz2.outputs[0], r2.inputs[1])
+
+    rad_fall = nodes.new("ShaderNodeMapRange")
+    rad_fall.interpolation_type = "SMOOTHSTEP"
+    rad_fall.inputs["From Min"].default_value = 0.0
+    rad_fall.inputs["From Max"].default_value = 0.23
+    rad_fall.inputs["To Min"].default_value = 1.0
+    rad_fall.inputs["To Max"].default_value = 0.0
+    links.new(r2.outputs[0], rad_fall.inputs["Value"])
+
+    ax_fall = nodes.new("ShaderNodeMapRange")
+    ax_fall.interpolation_type = "SMOOTHSTEP"
+    ax_fall.inputs["From Min"].default_value = 0.0
+    ax_fall.inputs["From Max"].default_value = 1.0
+    ax_fall.inputs["To Min"].default_value = 1.0
+    ax_fall.inputs["To Max"].default_value = 0.0
+    links.new(sep.outputs["X"], ax_fall.inputs["Value"])
+
+    env = nodes.new("ShaderNodeMath")
+    env.operation = "MULTIPLY"
+    links.new(rad_fall.outputs["Result"], env.inputs[0])
+    links.new(ax_fall.outputs["Result"], env.inputs[1])
+
+    col_ramp = nodes.new("ShaderNodeValToRGB")
+    ce = col_ramp.color_ramp.elements
+    ce[0].position = 0.05
+    ce[0].color = (0.34, 0.44, 1.0, 1.0)
+    ce[1].position = 0.90
+    ce[1].color = (0.78, 0.20, 0.46, 1.0)
+    mid = col_ramp.color_ramp.elements.new(0.45)
+    mid.color = (0.58, 0.34, 0.96, 1.0)
+    links.new(sep.outputs["X"], col_ramp.inputs["Fac"])
+
+    emit_s = nodes.new("ShaderNodeMath")
+    emit_s.operation = "MULTIPLY"
+    emit_s.inputs[1].default_value = 4.6 * max(0.05, intensity)
+    links.new(env.outputs[0], emit_s.inputs[0])
+
+    dens_s = nodes.new("ShaderNodeMath")
+    dens_s.operation = "MULTIPLY"
+    dens_s.inputs[1].default_value = 0.11 * max(0.05, intensity)
+    links.new(env.outputs[0], dens_s.inputs[0])
+
+    vol.inputs["Anisotropy"].default_value = 0.55
+    links.new(dens_s.outputs[0], vol.inputs["Density"])
+    links.new(col_ramp.outputs["Color"], vol.inputs["Color"])
+    links.new(col_ramp.outputs["Color"], vol.inputs["Emission Color"])
+    links.new(emit_s.outputs[0], vol.inputs["Emission Strength"])
+    return mat
+
+
+def _build_plume_diamond_mat(intensity: float = 1.0, core_strength: float = 54.0) -> Any:
+    """Layer B & C: Razor-sharp blazing white-cyan core + amber-rose rim volumetric shock diamond shader!"""
+    mat = bpy.data.materials.new("afterburner_shock_diamond")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    tree = mat.node_tree
+    nodes, links = tree.nodes, tree.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    vol = nodes.new("ShaderNodeVolumePrincipled")
+    links.new(vol.outputs["Volume"], out.inputs["Volume"])
+
+    tc = nodes.new("ShaderNodeTexCoord")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+
+    # Spherical-spindle distance from object center (0.5, 0.5, 0.5) so each diamond has crisp bright center + feathered halo!
+    dx = nodes.new("ShaderNodeMath")
+    dx.operation = "SUBTRACT"
+    dx.inputs[1].default_value = 0.5
+    links.new(sep.outputs["X"], dx.inputs[0])
     dy = nodes.new("ShaderNodeMath")
     dy.operation = "SUBTRACT"
     dy.inputs[1].default_value = 0.5
@@ -940,6 +1078,10 @@ def _build_mach_diamond_volume_mat(intensity: float = 1.0, phase_offset: float =
     dz.inputs[1].default_value = 0.5
     links.new(sep.outputs["Z"], dz.inputs[0])
 
+    dx2 = nodes.new("ShaderNodeMath")
+    dx2.operation = "MULTIPLY"
+    links.new(dx.outputs[0], dx2.inputs[0])
+    links.new(dx.outputs[0], dx2.inputs[1])
     dy2 = nodes.new("ShaderNodeMath")
     dy2.operation = "MULTIPLY"
     links.new(dy.outputs[0], dy2.inputs[0])
@@ -949,82 +1091,44 @@ def _build_mach_diamond_volume_mat(intensity: float = 1.0, phase_offset: float =
     links.new(dz.outputs[0], dz2.inputs[0])
     links.new(dz.outputs[0], dz2.inputs[1])
 
-    r2 = nodes.new("ShaderNodeMath")
-    r2.operation = "ADD"
-    links.new(dy2.outputs[0], r2.inputs[0])
-    links.new(dz2.outputs[0], r2.inputs[1])
+    r_yz = nodes.new("ShaderNodeMath")
+    r_yz.operation = "ADD"
+    links.new(dy2.outputs[0], r_yz.inputs[0])
+    links.new(dz2.outputs[0], r_yz.inputs[1])
+    r3 = nodes.new("ShaderNodeMath")
+    r3.operation = "ADD"
+    links.new(dx2.outputs[0], r3.inputs[0])
+    links.new(r_yz.outputs[0], r3.inputs[1])
 
-    rad_fall = nodes.new("ShaderNodeMapRange")
-    rad_fall.interpolation_type = "SMOOTHSTEP"
-    rad_fall.inputs["From Min"].default_value = 0.0
-    rad_fall.inputs["From Max"].default_value = 0.22
-    rad_fall.inputs["To Min"].default_value = 1.0
-    rad_fall.inputs["To Max"].default_value = 0.0
-    links.new(r2.outputs[0], rad_fall.inputs["Value"])
+    core_fall = nodes.new("ShaderNodeMapRange")
+    core_fall.interpolation_type = "SMOOTHSTEP"
+    core_fall.inputs["From Min"].default_value = 0.0
+    core_fall.inputs["From Max"].default_value = 0.24
+    core_fall.inputs["To Min"].default_value = 1.0
+    core_fall.inputs["To Max"].default_value = 0.0
+    links.new(r3.outputs[0], core_fall.inputs["Value"])
 
-    # Axial wave creates bright supersonic Mach shock diamonds along +X
-    wave = nodes.new("ShaderNodeTexWave")
-    wave.wave_type = "BANDS"
-    wave.bands_direction = "X"
-    wave.wave_profile = "SIN"
-    wave.inputs["Scale"].default_value = 4.8
-    wave.inputs["Distortion"].default_value = 0.9
-    wave.inputs["Detail"].default_value = 2.0
-    wave.inputs["Phase Offset"].default_value = float(phase_offset)
-    links.new(tc.outputs["Generated"], wave.inputs["Vector"])
-
-    falloff = nodes.new("ShaderNodeMapRange")
-    falloff.interpolation_type = "SMOOTHSTEP"
-    falloff.inputs["From Min"].default_value = 0.0
-    falloff.inputs["From Max"].default_value = 1.0
-    falloff.inputs["To Min"].default_value = 1.0
-    falloff.inputs["To Max"].default_value = 0.0
-    links.new(sep.outputs["X"], falloff.inputs["Value"])
-
-    # Combined radial * axial envelope
-    env = nodes.new("ShaderNodeMath")
-    env.operation = "MULTIPLY"
-    links.new(rad_fall.outputs["Result"], env.inputs[0])
-    links.new(falloff.outputs["Result"], env.inputs[1])
-
-    # Color ramp: translucent magenta-violet outer shear -> amber-orange -> intense blue-white Mach shock core
+    # Color ramp: edge rose-amber -> mid warm peach -> incandescent blue-white shock peak
     col_ramp = nodes.new("ShaderNodeValToRGB")
-    elems = col_ramp.color_ramp.elements
-    elems[0].position = 0.12
-    elems[0].color = (0.72, 0.22, 0.42, 1.0)
-    elems[1].position = 0.85
-    elems[1].color = (0.72, 0.88, 1.0, 1.0)
-    mid_el = col_ramp.color_ramp.elements.new(0.48)
-    mid_el.color = (1.0, 0.56, 0.18, 1.0)
-    links.new(wave.outputs["Fac"], col_ramp.inputs["Fac"])
+    ce = col_ramp.color_ramp.elements
+    ce[0].position = 0.05
+    ce[0].color = (0.95, 0.34, 0.28, 1.0)
+    ce[1].position = 0.72
+    ce[1].color = (0.94, 0.97, 1.0, 1.0)
+    mid = col_ramp.color_ramp.elements.new(0.38)
+    mid.color = (1.0, 0.72, 0.44, 1.0)
+    links.new(core_fall.outputs["Result"], col_ramp.inputs["Fac"])
 
-    # Emission strength = (0.35 + 0.65 * wave) * env * intensity
-    wave_boost = nodes.new("ShaderNodeMath")
-    wave_boost.operation = "MULTIPLY_ADD"
-    wave_boost.inputs[1].default_value = 0.72
-    wave_boost.inputs[2].default_value = 0.28
-    links.new(wave.outputs["Fac"], wave_boost.inputs[0])
+    emit_s = nodes.new("ShaderNodeMath")
+    emit_s.operation = "MULTIPLY"
+    emit_s.inputs[1].default_value = float(core_strength) * max(0.05, intensity)
+    links.new(core_fall.outputs["Result"], emit_s.inputs[0])
 
-    mul_emit = nodes.new("ShaderNodeMath")
-    mul_emit.operation = "MULTIPLY"
-    links.new(wave_boost.outputs[0], mul_emit.inputs[0])
-    links.new(env.outputs[0], mul_emit.inputs[1])
-
-    scale_emit = nodes.new("ShaderNodeMath")
-    scale_emit.operation = "MULTIPLY"
-    scale_emit.inputs[1].default_value = 26.0 * max(0.05, intensity)
-    links.new(mul_emit.outputs[0], scale_emit.inputs[0])
-
-    dens_mul = nodes.new("ShaderNodeMath")
-    dens_mul.operation = "MULTIPLY"
-    dens_mul.inputs[1].default_value = 0.95 * max(0.15, intensity)
-    links.new(env.outputs[0], dens_mul.inputs[0])
-
-    vol.inputs["Anisotropy"].default_value = 0.45
-    links.new(dens_mul.outputs[0], vol.inputs["Density"])
+    vol.inputs["Density"].default_value = 0.04
+    vol.inputs["Anisotropy"].default_value = 0.35
     links.new(col_ramp.outputs["Color"], vol.inputs["Color"])
     links.new(col_ramp.outputs["Color"], vol.inputs["Emission Color"])
-    links.new(scale_emit.outputs[0], vol.inputs["Emission Strength"])
+    links.new(emit_s.outputs[0], vol.inputs["Emission Strength"])
     return mat
 
 
@@ -1076,30 +1180,89 @@ def build_shot_staging(
 
     shot_spec = load_shot_spec()
     ab_intensity = curve_value(shot_spec, "afterburner_intensity", frame, default=1.0)
+    fh_heat = curve_value(shot_spec, "flameholder_heat", frame, default=ab_intensity)
+    aperture = curve_value(shot_spec, "nozzle_aperture", frame, default=0.0)
+    shake_amp = curve_value(shot_spec, "shake_amp", frame, default=0.0)
 
     # Monotonic cumulative phase integral so fan spins smoothly forward during both spool-up and cooldown
-    spin_rad = sum(curve_value(shot_spec, "rpm_factor", f_i, default=1.0) for f_i in range(1, max(1, frame) + 1)) * 0.42
+    fps_s = float(shot_spec.get("fps", 30))
+    rad_step = 0.42 * (24.0 / max(fps_s, 1.0))
+    spin_rad = sum(curve_value(shot_spec, "rpm_factor", f_i, default=1.0) for f_i in range(1, max(1, frame) + 1)) * rad_step
     for spin_name in ("intake_cone",):
         sob = bpy.data.objects.get(spin_name)
         if sob is not None:
             sob.rotation_euler.x = spin_rad
 
+    # High-frequency thrust micro-vibration on engine parts during full afterburner roar
+    if shake_amp > 0.01:
+        vy = 0.0008 * shake_amp * math.sin(frame * 1.97)
+        vz = 0.0007 * shake_amp * math.cos(frame * 2.43)
+        for ob_e in bpy.data.objects:
+            if ob_e.get("spec_section_id") in {"10_core", "20_frame", "30_tubes", "40_nozzle"}:
+                ob_e.location.y += vy
+                ob_e.location.z += vz
+
     coll = ensure_collection("90_shot_staging")
     created: list[Any] = []
 
+    # Moody dark industrial oiled-concrete floor + matte painted safety markings (zero neon glow!)
     mat_floor = bpy.data.materials.new("hangar_concrete")
-    _build_worn_metal_tree(mat_floor, base_hex="#181C22", metallic=0.12, roughness=0.54, finish="matte")
+    _build_worn_metal_tree(mat_floor, base_hex="#0B0E13", metallic=0.14, roughness=0.40, finish="matte")
+    mat_wall = bpy.data.materials.new("hangar_blast_wall")
+    _build_worn_metal_tree(mat_wall, base_hex="#0A0C10", metallic=0.42, roughness=0.76, finish="matte")
     mat_steel = bpy.data.materials.new("stand_steel_dark")
-    _build_worn_metal_tree(mat_steel, base_hex="#34383E", metallic=0.84, roughness=0.46, finish="worn")
+    _build_worn_metal_tree(mat_steel, base_hex="#20242A", metallic=0.86, roughness=0.46, finish="worn")
     mat_rail = bpy.data.materials.new("stand_rail_steel")
-    _build_worn_metal_tree(mat_rail, base_hex="#555A60", metallic=0.92, roughness=0.34, finish="worn")
+    _build_worn_metal_tree(mat_rail, base_hex="#3E434A", metallic=0.92, roughness=0.34, finish="worn")
     mat_yel = bpy.data.materials.new("stand_hazard_yellow")
-    _build_worn_metal_tree(mat_yel, base_hex="#C89216", metallic=0.12, roughness=0.46, finish="paint")
+    _build_worn_metal_tree(mat_yel, base_hex="#7A560C", metallic=0.02, roughness=0.80, finish="matte")
+    mat_tank = bpy.data.materials.new("hangar_tank_red")
+    _build_worn_metal_tree(mat_tank, base_hex="#461612", metallic=0.32, roughness=0.58, finish="worn")
 
-    # 1. Hangar concrete floor at Z = -0.960
+    # 1. Hangar jointed concrete floor at Z = -0.960 + flush painted yellow safety test-zone perimeter stripes!
     bm_floor = bmesh.new()
-    add_box(bm_floor, (0.10, 0.0, -0.985), (12.0, 9.0, 0.05))
+    add_box(bm_floor, (0.20, 0.0, -0.985), (14.0, 11.0, 0.05))
     created.append(_finish_staging_mesh(bm_floor, "hangar_floor", coll, mat_floor, smooth=False))
+
+    # Yellow industrial floor hazard zone perimeter border & exhaust blast-zone caution chevrons (film.jpg!)
+    bm_mark = bmesh.new()
+    for my in (-1.15, 1.15):
+        add_box(bm_mark, (-0.15, my, -0.9585), (3.60, 0.055, 0.003))
+    for mx in (-1.92, 1.62):
+        add_box(bm_mark, (mx, 0.0, -0.9585), (0.055, 2.35, 0.003))
+    # Rear exhaust blast warning side lines extending aft
+    for my_b in (-1.68, 1.68):
+        add_box(bm_mark, (2.40, my_b, -0.9585), (4.20, 0.045, 0.003))
+    created.append(_finish_staging_mesh(bm_mark, "hangar_floor_markings", coll, mat_yel, smooth=False))
+
+    # 1b. Industrial Test-Cell Hangar Architecture: Steel I-Beam Columns, Grated Blast Wall & Pressurized Gas Cylinders!
+    if is_hero:
+        bm_arch = bmesh.new()
+        # Far port blast wall (Y = +3.65m) with heavy structural I-beam columns & horizontal acoustic stiffener ribs
+        add_box(bm_arch, (0.50, 3.85, 0.85), (12.0, 0.16, 3.70))
+        for cx_col in (-3.6, -1.6, 0.4, 2.4, 4.4):
+            add_box(bm_arch, (cx_col, 3.68, 0.85), (0.22, 0.24, 3.70))
+            add_box(bm_arch, (cx_col, 3.55, 0.85), (0.28, 0.03, 3.70))
+        for cz_rib in (-0.30, 0.45, 1.20, 1.95):
+            add_box(bm_arch, (0.50, 3.73, cz_rib), (11.6, 0.06, 0.08))
+        # Forward intake bulkhead baffle wall (X = -4.85m) so Shot 4 & Shot 3 backgrounds have deep architectural scale
+        add_box(bm_arch, (-4.95, 0.20, 0.85), (0.18, 9.0, 3.70))
+        for cy_col in (-2.4, -0.4, 1.6, 3.4):
+            add_box(bm_arch, (-4.78, cy_col, 0.85), (0.24, 0.22, 3.70))
+        # Overhead gantry crane rail beam (Z = +2.35m) casting architectural shadows
+        add_box(bm_arch, (0.30, 0.85, 2.38), (11.0, 0.22, 0.28))
+        created.append(_finish_staging_mesh(bm_arch, "hangar_architecture", coll, mat_wall, smooth=False))
+
+        # Weathered dark industrial pressurized nitrogen cylinders tucked cleanly against far blast wall
+        bm_cyl = bmesh.new()
+        for tx_c, ty_c, r_c, h_c in ((1.85, 2.75, 0.13, 0.96), (2.22, 2.82, 0.13, 0.96)):
+            add_cylinder_between(bm_cyl, (tx_c, ty_c, -0.960), (tx_c, ty_c, -0.960 + h_c), r_c, r_c, segments=24)
+            # Smooth multi-step hemispherical dome shoulder + brass neck collar + protective cap cage
+            add_cylinder_between(bm_cyl, (tx_c, ty_c, -0.960 + h_c), (tx_c, ty_c, -0.960 + h_c + 0.05), r_c, r_c * 0.82, segments=24)
+            add_cylinder_between(bm_cyl, (tx_c, ty_c, -0.960 + h_c + 0.05), (tx_c, ty_c, -0.960 + h_c + 0.10), r_c * 0.82, r_c * 0.34, segments=24)
+            add_cylinder_between(bm_cyl, (tx_c, ty_c, -0.960 + h_c + 0.10), (tx_c, ty_c, -0.960 + h_c + 0.19), 0.036, 0.032, segments=14)
+            add_cylinder_between(bm_cyl, (tx_c, ty_c, -0.960), (tx_c, ty_c, -0.935), r_c * 1.06, r_c * 1.06, segments=24)
+        created.append(_finish_staging_mesh(bm_cyl, "hangar_gas_cylinders", coll, mat_tank, bevel_w=0.002))
 
     # 2. Bolted twin industrial steel floor track rails (Z in [-0.960, -0.905], Y = +-0.420)
     bm_rails = bmesh.new()
@@ -1306,42 +1469,105 @@ def build_shot_staging(
         add_box(bm_yel, (0.74, wy, -0.892), (0.065, 0.090, 0.026))
     created.append(_finish_staging_mesh(bm_yel, "stand_hazard_bars", coll, mat_yel, bevel_w=bev))
 
-    # 5. Volumetric Mach-diamond afterburner plume + fiery internal flameholder glow (omitted in pure clay inspection!)
+    # 5. Three-Layer Supersonic Mach-Diamond Plume + Fiery Internal Flameholder Glow (matches film.jpg!)
     if include_plume:
-        bm_plume = bmesh.new()
-        plume_len = 0.65 + 1.18 * max(0.05, ab_intensity)
-        r_scale = 0.72 + 0.28 * max(0.05, ab_intensity)
-        plume_profile = [
-            (1.18, 0.0),
-            (1.18, 0.215 * r_scale),
-            (1.18 + plume_len * 0.22, 0.195 * r_scale),
-            (1.18 + plume_len * 0.48, 0.155 * r_scale),
-            (1.18 + plume_len * 0.75, 0.105 * r_scale),
-            (1.18 + plume_len, 0.0),
-        ]
-        add_lathe_x(bm_plume, plume_profile, segments=48, closed=False)
-        bmesh.ops.remove_doubles(bm_plume, verts=bm_plume.verts, dist=1e-7)
-        bmesh.ops.recalc_face_normals(bm_plume, faces=bm_plume.faces)
-        mesh_p = bpy.data.meshes.new("afterburner_plume")
-        bm_plume.to_mesh(mesh_p)
-        bm_plume.free()
-        mesh_p.materials.append(_build_mach_diamond_volume_mat(intensity=ab_intensity, phase_offset=frame * 0.55))
-        ob_p = bpy.data.objects.new("afterburner_plume", mesh_p)
-        coll.objects.link(ob_p)
-        created.append(ob_p)
+        # Internal ember light scales dynamically with flameholder_heat (active even during pre-ignition warm-up!)
+        if fh_heat > 0.02:
+            glow_core = bpy.data.lights.new("flameholder_core_glow", "POINT")
+            glow_core.energy = 850.0 * (fh_heat ** 1.3)
+            glow_core.color = (1.0, 0.18, 0.02)
+            glow_core.shadow_soft_size = 0.14
+            gc_ob = bpy.data.objects.new("flameholder_core_glow", glow_core)
+            gc_ob.location = (0.76, 0.0, 0.0)
+            coll.objects.link(gc_ob)
+            created.append(gc_ob)
 
-        # Dual internal ember lights: fiery red-orange core lighting the 3 V-gutter flameholder rings + exhaust spill light
-        for lname, loc, energy, col, rad in (
-            ("flameholder_core_glow", (0.76, 0.0, 0.0), 1400.0 * ab_intensity, (1.0, 0.22, 0.04), 0.14),
-            ("afterburner_glow", (1.28, 0.0, 0.0), 950.0 * ab_intensity, (1.0, 0.46, 0.16), 0.24),
-        ):
-            glow_data = bpy.data.lights.new(lname, "POINT")
-            glow_data.energy = energy
-            glow_data.color = col
-            glow_data.shadow_soft_size = rad
-            glow_ob = bpy.data.objects.new(lname, glow_data)
-            glow_ob.location = loc
-            coll.objects.link(glow_ob)
-            created.append(glow_ob)
+        if ab_intensity > 0.01:
+            r_exit = 0.228 + 0.048 * aperture
+            flicker = 1.0 + 0.08 * math.sin(frame * 2.15) + 0.04 * math.cos(frame * 3.71)
+            eff_ab = max(0.05, ab_intensity * flicker)
+            plume_len = 1.15 + 1.85 * ab_intensity
+
+            # Layer A: High-translucency violet-blue/magenta outer shear sheath cone (never hides background!)
+            bm_sh = bmesh.new()
+            sheath_prof = [
+                (1.20, 0.0),
+                (1.20, r_exit * 0.94),
+                (1.20 + plume_len * 0.25, r_exit * 0.80),
+                (1.20 + plume_len * 0.58, r_exit * 0.48),
+                (1.20 + plume_len * 0.85, r_exit * 0.22),
+                (1.20 + plume_len, 0.0),
+            ]
+            add_lathe_x(bm_sh, sheath_prof, segments=48, closed=False)
+            bmesh.ops.remove_doubles(bm_sh, verts=bm_sh.verts, dist=1e-7)
+            bmesh.ops.recalc_face_normals(bm_sh, faces=bm_sh.faces)
+            mesh_sh = bpy.data.meshes.new("afterburner_sheath")
+            bm_sh.to_mesh(mesh_sh)
+            bm_sh.free()
+            mesh_sh.materials.append(_build_plume_sheath_mat(intensity=eff_ab))
+            ob_sh = bpy.data.objects.new("afterburner_sheath", mesh_sh)
+            coll.objects.link(ob_sh)
+            created.append(ob_sh)
+
+            # Layer B: Crisp conical nozzle throat ignition core exiting cleanly from flap tips (leaves flameholder visible!)
+            mat_core = _build_plume_diamond_mat(intensity=eff_ab, core_strength=26.0)
+            bm_tc = bmesh.new()
+            tc_len = 0.48 + 0.36 * ab_intensity
+            tc_prof = [
+                (1.22, 0.0),
+                (1.24, r_exit * 0.72),
+                (1.24 + tc_len * 0.42, r_exit * 0.40),
+                (1.24 + tc_len * 0.78, r_exit * 0.14),
+                (1.24 + tc_len, 0.0),
+            ]
+            add_lathe_x(bm_tc, tc_prof, segments=40, closed=False)
+            bmesh.ops.remove_doubles(bm_tc, verts=bm_tc.verts, dist=1e-7)
+            bmesh.ops.recalc_face_normals(bm_tc, faces=bm_tc.faces)
+            mesh_tc = bpy.data.meshes.new("afterburner_throat_core")
+            bm_tc.to_mesh(mesh_tc)
+            bm_tc.free()
+            mesh_tc.materials.append(mat_core)
+            ob_tc = bpy.data.objects.new("afterburner_throat_core", mesh_tc)
+            coll.objects.link(ob_tc)
+            created.append(ob_tc)
+
+            # Layer C: 6 Sharp Aerodynamic Elongated Spindle Mach Shock Diamonds touching tip-to-tip (matches film.jpg!)
+            d_spacing = 0.22 + 0.12 * ab_intensity
+            x_cursor = 1.24 + tc_len * 0.96
+            for k_d in range(6):
+                decay = max(0.28, 1.0 - 0.12 * k_d)
+                jitter_x = 0.012 * ab_intensity * math.sin(frame * 2.3 + k_d * 1.15)
+                half_l = (0.155 - 0.010 * k_d) * (0.72 + 0.38 * ab_intensity)
+                rad_d = (0.068 - 0.006 * k_d) * (0.68 + 0.36 * ab_intensity)
+                xc = x_cursor + half_l + k_d * d_spacing * (1.0 - 0.03 * k_d) + jitter_x
+                bm_d = bmesh.new()
+                # Sharp aerodynamic diamond spindle: concave-tapered entry/exit points!
+                d_prof = [
+                    (xc - half_l, 0.0),
+                    (xc - half_l * 0.48, rad_d * 0.46),
+                    (xc, rad_d),
+                    (xc + half_l * 0.48, rad_d * 0.46),
+                    (xc + half_l, 0.0),
+                ]
+                add_lathe_x(bm_d, d_prof, segments=32, closed=False)
+                bmesh.ops.remove_doubles(bm_d, verts=bm_d.verts, dist=1e-7)
+                bmesh.ops.recalc_face_normals(bm_d, faces=bm_d.faces)
+                m_d = bpy.data.meshes.new(f"mach_diamond_{k_d}")
+                bm_d.to_mesh(m_d)
+                bm_d.free()
+                m_d.materials.append(_build_plume_diamond_mat(intensity=eff_ab * decay, core_strength=38.0 * decay))
+                ob_d = bpy.data.objects.new(f"mach_diamond_{k_d}", m_d)
+                coll.objects.link(ob_d)
+                created.append(ob_d)
+
+            # Controlled warm magenta-amber afterburner spill light reflecting cleanly on concrete floor (no blown highlights!)
+            glow_ab = bpy.data.lights.new("afterburner_glow", "POINT")
+            glow_ab.energy = 680.0 * eff_ab
+            glow_ab.color = (1.0, 0.38, 0.24)
+            glow_ab.shadow_soft_size = 0.28
+            gab_ob = bpy.data.objects.new("afterburner_glow", glow_ab)
+            gab_ob.location = (1.65, 0.0, 0.0)
+            coll.objects.link(gab_ob)
+            created.append(gab_ob)
 
     return created

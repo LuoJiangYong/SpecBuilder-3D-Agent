@@ -279,6 +279,139 @@ def _enable_cycles_gpu(scene):
         scene.cycles.device = "CPU"
     return device
 
+def _eval_catmull_rom(pts, u):
+    """C1-continuous Catmull-Rom spline through 3D waypoints with ZERO mid-path stops."""
+    n = len(pts)
+    if n == 1:
+        return Vector(pts[0])
+    if n == 2:
+        p0, p1 = Vector(pts[0]), Vector(pts[1])
+        return p0.lerp(p1, max(0.0, min(1.0, u)))
+    u = max(0.0, min(1.0, u))
+    scaled = u * (n - 1)
+    idx = min(int(scaled), n - 2)
+    t = scaled - idx
+    p0 = Vector(pts[max(0, idx - 1)])
+    p1 = Vector(pts[idx])
+    p2 = Vector(pts[idx + 1])
+    p3 = Vector(pts[min(n - 1, idx + 2)])
+    t2 = t * t
+    t3 = t2 * t
+    return 0.5 * (
+        (2.0 * p1)
+        + (-p0 + p2) * t
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+    )
+
+def _eval_shot_camera_pose(ss, frame_f, idx, total_frames):
+    """Evaluate 7-DOF camera pose (loc, rot_euler, lens_mm, focus_dist, dof_fstop) cleanly at any float frame."""
+    fps = float(ss.get("fps", 30)) if ss else 30.0
+    t = max(0.0, (frame_f - 1.0) / max(fps, 1.0))
+
+    def _curve(k, default):
+        ks = (ss or {}).get("curves", {}).get(k)
+        if not ks:
+            return default
+        if t <= ks[0][0]:
+            return float(ks[0][1])
+        for (t0, v0), (t1, v1) in zip(ks, ks[1:]):
+            if t <= t1:
+                u = (t - t0) / max(t1 - t0, 1e-9)
+                u = u * u * (3.0 - 2.0 * u)
+                return float(v0 + (v1 - v0) * u)
+        return float(ks[-1][1])
+
+    shots = (ss or {}).get("shots") or []
+    active = None
+    for sh in shots:
+        if float(sh["frame_start"]) <= frame_f <= float(sh["frame_end"]):
+            active = sh
+            break
+    if active is None and shots:
+        active = shots[0] if frame_f < float(shots[0]["frame_start"]) else shots[-1]
+
+    if active is not None:
+        fs, fe = float(active["frame_start"]), float(active["frame_end"])
+        u_raw = max(0.0, min(1.0, (frame_f - fs) / max(fe - fs, 1.0)))
+        ease = str(active.get("ease", "linear_soft"))
+        if ease == "ease_in_out":
+            u = u_raw * u_raw * (3.0 - 2.0 * u_raw)
+        elif ease == "ease_out":
+            u = 1.0 - (1.0 - u_raw) ** 2.2
+        elif ease == "linear_soft":
+            u = 0.85 * u_raw + 0.15 * (u_raw * u_raw * (3.0 - 2.0 * u_raw))
+        else:
+            u = u_raw
+        loc = _eval_catmull_rom(active["cam_waypoints"], u)
+        tgt = _eval_catmull_rom(active["target_waypoints"], u)
+        l_rng = active.get("lens_mm", [50.0, 50.0])
+        lens = float(l_rng[0] + (l_rng[1] - l_rng[0]) * u) if isinstance(l_rng, list) else float(l_rng)
+        r_rng = active.get("roll_deg", [0.0, 0.0])
+        roll_deg = float(r_rng[0] + (r_rng[1] - r_rng[0]) * u) if isinstance(r_rng, list) else float(r_rng)
+        dof_fstop = float(active.get("dof_fstop", 4.5))
+    else:
+        tgt = Vector((0.28, 0.0, -0.22))
+        az_deg = _curve("camera_azimuth_deg", -38.0 + (54.0 * idx / max(total_frames - 1, 1)))
+        dist = _curve("camera_distance", 4.25)
+        elev_deg = _curve("camera_elevation_deg", 16.0)
+        az = math.radians(az_deg - 90.0)
+        elev = math.radians(elev_deg)
+        hr = dist * math.cos(elev)
+        loc = tgt + Vector((math.cos(az) * hr, math.sin(az) * hr, dist * math.sin(elev)))
+        lens, roll_deg, dof_fstop = 46.0, 0.0, 5.6
+
+    # Deterministic high-frequency engine roar camera shake during afterburner ignition!
+    shake = _curve("shake_amp", 0.0)
+    if shake > 0.01:
+        loc = loc + Vector((
+            0.0055 * shake * math.sin(frame_f * 2.13),
+            0.0065 * shake * math.cos(frame_f * 2.71),
+            0.0055 * shake * math.sin(frame_f * 3.37),
+        ))
+        roll_deg += 0.24 * shake * math.sin(frame_f * 2.89)
+
+    q = (tgt - loc).to_track_quat("-Z", "Y")
+    from mathutils import Quaternion as _Q
+    q_roll = _Q((0.0, 0.0, 1.0), math.radians(roll_deg))
+    rot = (q @ q_roll).to_euler()
+    focus_dist = max(0.3, (tgt - loc).length)
+    return loc, rot, lens, focus_dist, dof_fstop, active
+
+def _setup_compositor_bloom(scene):
+    """Add Blender 4.5 / 5.x cinema Fog Glow optical bloom + subtle horizontal anamorphic streak."""
+    try:
+        scene.use_nodes = True
+        tree = scene.node_tree
+        if tree is None:
+            return
+        nodes, links = tree.nodes, tree.links
+        nodes.clear()
+        rl = nodes.new("CompositorNodeRLayers")
+        comp = nodes.new("CompositorNodeComposite")
+
+        glow = nodes.new("CompositorNodeGlare")
+        glow.glare_type = "FOG_GLOW"
+        glow.quality = "HIGH"
+        glow.threshold = 2.65
+        glow.size = 8
+        glow.mix = -0.55
+
+        streak = nodes.new("CompositorNodeGlare")
+        streak.glare_type = "STREAKS"
+        streak.quality = "MEDIUM"
+        streak.streaks = 2
+        streak.angle_offset = 0.0
+        streak.threshold = 5.5
+        streak.fade = 0.86
+        streak.mix = -0.85
+
+        links.new(rl.outputs["Image"], glow.inputs["Image"])
+        links.new(glow.outputs["Image"], streak.inputs["Image"])
+        links.new(streak.outputs["Image"], comp.inputs["Image"])
+    except Exception:
+        pass
+
 def _setup_lighting_and_camera(scene, parts_spec, shot_mode, frame, idx, total_frames):
     gb = parts_spec["global_bounds"]
     bmin, bmax = Vector(gb["min"]), Vector(gb["max"])
@@ -290,53 +423,80 @@ def _setup_lighting_and_camera(scene, parts_spec, shot_mode, frame, idx, total_f
         world.use_nodes = True
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if shot_mode:
+        # Moody dark industrial hangar lighting (film.jpg contrast: deep gunmetal + crisp rim + warm overhead!)
         if bg is not None:
-            bg.inputs["Color"].default_value = (0.028, 0.034, 0.046, 1.0)
-            bg.inputs["Strength"].default_value = 0.42
-        tgt = Vector((0.28, 0.0, -0.22))
+            bg.inputs["Color"].default_value = (0.010, 0.013, 0.022, 1.0)
+            bg.inputs["Strength"].default_value = 0.11
+        tgt_light = Vector((0.22, 0.0, -0.14))
         for nm, loc, pwr, sz, col in (
-            ("key_starboard", (2.8, -3.8, 2.5), 2100.0, 2.8, (1.0, 0.96, 0.90)),
-            ("fill_front", (-3.3, -2.0, 1.5), 920.0, 3.4, (0.78, 0.89, 1.0)),
-            ("key_port", (1.6, 3.8, 2.4), 1950.0, 2.8, (0.94, 0.96, 1.0)),
-            ("fill_port_front", (-2.6, 2.8, 1.5), 860.0, 3.2, (0.82, 0.90, 1.0)),
+            ("hangar_overhead_warm", (0.35, -1.65, 2.55), 760.0, 2.2, (1.0, 0.82, 0.62)),
+            ("steel_rim_top_back", (1.65, 2.95, 2.15), 1150.0, 1.8, (0.72, 0.86, 1.0)),
+            ("intake_key_cool", (-2.95, -1.55, 0.95), 480.0, 2.4, (0.78, 0.89, 1.0)),
+            ("nozzle_rim_low", (2.45, -1.85, 0.45), 260.0, 1.4, (0.90, 0.94, 1.0)),
         ):
             ld = bpy.data.lights.new(nm, "AREA")
             ld.energy, ld.size, ld.color = pwr, sz, col
             lo = bpy.data.objects.new(nm, ld)
             lo.location = Vector(loc)
-            lo.rotation_euler = (tgt - lo.location).to_track_quat("-Z", "Y").to_euler()
+            lo.rotation_euler = (tgt_light - lo.location).to_track_quat("-Z", "Y").to_euler()
             scene.collection.objects.link(lo)
+
         cd = bpy.data.cameras.new("sb_modal_cam")
-        cd.lens = 46.0
         cd.clip_start, cd.clip_end = 0.01, 120.0
         co = bpy.data.objects.new("sb_modal_cam", cd)
         scene.collection.objects.link(co)
         scene.camera = co
-        # Evaluate shot.json if present for smooth cinematic orbit
+
         shot_file = Path(args.bundle_root) / "shot.json"
-        az_deg, dist, elev_deg = -38.0 + (54.0 * idx / max(total_frames - 1, 1)), 3.10, 16.0
-        if shot_file.is_file():
-            ss = json.loads(shot_file.read_text(encoding="utf-8"))
-            fps = float(ss.get("fps", 24))
-            t = max(0.0, (frame - 1) / max(fps, 1.0))
-            def _eval(k, default):
-                ks = ss.get("curves", {}).get(k)
-                if not ks: return default
-                if t <= ks[0][0]: return float(ks[0][1])
-                for (t0, v0), (t1, v1) in zip(ks, ks[1:]):
-                    if t <= t1:
-                        u = (t - t0) / max(t1 - t0, 1e-9)
-                        u = u * u * (3.0 - 2.0 * u)
-                        return float(v0 + (v1 - v0) * u)
-                return float(ks[-1][1])
-            az_deg = _eval("camera_azimuth_deg", az_deg)
-            dist = _eval("camera_distance", dist)
-            elev_deg = _eval("camera_elevation_deg", elev_deg)
-        az = math.radians(az_deg - 90.0)
-        elev = math.radians(elev_deg)
-        hr = dist * math.cos(elev)
-        co.location = tgt + Vector((math.cos(az) * hr, math.sin(az) * hr, dist * math.sin(elev)))
-        co.rotation_euler = (tgt - co.location).to_track_quat("-Z", "Y").to_euler()
+        ss = json.loads(shot_file.read_text(encoding="utf-8")) if shot_file.is_file() else None
+        loc, rot, lens, focus_dist, dof_fstop, active = _eval_shot_camera_pose(ss, float(frame), idx, total_frames)
+        co.location = loc
+        co.rotation_euler = rot
+        cd.lens = lens
+        cd.dof.use_dof = True
+        cd.dof.focus_distance = focus_dist
+        cd.dof.aperture_fstop = dof_fstop
+
+        # Real physical Cycles Motion Blur: keyframe camera + spinning fan across [f-1, f, f+1] clamped inside active shot!
+        scene.render.use_motion_blur = True
+        scene.render.motion_blur_shutter = 0.45
+        scene.render.motion_blur_position = "CENTER"
+        fs_bound = float(active["frame_start"]) if active else 1.0
+        fe_bound = float(active["frame_end"]) if active else float(max(total_frames, frame + 1))
+
+        fps_s = float((ss or {}).get("fps", 30))
+        rad_step = 0.42 * (24.0 / max(fps_s, 1.0))
+        sob = bpy.data.objects.get("intake_cone")
+        base_spin = sob.rotation_euler.x if sob is not None else 0.0
+
+        def _rpm_at(ff):
+            ks = (ss or {}).get("curves", {}).get("rpm_factor")
+            if not ks: return 1.0
+            tt = max(0.0, (ff - 1.0) / max(fps_s, 1.0))
+            if tt <= ks[0][0]: return float(ks[0][1])
+            for (t0, v0), (t1, v1) in zip(ks, ks[1:]):
+                if tt <= t1:
+                    uu = (tt - t0) / max(t1 - t0, 1e-9)
+                    uu = uu * uu * (3.0 - 2.0 * uu)
+                    return float(v0 + (v1 - v0) * uu)
+            return float(ks[-1][1])
+
+        rpm_now = _rpm_at(float(frame))
+        for df in (-1, 0, 1):
+            kf = frame + df
+            cf = max(fs_bound, min(fe_bound, float(kf)))
+            kloc, krot, klens, _, _, _ = _eval_shot_camera_pose(ss, cf, idx, total_frames)
+            co.location = kloc
+            co.rotation_euler = krot
+            cd.lens = klens
+            co.keyframe_insert(data_path="location", frame=kf)
+            co.keyframe_insert(data_path="rotation_euler", frame=kf)
+            cd.keyframe_insert(data_path="lens", frame=kf)
+            if sob is not None:
+                sob.rotation_euler.x = base_spin + df * rpm_now * rad_step
+                sob.keyframe_insert(data_path="rotation_euler", index=0, frame=kf)
+        scene.frame_set(frame)
+        _setup_compositor_bloom(scene)
         return co
     else:
         if bg is not None:

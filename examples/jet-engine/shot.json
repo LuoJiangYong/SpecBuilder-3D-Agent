@@ -1,15 +1,92 @@
 {
-  "fps": 24,
-  "frames": 240,
+  "fps": 30,
+  "frames": 450,
   "width": 1920,
   "height": 1080,
-  "description": "Deterministic 10-second 360-degree orbit + full afterburner ignition & cooldown sequence for Jet Engine v4.3. Every frame f is a pure function of f.",
+  "description": "Deterministic 15-second 30fps 4-shot cinematic test-stand film for Jet Engine v4.4 (worm's-eye intake awaken -> high-dive mechanical flyby -> live-actuated nozzle ignition & Mach diamonds -> dark industrial hangar epic pullback).",
   "curves": {
-    "rpm_factor": [[0.0, 0.25], [2.0, 0.70], [3.5, 1.0], [7.5, 1.0], [10.0, 0.25]],
-    "afterburner_intensity": [[0.0, 0.12], [1.6, 0.35], [3.0, 1.0], [7.2, 1.0], [8.8, 0.45], [10.0, 0.12]],
-    "nozzle_aperture": [[0.0, 0.0], [2.0, 0.30], [3.2, 1.0], [7.0, 0.85], [9.0, 0.15], [10.0, 0.0]],
-    "camera_azimuth_deg": [[0.0, -44.0], [2.5, 46.0], [5.0, 136.0], [7.5, 226.0], [10.0, 316.0]],
-    "camera_distance": [[0.0, 4.45], [2.5, 4.15], [4.2, 4.55], [6.5, 4.25], [8.5, 4.40], [10.0, 4.45]],
-    "camera_elevation_deg": [[0.0, 16.0], [2.5, 17.0], [3.8, 24.0], [5.2, 18.0], [7.8, 14.0], [10.0, 16.0]]
-  }
+    "rpm_factor": [[0.0, 0.14], [1.5, 0.42], [3.0, 0.85], [5.0, 1.0], [15.0, 1.0]],
+    "flameholder_heat": [[0.0, 0.03], [4.8, 0.08], [6.8, 0.28], [8.1, 1.0], [15.0, 1.0]],
+    "nozzle_aperture": [[0.0, 0.0], [6.9, 0.0], [7.4, 0.18], [8.7, 1.0], [12.4, 0.86], [14.1, 0.97], [15.0, 0.94]],
+    "afterburner_intensity": [[0.0, 0.0], [7.85, 0.0], [8.15, 0.25], [8.65, 1.0], [12.2, 1.0], [13.4, 0.85], [14.4, 0.98], [15.0, 0.94]],
+    "shake_amp": [[0.0, 0.0], [8.0, 0.0], [8.45, 1.0], [9.3, 0.55], [12.0, 0.38], [15.0, 0.32]]
+  },
+  "shots": [
+    {
+      "id": "shot_1_intake_awaken",
+      "frame_start": 1,
+      "frame_end": 90,
+      "ease": "ease_in_out",
+      "cam_waypoints": [
+        [-2.38, -1.62, -0.44],
+        [-2.06, -1.16, -0.24],
+        [-1.74, -0.76, -0.02]
+      ],
+      "target_waypoints": [
+        [-0.86, 0.0, 0.02],
+        [-0.75, 0.0, 0.01],
+        [-0.62, 0.0, 0.0]
+      ],
+      "lens_mm": [70.0, 56.0],
+      "roll_deg": [2.8, 0.0],
+      "dof_fstop": 3.2
+    },
+    {
+      "id": "shot_2_mechanical_flyby",
+      "frame_start": 91,
+      "frame_end": 204,
+      "ease": "linear_soft",
+      "cam_waypoints": [
+        [-0.76, -1.78, 0.84],
+        [-0.12, -1.74, 0.28],
+        [0.48, -1.78, 0.04]
+      ],
+      "target_waypoints": [
+        [-0.22, -0.32, 0.16],
+        [0.08, -0.34, 0.0],
+        [0.48, -0.30, -0.04]
+      ],
+      "lens_mm": [52.0, 48.0],
+      "roll_deg": [-2.8, 1.2],
+      "dof_fstop": 5.6
+    },
+    {
+      "id": "shot_3_nozzle_ignition",
+      "frame_start": 205,
+      "frame_end": 336,
+      "ease": "ease_in_out",
+      "cam_waypoints": [
+        [1.82, -1.68, -0.10],
+        [2.22, -1.48, 0.08],
+        [2.56, -1.28, 0.26]
+      ],
+      "target_waypoints": [
+        [0.98, 0.0, -0.02],
+        [1.16, 0.0, -0.01],
+        [1.42, 0.0, 0.0]
+      ],
+      "lens_mm": [56.0, 44.0],
+      "roll_deg": [-1.8, 2.4],
+      "dof_fstop": 4.8
+    },
+    {
+      "id": "shot_4_hangar_epic",
+      "frame_start": 337,
+      "frame_end": 450,
+      "ease": "ease_out",
+      "cam_waypoints": [
+        [2.52, -2.32, 0.36],
+        [2.96, -3.02, 0.68],
+        [3.32, -3.65, 1.02]
+      ],
+      "target_waypoints": [
+        [0.68, 0.0, -0.15],
+        [0.54, 0.0, -0.16],
+        [0.44, 0.0, -0.15]
+      ],
+      "lens_mm": [36.0, 31.0],
+      "roll_deg": [2.0, 0.0],
+      "dof_fstop": 5.6
+    }
+  ]
 }

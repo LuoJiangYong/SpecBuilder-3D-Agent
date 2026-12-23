@@ -51,6 +51,19 @@ def build_scene(
     scene.unit_settings.scale_length = 1.0 if parts_spec.get("units", "meters") == "meters" else 0.001
 
     detail = kit.get_detail_profile(detail_tier)
+    if shot_mode:
+        shot_spec = kit.load_shot_spec()
+        detail["shot_mode"] = True
+        detail["frame"] = int(frame)
+        detail["nozzle_aperture"] = kit.curve_value(shot_spec, "nozzle_aperture", frame, default=0.0)
+        detail["flameholder_heat"] = kit.curve_value(shot_spec, "flameholder_heat", frame, default=0.0)
+        detail["afterburner_intensity"] = kit.curve_value(shot_spec, "afterburner_intensity", frame, default=0.0)
+    else:
+        detail["shot_mode"] = False
+        detail["nozzle_aperture"] = 0.0
+        detail["flameholder_heat"] = 0.0
+        detail["afterburner_intensity"] = 0.0
+
     materials = kit.build_materials(parts_spec)
     interfaces = {iface["id"]: iface for iface in parts_spec.get("interfaces", [])}
     built_parts: list[str] = []
