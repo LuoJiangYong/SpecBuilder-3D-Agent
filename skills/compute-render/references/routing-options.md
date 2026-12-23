@@ -9,7 +9,7 @@
 | Adapter | 状态 | 说明 |
 | :--- | :--- | :--- |
 | `local` | **`ready`** | 本地无头 Blender 5.x 隔离解包与分片执行（默认串行防本机 GPU/CPU 争抢，见 [../adapters/local.md](../adapters/local.md)）。 |
-| `modal` | `planned` | 无服务器弹性 GPU 容器后端（遵循 [../adapters/cloud-adapter-protocol.md](../adapters/cloud-adapter-protocol.md)）。 |
+| `modal` | **`ready`** | Modal 无服务器弹性 GPU 容器后端（`L4`/`A10G`/`A100`，内置 `estimate()` 预算硬门禁、Windows 系统代理自动探测与 `try/finally` 自动销毁，见 [../adapters/modal.md](../adapters/modal.md)）。 |
 | `runpod` | `planned` | 按秒计费单卡 GPU 实例池后端（遵循标准云端协议）。 |
 | `higgsfield` | `planned` | 托管云渲染后端（遵循标准云端协议）。 |
 | `flamenco` | `planned` | 自建局域网/私有集群 Blender Flamenco 渲染农场后端。 |

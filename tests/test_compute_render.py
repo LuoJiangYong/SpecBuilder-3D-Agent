@@ -32,6 +32,7 @@ def _load_script(name: str, path: Path) -> Any:
 pack_bundle = _load_script("b2_test_pack_bundle", BUILD_SCRIPTS / "pack_bundle.py")
 shard_planner = _load_script("b2_test_shard_planner", RENDER_SCRIPTS / "shard_planner.py")
 local_runner = _load_script("b2_test_local_runner", RENDER_SCRIPTS / "local_runner.py")
+modal_runner = _load_script("b2_test_modal_runner", RENDER_SCRIPTS / "modal_runner.py")
 collect_frames = _load_script("b2_test_collect_frames", RENDER_SCRIPTS / "collect_frames.py")
 
 BLENDER_BIN = local_runner.find_blender_binary()
@@ -298,6 +299,123 @@ class TestHeadlessBlenderShardedRender(unittest.TestCase):
             col_final = collect_frames.collect_and_verify_frames(job_file)
             self.assertTrue(col_final["ok"])
             self.assertEqual(col_final["stats"]["verified_count"], 4)
+
+
+class TestModalRunnerOffline(unittest.TestCase):
+    """Offline deterministic tests for Batch 7 Modal cloud GPU adapter (no cloud credentials needed)."""
+
+    def _base_modal_job(self, bundle_rel: str, bundle_sha: str, **overrides: Any) -> dict[str, Any]:
+        job = _base_local_job(bundle_rel, bundle_sha)
+        job["job_id"] = "jet_engine_modal_test"
+        job["adapter"] = "modal"
+        job["render_config"].update({"width": 1920, "height": 1080, "samples": 64, "frame_start": 1, "frame_end": 4})
+        job["safety"].update({"budget_currency": "USD", "budget_cap": 2.0, "max_wall_time_minutes": 15, "auto_teardown": True})
+        job.update(overrides)
+        return job
+
+    def test_windows_proxy_autodetection_and_env_precedence(self) -> None:
+        # 1. Parses Windows ProxyServer string when env vars are unset
+        env_a: dict[str, str] = {}
+        res_a = modal_runner.configure_system_proxy(
+            env=env_a,
+            win_registry_override={"ProxyEnable": 1, "ProxyServer": "127.0.0.1:7890"},
+        )
+        self.assertTrue(res_a["detected"])
+        self.assertEqual(env_a["HTTP_PROXY"], "http://127.0.0.1:7890")
+        self.assertEqual(env_a["HTTPS_PROXY"], "http://127.0.0.1:7890")
+
+        # 2. Respects already-configured env vars without overwriting
+        env_b = {"HTTPS_PROXY": "http://custom.proxy:8080"}
+        res_b = modal_runner.configure_system_proxy(
+            env=env_b,
+            win_registry_override={"ProxyEnable": 1, "ProxyServer": "127.0.0.1:7890"},
+        )
+        self.assertFalse(res_b["detected"])
+        self.assertEqual(env_b["HTTPS_PROXY"], "http://custom.proxy:8080")
+
+    def test_estimate_budget_gate_and_dry_run_teardown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle_zip = root / "jet.zip"
+            pack_rep = pack_bundle.pack_project_bundle(JET_ENGINE_DIR, output_zip=bundle_zip, bundle_id="modal_dry_v1")
+            self.assertTrue(pack_rep["ok"])
+
+            # 1. Tiny budget cap strictly refused before any cloud container provisioning
+            tight_job = self._base_modal_job("jet.zip", pack_rep["zip_sha256"])
+            tight_job["safety"]["budget_cap"] = 0.001
+            tight_file = root / "tight_modal.json"
+            tight_file.write_text(json.dumps(tight_job), encoding="utf-8")
+            rep_over = modal_runner.run_modal_render(tight_file, gpu="L4", dry_run=True)
+            self.assertFalse(rep_over["ok"])
+            self.assertEqual(rep_over["stage"], "budget_gate")
+            self.assertEqual(rep_over["errors"][0]["code"], "BUDGET_CAP_EXCEEDED")
+
+            # 2. Healthy budget dry-run passes preflight, validates bundle, and cleans scratch dir
+            ok_job = self._base_modal_job("jet.zip", pack_rep["zip_sha256"])
+            ok_file = root / "ok_modal.json"
+            ok_file.write_text(json.dumps(ok_job), encoding="utf-8")
+            rep_dry = modal_runner.run_modal_render(ok_file, gpu="L4", dry_run=True)
+            self.assertTrue(rep_dry["ok"], msg=rep_dry)
+            self.assertTrue(rep_dry["estimate"]["within_budget"])
+            self.assertTrue(rep_dry["teardown"]["executed"])
+            self.assertTrue(rep_dry["teardown"]["workspace_cleaned"])
+            self.assertFalse(Path(rep_dry["teardown"]["scratch_dir"]).exists())
+
+    def test_mocked_cloud_shard_dispatch_collect_and_teardown_on_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle_zip = root / "jet.zip"
+            pack_rep = pack_bundle.pack_project_bundle(JET_ENGINE_DIR, output_zip=bundle_zip, bundle_id="modal_mock_v1")
+            self.assertTrue(pack_rep["ok"])
+
+            job_file = root / "modal_job.json"
+            job_file.write_text(json.dumps(self._base_modal_job("jet.zip", pack_rep["zip_sha256"])), encoding="utf-8")
+
+            def _fake_modal_dispatch(**kwargs: Any) -> tuple[list[dict[str, Any]], dict[str, bytes], dict[str, Any]]:
+                self.assertEqual(kwargs["bundle_sha256"], pack_rep["zip_sha256"])
+                self.assertLess(len(kwargs["bundle_bytes"]), 64 * 1024)
+                shards_out: list[dict[str, Any]] = []
+                files_out: dict[str, bytes] = {}
+                for s in kwargs["shards"]:
+                    recs = []
+                    for f in s["frames"]:
+                        fname = f"frame_{f:04d}.png"
+                        files_out[fname] = _make_minimal_png(1920, 1080)
+                        recs.append({"frame": f, "file": fname, "size_bytes": len(files_out[fname]), "seconds": 9.5})
+                    shards_out.append(
+                        {
+                            "shard_id": s["shard_id"],
+                            "ok": True,
+                            "blender_version": "4.5.3",
+                            "device": "GPU:OPTIX:NVIDIA L4",
+                            "frames_rendered": recs,
+                            "render_seconds": 19.0,
+                            "container_wall_seconds": 24.0,
+                        }
+                    )
+                return shards_out, files_out, {"ephemeral_app_stopped": True, "containers_dispatched": len(kwargs["shards"])}
+
+            rep = modal_runner.run_modal_render(job_file, gpu="L4", dispatch_fn=_fake_modal_dispatch)
+            self.assertTrue(rep["ok"], msg=rep)
+            self.assertEqual(len(rep["shards"]), 2)
+            self.assertTrue(rep["teardown"]["ephemeral_app_stopped"])
+            self.assertTrue(rep["teardown"]["workspace_cleaned"])
+            self.assertGreater(rep["billing_summary"]["estimated_actual_cost_usd"], 0.0)
+
+            col = collect_frames.collect_and_verify_frames(job_file)
+            self.assertTrue(col["ok"], msg=col)
+            self.assertEqual(col["stats"]["verified_count"], 4)
+
+            # Negative: cloud dispatch raises exception -> scratch_dir MUST still be cleaned in finally
+            def _failing_dispatch(**kwargs: Any) -> Any:
+                raise RuntimeError("simulated cloud network drop")
+
+            rep_fail = modal_runner.run_modal_render(job_file, gpu="L4", dispatch_fn=_failing_dispatch)
+            self.assertFalse(rep_fail["ok"])
+            self.assertEqual(rep_fail["errors"][0]["code"], "MODAL_DISPATCH_EXCEPTION")
+            self.assertTrue(rep_fail["teardown"]["executed"])
+            self.assertTrue(rep_fail["teardown"]["workspace_cleaned"])
+            self.assertFalse(Path(rep_fail["teardown"]["scratch_dir"]).exists())
 
 
 if __name__ == "__main__":

@@ -51,6 +51,7 @@
 | **Phase 4** | 三 Skill 端到端契约串联验证、单 Skill 独立隔离测试、对话式路由审阅与安装收口 | `complete` |
 | **Batch 5 (Wave 1 + Stage 0)** | 上游可选视觉/CAD 蓝图路由（`render_blueprint_svg.py`）、L2 悬空体检、L3 预览/防泄露盲审拼板、Skill 2/3 契约初始化脚本 | `complete` |
 | **Batch 6 (Wave 2A)** | Jet Engine v2→v3（扭转翼型叶片、3D 弯曲扫掠管+波纹管、24 片收敛尾喷瓣片、轮式试车台架、`shot.json` 曲线与马赫环体积尾焰）、Skill 3 真实 Cycles 材质烘焙与 [`Three.js 拆解验收页`](examples/threejs-viewer/index.html) | `complete` |
+| **Batch 7 (Jet Engine v4.3 + Modal Cloud GPU)** | 工业级开放桁架加力涡扇 **Jet Engine v4.3**（`hero` 451k 引擎 / 531k 含重型轨式试车台、零碰撞零悬空、热蓝钛尾喷与马赫环体积尾焰）+ Skill 2 [`modal`](skills/compute-render/adapters/modal.md) 云端 GPU 分片适配器（4 路 `NVIDIA A10G` 实机 8 帧 1080p 64spp `48.7s` / `$0.027 USD` / `auto_teardown` 闭环） | `complete` |
 
 ---
 
