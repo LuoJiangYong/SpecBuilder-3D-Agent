@@ -152,9 +152,20 @@ flowchart LR
 
 ---
 
-## 五、推荐的下一步执行决策
+## 五、Batch A – Batch D 演进落地记录（治理底座与多领域路由扩展）
 
-如果你准备启动 **Post-Phase 4 第一批演进（Batch 5）**，最务实的两个候选方向如下（二选一或按序推进）：
+在 Post-Phase 4 之后，仓库按独立架构审计结论完成了四个高杠杆工程批次的全量实机落地，并同步演进 GitHub Actions `Quality Gate`：
 
-- **方向 A（工程质量与易用性闭环，纯本地零云费）**：一次性补齐 **Wave 1**（L2 悬空/接触检查 + L3 预览与防泄露盲审拼板脚本 + Skill 2/3 契约自动初始化脚本），让日常从零到交付的全程几乎零手写 JSON、零盲审漏斗断层。
-- **方向 B（真实业务能力外拓）**：进入 **Wave 2**，先攻克你当前最刚需的一项——例如接入 **Modal/RunPod 真实云端 GPU 渲染**，或补齐 **Skill 3 纹理烘焙 + 真实 Three.js 浏览器爆炸图交互验证**。
+1. **Batch A（多智能体治理、独立审图与 L2/L2.5 深度体检）**
+   - [`orchestrator_state.py`](../skills/procedural-3d-build/scripts/orchestrator_state.py)：确定性 Run Ledger 状态机、DAG 分层并行波次、配额硬熔断（`CIRCUIT_BREAKER_TRIPPED`）、Builder SHA256 写围栏（`BUILDER_SCOPE_VIOLATION`）、角色物理上下文信封（`pack-envelope`）与盲审停滞/震荡检测。
+   - [`drawing-auditor.md`](../skills/procedural-3d-build/references/prompts/drawing-auditor.md) + [`audit_blueprint_overlay.py`](../skills/procedural-3d-build/scripts/audit_blueprint_overlay.py)：独立图纸与轮廓对齐审核，输出红/青差异叠加 PNG 与 IoU/宽高比指标。
+   - [`l2_geometry_check.py`](../skills/procedural-3d-build/scripts/l2_geometry_check.py) + [`l2_5_render_qa.py`](../skills/procedural-3d-build/scripts/l2_5_render_qa.py)：升级 AABB Broad-Phase BVH、接口贴合实测（`--check-interfaces`）、单 Section 沙盒（`--only-section`）、细长面与连通分量体检，以及零 LLM 渲染黑图/裁切检查与 `part_id` 编号标注图。
+2. **Batch B（契约 v1.1 与消费电子 / 电脑路由）**
+   - 向上兼容扩展 [`parts.schema.json`](../contracts/schemas/parts.schema.json) 至 `1.1.0`（`domain_profile`、`obb`、光学/发光/丝印材质、接口所有权、`array_pattern`、`pivot`、`articulations`）。
+   - 落地 [`consumer-electronics.md`](../skills/procedural-3d-build/references/profiles/consumer-electronics.md)、[`computing-hardware.md`](../skills/procedural-3d-build/references/profiles/computing-hardware.md)、[`cadquery-brep.md`](../skills/procedural-3d-build/engines/cadquery-brep.md)（诚实标注 `planned`）、[`electronics_kit.py`](../skills/procedural-3d-build/kits/electronics_kit.py) 与毫米级智能手机样机 [`examples/smartphone-flagship/`](../examples/smartphone-flagship/parts.json)（经无头 Blender 5.3.1 导出的 GLB 实测含 `KHR_materials_transmission` / `KHR_materials_clearcoat` 与 100% 语义树）。
+3. **Batch C（重工业机械路由、载荷连通链与多关节扫掠）**
+   - 在 [`validate_parts.py`](../contracts/validators/validate_parts.py) 增加重工 `LOAD_PATH_DISCONNECTED` 载荷连通链检查；在 [`l2_geometry_check.py`](../skills/procedural-3d-build/scripts/l2_geometry_check.py) 增加 `--check-articulations` 刚体链多位姿 BVH 防碰撞检验。
+   - 落地 [`heavy-machinery.md`](../skills/procedural-3d-build/references/profiles/heavy-machinery.md)、[`machinery_kit.py`](../skills/procedural-3d-build/kits/machinery_kit.py) 与重载工业机械臂样机 [`examples/industrial-robot-arm/`](../examples/industrial-robot-arm/parts.json)。
+4. **Batch D（多资产实例化大场景装配）**
+   - 新增正交契约 [`scene.schema.json`](../contracts/schemas/scene.schema.json) 与校验器 [`validate_scene.py`](../contracts/validators/validate_scene.py)（场景边界、接地、实例碰撞、安全通道净空），并加入 [`verify_repo.py`](../scripts/verify_repo.py) 宪法守卫。
+   - 落地 [`industrial-scene.md`](../skills/procedural-3d-build/references/profiles/industrial-scene.md)、无头实例化装配器 [`assemble_scene.py`](../skills/procedural-3d-build/scripts/assemble_scene.py) 与自动化产线场景 [`examples/automated-factory-cell/scene.json`](../examples/automated-factory-cell/scene.json)（4 台机械臂 + 1 台涡扇发动机，30 对象共享 15 个 glTF Mesh 数据块）。
