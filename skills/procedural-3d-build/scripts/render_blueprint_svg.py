@@ -62,6 +62,20 @@ def _validate_parts_if_available(parts_data: dict[str, Any], contracts_dir: Path
 def _bounds_to_aabb(bounds: dict[str, Any]) -> tuple[list[float], list[float]]:
     if bounds["shape"] == "aabb":
         return [float(v) for v in bounds["min"]], [float(v) for v in bounds["max"]]
+    if bounds["shape"] == "obb":
+        c = [float(v) for v in bounds["center"]]
+        he = [float(v) for v in bounds["half_extents"]]
+        rx, ry, rz = [math.radians(float(a)) for a in bounds["rotation_euler_deg"]]
+        cx, sx = math.cos(rx), math.sin(rx)
+        cy, sy = math.cos(ry), math.sin(ry)
+        cz, sz = math.cos(rz), math.sin(rz)
+        rm = [
+            [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+            [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+            [-sy, cy * sx, cy * cx],
+        ]
+        ext = [abs(rm[i][0]) * he[0] + abs(rm[i][1]) * he[1] + abs(rm[i][2]) * he[2] for i in range(3)]
+        return [c[i] - ext[i] for i in range(3)], [c[i] + ext[i] for i in range(3)]
     ax = AXIS_TO_INDEX[bounds["axis"]]
     c = [float(v) for v in bounds["center"]]
     r = float(bounds["radius"])

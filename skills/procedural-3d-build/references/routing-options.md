@@ -13,9 +13,15 @@
   - `external_api`：调用用户已配置的外部生图 CLI/API（凭环境变量运行）；
   - `user_supplied`：使用用户自备本地参考图。
 
-### A. 建模引擎后端（`engine.name`）
+### A. 领域模板路由（`domain_profile`）
+- **`mechanical_assembly`（默认）**：机械/工业单体装配（米制，标准法兰与管路）。
+- **`consumer_electronics`**：手机/平板/穿戴（毫米制、亚毫米接缝、超椭圆倒角、光学玻璃/屏幕发光槽位，规范见 [profiles/consumer-electronics.md](profiles/consumer-electronics.md)）。
+- **`computing_hardware`**：笔记本/台式机/服务器（毫米制、阵列实例 `array_pattern`、转轴 `pivot` 与三态 `articulations`，规范见 [profiles/computing-hardware.md](profiles/computing-hardware.md)）。
+- **`heavy_machinery`** / **`architectural_shell`**：重工业机械与建筑外壳。
+
+### A2. 建模引擎后端（`engine.name`）
 - **`blender`（推荐 / 当前可用）**：无头 Blender 5.x（已在 5.3.1 实测），通过 `bmesh` 构建确定性硬表面网格并支持 L2 BVH 碰撞体检，详见 [../engines/blender-headless.md](../engines/blender-headless.md)。
-- **`cadquery`（`planned`）**：参数化 B-Rep/STEP 实体内核后端（当前未实现，暂不可执行）。
+- **`cadquery`（`planned`）**：参数化 B-Rep/STEP 实体内核后端，协议见 [../engines/cadquery-brep.md](../engines/cadquery-brep.md)（当前未安装/未启用，暂不可执行）。
 - **`openscad`（`planned`）**：CSG 脚本后端（当前未实现，暂不可执行）。
 
 ### B. 物理单位与坐标系（`units` / `coordinate_system`）

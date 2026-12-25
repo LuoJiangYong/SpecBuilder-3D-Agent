@@ -364,6 +364,8 @@ def _build_semantic_hierarchy(parts_spec: dict[str, Any], semantic_cfg: dict[str
                 pid = part["id"]
                 pobj = bpy.data.objects.get(pid)
                 if pobj is not None and pobj.type == "MESH":
+                    if "pivot" in part and "spec_pivot" not in pobj:
+                        pobj["spec_pivot"] = [float(x) for x in part["pivot"]]
                     world_mat = pobj.matrix_world.copy()
                     pobj.parent = sec_empty
                     pobj.matrix_parent_inverse = sec_empty.matrix_world.inverted()

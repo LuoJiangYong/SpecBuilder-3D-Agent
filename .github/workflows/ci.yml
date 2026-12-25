@@ -22,7 +22,9 @@ jobs:
         run: python scripts/verify_repo.py
 
       - name: Validate example & contract suites
-        run: python contracts/validators/validate_parts.py examples/jet-engine/parts.json
+        run: |
+          python contracts/validators/validate_parts.py examples/jet-engine/parts.json
+          python contracts/validators/validate_parts.py examples/smartphone-flagship/parts.json
 
       - name: Run full contract, governance & isolation test suite
         run: python scripts/run_tests.py

@@ -51,11 +51,37 @@ else:
     )
 
 EPS = 1e-9
+ALLOWED_SCHEMA_VERSIONS = {"1.0.0", "1.1.0"}
 ALLOWED_ASSET_CLASSES = {
     "hard_surface_parametric",
     "mechanical_assembly",
     "architectural",
     "industrial_product",
+}
+ALLOWED_DOMAIN_PROFILES = {
+    "mechanical_assembly",
+    "consumer_electronics",
+    "computing_hardware",
+    "heavy_machinery",
+    "architectural_shell",
+}
+ALLOWED_INTERFACE_TYPES = {
+    "flange",
+    "flush_seam",
+    "hinge_axis",
+    "port_cutout",
+    "fastener_array",
+    "structural_mount",
+}
+ALLOWED_STRUCTURAL_ROLES = {
+    "ground_base",
+    "frame",
+    "actuator",
+    "linkage",
+    "enclosure",
+    "cosmetic",
+    "optics",
+    "fastener",
 }
 AXIS_TO_INDEX = {"X": 0, "Y": 1, "Z": 2}
 
@@ -126,13 +152,58 @@ def _validate_bounds(bounds: Any, path: str, issues: list[ValidationIssue], requ
             "length": float(length),
         }
 
-    issues.append(ValidationIssue("INVALID_BOUNDS_SHAPE", f"{path}.shape", "Bounds shape must be 'aabb' or 'cylinder'"))
+    if shape == "obb":
+        check_allowed_keys(
+            bounds,
+            {"shape", "center", "half_extents", "rotation_euler_deg"},
+            {"shape", "center", "half_extents", "rotation_euler_deg"},
+            path,
+            issues,
+        )
+        center = _validate_vec3(bounds.get("center"), f"{path}.center", issues)
+        he = _validate_vec3(bounds.get("half_extents"), f"{path}.half_extents", issues)
+        rot = _validate_vec3(bounds.get("rotation_euler_deg"), f"{path}.rotation_euler_deg", issues)
+        if he is not None and any(v <= 0.0 for v in he):
+            issues.append(ValidationIssue("INVALID_NUMBER", f"{path}.half_extents", "OBB half_extents must all be > 0"))
+            return None
+        if center is None or he is None or rot is None:
+            return None
+        return {
+            "shape": "obb",
+            "center": center,
+            "half_extents": he,
+            "rotation_euler_deg": rot,
+        }
+
+    issues.append(ValidationIssue("INVALID_BOUNDS_SHAPE", f"{path}.shape", "Bounds shape must be 'aabb', 'cylinder', or 'obb'"))
     return None
+
+
+def _obb_rotation_matrix(rot_deg: list[float]) -> list[list[float]]:
+    rx, ry, rz = [math.radians(a) for a in rot_deg]
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    # Intrinsic XYZ / standard Euler Z*Y*X matrix
+    return [
+        [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+        [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+        [-sy, cy * sx, cy * cx],
+    ]
 
 
 def _to_aabb(bounds: dict[str, Any]) -> tuple[list[float], list[float]]:
     if bounds["shape"] == "aabb":
         return bounds["min"], bounds["max"]
+    if bounds["shape"] == "obb":
+        c = bounds["center"]
+        he = bounds["half_extents"]
+        rm = _obb_rotation_matrix(bounds["rotation_euler_deg"])
+        ext = [
+            abs(rm[i][0]) * he[0] + abs(rm[i][1]) * he[1] + abs(rm[i][2]) * he[2]
+            for i in range(3)
+        ]
+        return [c[i] - ext[i] for i in range(3)], [c[i] + ext[i] for i in range(3)]
     axis_idx = AXIS_TO_INDEX[bounds["axis"]]
     c = bounds["center"]
     r = bounds["radius"]
@@ -218,11 +289,11 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
         "sections",
         "quality_gates",
     }
-    top_allowed = top_required | {"assumptions", "conflict_resolutions", "interfaces"}
+    top_allowed = top_required | {"domain_profile", "assumptions", "conflict_resolutions", "interfaces", "articulations"}
     check_allowed_keys(data, top_allowed, top_required, "$", issues)
 
-    if data.get("schema_version") != "1.0.0":
-        issues.append(ValidationIssue("UNSUPPORTED_SCHEMA_VERSION", "$.schema_version", "Expected schema_version '1.0.0'"))
+    if data.get("schema_version") not in ALLOWED_SCHEMA_VERSIONS:
+        issues.append(ValidationIssue("UNSUPPORTED_SCHEMA_VERSION", "$.schema_version", f"Expected schema_version in {sorted(ALLOWED_SCHEMA_VERSIONS)}"))
 
     project_id = data.get("project_id")
     if not isinstance(project_id, str) or not ID_RE.match(project_id):
@@ -235,6 +306,15 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 "OUT_OF_SCOPE_ASSET_CLASS",
                 "$.asset_class",
                 f"asset_class '{asset_class}' is unsupported; SpecBuilder only supports hard-surface parametric classes: {sorted(ALLOWED_ASSET_CLASSES)}",
+            )
+        )
+
+    if "domain_profile" in data and data["domain_profile"] not in ALLOWED_DOMAIN_PROFILES:
+        issues.append(
+            ValidationIssue(
+                "INVALID_ENUM",
+                "$.domain_profile",
+                f"domain_profile must be one of {sorted(ALLOWED_DOMAIN_PROFILES)}",
             )
         )
 
@@ -268,7 +348,26 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             if not isinstance(mat, dict):
                 issues.append(ValidationIssue("INVALID_TYPE", mpath, "Material entry must be an object"))
                 continue
-            check_allowed_keys(mat, {"id", "name", "finish", "base_color_hex", "metallic", "roughness"}, {"id", "name", "finish"}, mpath, issues)
+            check_allowed_keys(
+                mat,
+                {
+                    "id",
+                    "name",
+                    "finish",
+                    "base_color_hex",
+                    "metallic",
+                    "roughness",
+                    "transmission",
+                    "ior",
+                    "coat_weight",
+                    "emission_color_hex",
+                    "emission_strength",
+                    "decal_slot",
+                },
+                {"id", "name", "finish"},
+                mpath,
+                issues,
+            )
             mid = mat.get("id")
             if not isinstance(mid, str) or not SHORT_ID_RE.match(mid):
                 issues.append(ValidationIssue("INVALID_ID", f"{mpath}.id", "Invalid material id"))
@@ -276,14 +375,22 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 issues.append(ValidationIssue("DUPLICATE_ID", f"{mpath}.id", f"Duplicate material id '{mid}'"))
             else:
                 material_ids.add(mid)
-            if "base_color_hex" in mat and (not isinstance(mat["base_color_hex"], str) or not HEX_COLOR_RE.match(mat["base_color_hex"])):
-                issues.append(ValidationIssue("INVALID_HEX_COLOR", f"{mpath}.base_color_hex", "Invalid hex color"))
-            for pfield in ("metallic", "roughness"):
+            for hfield in ("base_color_hex", "emission_color_hex"):
+                if hfield in mat and (not isinstance(mat[hfield], str) or not HEX_COLOR_RE.match(mat[hfield])):
+                    issues.append(ValidationIssue("INVALID_HEX_COLOR", f"{mpath}.{hfield}", f"Invalid hex color for {hfield}"))
+            for pfield in ("metallic", "roughness", "transmission", "coat_weight"):
                 if pfield in mat and (not is_number(mat[pfield]) or not (0.0 <= float(mat[pfield]) <= 1.0)):
                     issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.{pfield}", f"{pfield} must be in [0, 1]"))
+            if "ior" in mat and (not is_number(mat["ior"]) or not (1.0 <= float(mat["ior"]) <= 3.0)):
+                issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.ior", "ior must be in [1.0, 3.0]"))
+            if "emission_strength" in mat and (not is_number(mat["emission_strength"]) or float(mat["emission_strength"]) < 0.0):
+                issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.emission_strength", "emission_strength must be >= 0"))
+            if "decal_slot" in mat and (not isinstance(mat["decal_slot"], str) or not mat["decal_slot"].strip()):
+                issues.append(ValidationIssue("INVALID_TYPE", f"{mpath}.decal_slot", "decal_slot must be a non-empty string"))
 
     # Interfaces
     interface_ids: set[str] = set()
+    interface_part_refs: list[tuple[str, str]] = []
     interfaces = data.get("interfaces", [])
     if not isinstance(interfaces, list):
         issues.append(ValidationIssue("INVALID_TYPE", "$.interfaces", "interfaces must be an array"))
@@ -293,7 +400,13 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             if not isinstance(iface, dict):
                 issues.append(ValidationIssue("INVALID_TYPE", ipath, "Interface entry must be an object"))
                 continue
-            check_allowed_keys(iface, {"id", "position", "normal", "tolerance", "description"}, {"id", "position", "normal", "tolerance"}, ipath, issues)
+            check_allowed_keys(
+                iface,
+                {"id", "position", "normal", "tolerance", "interface_type", "owner_part_id", "mating_part_id", "description"},
+                {"id", "position", "normal", "tolerance"},
+                ipath,
+                issues,
+            )
             iid = iface.get("id")
             if not isinstance(iid, str) or not IFACE_ID_RE.match(iid):
                 issues.append(ValidationIssue("INVALID_ID", f"{ipath}.id", "Interface id must start with 'iface_'"))
@@ -308,12 +421,26 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             tol = iface.get("tolerance")
             if not is_number(tol) or float(tol) < 0:
                 issues.append(ValidationIssue("INVALID_NUMBER", f"{ipath}.tolerance", "tolerance must be >= 0"))
+            if "interface_type" in iface and iface["interface_type"] not in ALLOWED_INTERFACE_TYPES:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{ipath}.interface_type", f"interface_type must be one of {sorted(ALLOWED_INTERFACE_TYPES)}"))
+            for pkey in ("owner_part_id", "mating_part_id"):
+                if pkey in iface:
+                    if not isinstance(iface[pkey], str) or not ID_RE.match(iface[pkey]):
+                        issues.append(ValidationIssue("INVALID_ID", f"{ipath}.{pkey}", f"Invalid {pkey}"))
+                    else:
+                        interface_part_refs.append((f"{ipath}.{pkey}", iface[pkey]))
 
     # Quality gates
     total_tri_budget: int | None = None
     qg = data.get("quality_gates")
     if isinstance(qg, dict):
-        check_allowed_keys(qg, {"max_blind_rounds", "max_subagent_calls", "total_triangle_budget"}, {"max_blind_rounds", "max_subagent_calls", "total_triangle_budget"}, "$.quality_gates", issues)
+        check_allowed_keys(
+            qg,
+            {"max_blind_rounds", "max_subagent_calls", "total_triangle_budget", "hero_triangle_budget"},
+            {"max_blind_rounds", "max_subagent_calls", "total_triangle_budget"},
+            "$.quality_gates",
+            issues,
+        )
         mbr = qg.get("max_blind_rounds")
         if not is_int(mbr) or not (1 <= mbr <= 5):
             issues.append(ValidationIssue("OUT_OF_RANGE", "$.quality_gates.max_blind_rounds", "max_blind_rounds must be an integer in [1, 5]"))
@@ -325,6 +452,8 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             issues.append(ValidationIssue("OUT_OF_RANGE", "$.quality_gates.total_triangle_budget", "total_triangle_budget must be an integer >= 100"))
         else:
             total_tri_budget = ttb
+        if "hero_triangle_budget" in qg and (not is_int(qg["hero_triangle_budget"]) or qg["hero_triangle_budget"] < 100):
+            issues.append(ValidationIssue("OUT_OF_RANGE", "$.quality_gates.hero_triangle_budget", "hero_triangle_budget must be an integer >= 100"))
     else:
         issues.append(ValidationIssue("INVALID_TYPE", "$.quality_gates", "quality_gates must be an object"))
 
@@ -379,7 +508,22 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     continue
                 check_allowed_keys(
                     part,
-                    {"id", "name", "bounds", "material_id", "depends_on", "interface_refs", "allowed_overlaps", "clearance_min", "triangle_budget"},
+                    {
+                        "id",
+                        "name",
+                        "bounds",
+                        "material_id",
+                        "material_slots",
+                        "depends_on",
+                        "interface_refs",
+                        "allowed_overlaps",
+                        "clearance_min",
+                        "triangle_budget",
+                        "hero_triangle_budget",
+                        "pivot",
+                        "array_pattern",
+                        "structural_role",
+                    },
                     {"id", "name", "bounds", "material_id", "depends_on"},
                     ppath,
                     issues,
@@ -409,6 +553,40 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 mat_id = part.get("material_id")
                 if mat_id not in material_ids:
                     issues.append(ValidationIssue("UNKNOWN_MATERIAL_REF", f"{ppath}.material_id", f"Unknown material_id '{mat_id}'"))
+
+                mslots = part.get("material_slots", [])
+                if not isinstance(mslots, list) or not all(isinstance(m, str) for m in mslots):
+                    issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.material_slots", "material_slots must be an array of material IDs"))
+                else:
+                    for midx, mref in enumerate(mslots):
+                        if mref not in material_ids:
+                            issues.append(ValidationIssue("UNKNOWN_MATERIAL_REF", f"{ppath}.material_slots[{midx}]", f"Unknown material_slot '{mref}'"))
+
+                if "pivot" in part:
+                    _validate_vec3(part["pivot"], f"{ppath}.pivot", issues)
+
+                if "hero_triangle_budget" in part and (not is_int(part["hero_triangle_budget"]) or part["hero_triangle_budget"] < 4):
+                    issues.append(ValidationIssue("INVALID_NUMBER", f"{ppath}.hero_triangle_budget", "hero_triangle_budget must be integer >= 4"))
+
+                if "structural_role" in part and part["structural_role"] not in ALLOWED_STRUCTURAL_ROLES:
+                    issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.structural_role", f"structural_role must be one of {sorted(ALLOWED_STRUCTURAL_ROLES)}"))
+
+                if "array_pattern" in part:
+                    ap = part["array_pattern"]
+                    if not isinstance(ap, dict):
+                        issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.array_pattern", "array_pattern must be an object"))
+                    else:
+                        check_allowed_keys(ap, {"type", "count", "spacing", "axis", "radius"}, {"type", "count"}, f"{ppath}.array_pattern", issues)
+                        if ap.get("type") not in {"linear", "grid", "circular", "mirror"}:
+                            issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.array_pattern.type", "Invalid array_pattern type"))
+                        if not is_int(ap.get("count")) or not (1 <= ap["count"] <= 10000):
+                            issues.append(ValidationIssue("OUT_OF_RANGE", f"{ppath}.array_pattern.count", "array_pattern.count must be in [1, 10000]"))
+                        if "spacing" in ap:
+                            _validate_vec3(ap["spacing"], f"{ppath}.array_pattern.spacing", issues)
+                        if "axis" in ap and ap["axis"] not in AXIS_TO_INDEX:
+                            issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.array_pattern.axis", "array_pattern.axis must be X, Y, or Z"))
+                        if "radius" in ap and (not is_number(ap["radius"]) or float(ap["radius"]) < 0):
+                            issues.append(ValidationIssue("INVALID_NUMBER", f"{ppath}.array_pattern.radius", "array_pattern.radius must be >= 0"))
 
                 deps = part.get("depends_on")
                 if not isinstance(deps, list) or not all(isinstance(d, str) for d in deps):
@@ -449,6 +627,63 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     "clearance_min": float(cmin),
                     "triangle_budget": tbudget,
                 }
+
+    # Cross-check interface owner/mating part references
+    for ipath, ref_pid in interface_part_refs:
+        if ref_pid not in parts_map:
+            issues.append(ValidationIssue("UNKNOWN_PART_REF", ipath, f"Interface references unknown part '{ref_pid}'"))
+
+    # Validate articulations (kinematic joints & check states)
+    articulations = data.get("articulations", [])
+    if not isinstance(articulations, list):
+        issues.append(ValidationIssue("INVALID_TYPE", "$.articulations", "articulations must be an array"))
+    else:
+        art_ids: set[str] = set()
+        for aidx, art in enumerate(articulations):
+            apath = f"$.articulations[{aidx}]"
+            if not isinstance(art, dict):
+                issues.append(ValidationIssue("INVALID_TYPE", apath, "Articulation must be an object"))
+                continue
+            check_allowed_keys(
+                art,
+                {"id", "part_id", "joint_type", "axis", "pivot", "min_value", "max_value", "check_states"},
+                {"id", "part_id", "joint_type", "axis", "pivot", "min_value", "max_value", "check_states"},
+                apath,
+                issues,
+            )
+            aid = art.get("id")
+            if not isinstance(aid, str) or not ID_RE.match(aid):
+                issues.append(ValidationIssue("INVALID_ID", f"{apath}.id", "Invalid articulation id"))
+            elif aid in art_ids:
+                issues.append(ValidationIssue("DUPLICATE_ID", f"{apath}.id", f"Duplicate articulation id '{aid}'"))
+            else:
+                art_ids.add(aid)
+            apid = art.get("part_id")
+            if apid not in parts_map:
+                issues.append(ValidationIssue("UNKNOWN_PART_REF", f"{apath}.part_id", f"Articulation references unknown part '{apid}'"))
+            if art.get("joint_type") not in {"revolute", "prismatic"}:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{apath}.joint_type", "joint_type must be 'revolute' or 'prismatic'"))
+            ax = _validate_vec3(art.get("axis"), f"{apath}.axis", issues)
+            if ax is not None and math.sqrt(sum(v * v for v in ax)) <= EPS:
+                issues.append(ValidationIssue("ZERO_NORMAL", f"{apath}.axis", "Articulation axis cannot be zero"))
+            _validate_vec3(art.get("pivot"), f"{apath}.pivot", issues)
+            min_v, max_v = art.get("min_value"), art.get("max_value")
+            if not is_number(min_v) or not is_number(max_v) or float(min_v) > float(max_v):
+                issues.append(ValidationIssue("INVALID_RANGE", apath, "articulation min_value must be <= max_value"))
+            else:
+                states = art.get("check_states")
+                if not isinstance(states, list) or len(states) == 0 or not all(is_number(s) for s in states):
+                    issues.append(ValidationIssue("INVALID_LIST", f"{apath}.check_states", "check_states must be a non-empty numeric array"))
+                else:
+                    for sidx, sv in enumerate(states):
+                        if not (float(min_v) - EPS <= float(sv) <= float(max_v) + EPS):
+                            issues.append(
+                                ValidationIssue(
+                                    "ARTICULATION_STATE_OUT_OF_RANGE",
+                                    f"{apath}.check_states[{sidx}]",
+                                    f"Check state {sv} outside [{min_v}, {max_v}]",
+                                )
+                            )
 
     # Referential checks for depends_on & allowed_overlaps + DAG cycle check
     dag_graph: dict[str, list[str]] = {pid: [] for pid in parts_map}

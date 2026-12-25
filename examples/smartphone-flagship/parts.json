@@ -1,0 +1,260 @@
+{
+  "schema_version": "1.1.0",
+  "project_id": "smartphone_flagship_v1",
+  "asset_class": "industrial_product",
+  "domain_profile": "consumer_electronics",
+  "units": "millimeters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "global_bounds": {
+    "shape": "aabb",
+    "min": [-38.0, -76.0, -8.5],
+    "max": [38.0, 76.0, 5.5]
+  },
+  "assumptions": [
+    "All dimensions are in millimeters (147.0 x 71.5 x 8.95 mm body + 3.35 mm camera bump) in native right-handed Z-up coordinates.",
+    "Precision flush seams between titanium mid-frame, ceramic back glass, OLED stack, cover glass, and CNC camera island maintain a uniform 0.15-0.25 mm mechanical mating gap (> 0 for zero BVH overlap, <= 0.40 mm for zero floating parts)."
+  ],
+  "materials": [
+    {
+      "id": "grade5_titanium",
+      "name": "Brushed Grade-5 Titanium Frame",
+      "finish": "satin_brushed_metal",
+      "base_color_hex": "#A8A49E",
+      "metallic": 0.95,
+      "roughness": 0.28
+    },
+    {
+      "id": "matte_ceramic_back",
+      "name": "Frosted Ceramic Back Plate",
+      "finish": "matte_clearcoat_glass",
+      "base_color_hex": "#2A2E35",
+      "metallic": 0.05,
+      "roughness": 0.34,
+      "coat_weight": 0.85
+    },
+    {
+      "id": "oled_active_screen",
+      "name": "Active OLED Display Layer",
+      "finish": "emissive_display",
+      "base_color_hex": "#101828",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "emission_color_hex": "#38BDF8",
+      "emission_strength": 1.6,
+      "decal_slot": "screen_ui_wallpaper"
+    },
+    {
+      "id": "ceramic_shield_glass",
+      "name": "Optical Cover Glass",
+      "finish": "optical_transmissive_glass",
+      "base_color_hex": "#F8FAFC",
+      "metallic": 0.0,
+      "roughness": 0.03,
+      "transmission": 0.92,
+      "ior": 1.52,
+      "coat_weight": 0.95
+    },
+    {
+      "id": "sapphire_lens",
+      "name": "Anti-Reflective Sapphire Optics",
+      "finish": "optical_lens",
+      "base_color_hex": "#1E293B",
+      "metallic": 0.0,
+      "roughness": 0.02,
+      "transmission": 0.88,
+      "ior": 1.77,
+      "coat_weight": 1.0
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "iface_frame_to_glass",
+      "position": [0.0, 0.0, 3.975],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.25,
+      "interface_type": "flush_seam",
+      "owner_part_id": "titanium_frame",
+      "mating_part_id": "cover_glass",
+      "description": "Front bezel flush seat coupling titanium_frame top rim (Z=3.90) to cover_glass bottom (Z=4.05)."
+    },
+    {
+      "id": "iface_frame_to_back",
+      "position": [0.0, 0.0, -3.975],
+      "normal": [0.0, 0.0, -1.0],
+      "tolerance": 0.25,
+      "interface_type": "flush_seam",
+      "owner_part_id": "titanium_frame",
+      "mating_part_id": "back_glass",
+      "description": "Rear chassis flush seat coupling titanium_frame bottom rim (Z=-3.90) to back_glass top (Z=-4.05)."
+    },
+    {
+      "id": "iface_back_to_camera",
+      "position": [-14.0, 48.0, -4.525],
+      "normal": [0.0, 0.0, -1.0],
+      "tolerance": 0.25,
+      "interface_type": "structural_mount",
+      "owner_part_id": "back_glass",
+      "mating_part_id": "camera_island",
+      "description": "Camera plateau mounting plane coupling back_glass rear surface (Z=-4.45) to camera_island base (Z=-4.60)."
+    }
+  ],
+  "articulations": [
+    {
+      "id": "display_service_hinge",
+      "part_id": "cover_glass",
+      "joint_type": "revolute",
+      "axis": [0.0, 1.0, 0.0],
+      "pivot": [-34.9, 0.0, 4.05],
+      "min_value": 0.0,
+      "max_value": 90.0,
+      "check_states": [0.0, 45.0, 90.0]
+    }
+  ],
+  "sections": [
+    {
+      "id": "10_chassis",
+      "name": "Titanium Unibody Frame & Ceramic Back Plate",
+      "script_file": "sections/s10_chassis.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-37.0, -74.0, -4.52],
+        "max": [37.0, 74.0, 4.0]
+      },
+      "parts": [
+        {
+          "id": "titanium_frame",
+          "name": "Hollow Superellipse Titanium Mid-Frame & Side Buttons",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-35.8, -73.6, -3.95],
+            "max": [36.8, 73.6, 3.95]
+          },
+          "material_id": "grade5_titanium",
+          "depends_on": [],
+          "interface_refs": ["iface_frame_to_glass", "iface_frame_to_back"],
+          "structural_role": "frame",
+          "triangle_budget": 3200,
+          "hero_triangle_budget": 12000
+        },
+        {
+          "id": "back_glass",
+          "name": "Beveled Frosted Ceramic Rear Glass Plate",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-35.1, -72.8, -4.48],
+            "max": [35.1, 72.8, -4.02]
+          },
+          "material_id": "matte_ceramic_back",
+          "depends_on": ["titanium_frame", "iface_frame_to_back"],
+          "interface_refs": ["iface_frame_to_back", "iface_back_to_camera"],
+          "structural_role": "enclosure",
+          "triangle_budget": 1800,
+          "hero_triangle_budget": 6000
+        }
+      ]
+    },
+    {
+      "id": "20_display",
+      "name": "Active OLED Stack & Transmissive Cover Glass",
+      "script_file": "sections/s20_display.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-35.5, -73.2, 2.5],
+        "max": [35.5, 73.2, 5.1]
+      },
+      "parts": [
+        {
+          "id": "oled_display_panel",
+          "name": "Active Emissive OLED Display Assembly",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-33.0, -70.8, 2.55],
+            "max": [33.0, 70.8, 3.85]
+          },
+          "material_id": "oled_active_screen",
+          "depends_on": ["titanium_frame"],
+          "interface_refs": [],
+          "allowed_overlaps": ["titanium_frame"],
+          "structural_role": "optics",
+          "triangle_budget": 1200,
+          "hero_triangle_budget": 4000
+        },
+        {
+          "id": "cover_glass",
+          "name": "Beveled Transmissive Front Cover Glass",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-35.1, -72.8, 4.02],
+            "max": [35.1, 72.8, 5.0]
+          },
+          "material_id": "ceramic_shield_glass",
+          "depends_on": ["titanium_frame", "oled_display_panel", "iface_frame_to_glass"],
+          "interface_refs": ["iface_frame_to_glass"],
+          "pivot": [-34.9, 0.0, 4.05],
+          "structural_role": "optics",
+          "triangle_budget": 1800,
+          "hero_triangle_budget": 6000
+        }
+      ]
+    },
+    {
+      "id": "30_camera_module",
+      "name": "CNC Camera Plateau & Triple Sapphire Lens Array",
+      "script_file": "sections/s30_camera.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-32.0, 29.0, -8.1],
+        "max": [4.0, 67.0, -4.5]
+      },
+      "parts": [
+        {
+          "id": "camera_island",
+          "name": "Stepped CNC Titanium Camera Island",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-31.2, 29.8, -6.25],
+            "max": [3.2, 66.2, -4.55]
+          },
+          "material_id": "grade5_titanium",
+          "depends_on": ["back_glass", "iface_back_to_camera"],
+          "interface_refs": ["iface_back_to_camera"],
+          "structural_role": "enclosure",
+          "triangle_budget": 1600,
+          "hero_triangle_budget": 5000
+        },
+        {
+          "id": "triple_lens_array",
+          "name": "Triple Optical Lens Bezel Rings & Sapphire Elements",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-30.2, 31.5, -7.85],
+            "max": [2.2, 64.5, -6.30]
+          },
+          "material_id": "grade5_titanium",
+          "material_slots": ["grade5_titanium", "sapphire_lens"],
+          "depends_on": ["camera_island"],
+          "interface_refs": [],
+          "array_pattern": {
+            "type": "circular",
+            "count": 3,
+            "axis": "Z",
+            "radius": 10.0
+          },
+          "structural_role": "optics",
+          "triangle_budget": 4400,
+          "hero_triangle_budget": 14000
+        }
+      ]
+    }
+  ],
+  "quality_gates": {
+    "max_blind_rounds": 3,
+    "max_subagent_calls": 24,
+    "total_triangle_budget": 16000,
+    "hero_triangle_budget": 52000
+  }
+}

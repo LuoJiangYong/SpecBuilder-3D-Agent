@@ -18,7 +18,8 @@ description: 契约驱动的硬表面参数化 3D 工程建模 Skill。支持可
 - **上游可选路线（Stage 0，见 [preproduction-visuals.md](references/preproduction-visuals.md)）**：
   - **路线 A（直出契约）**：已有明确尺寸/图纸 → 直接起草 `parts.json` 并用 `scripts/render_blueprint_svg.py` 出数学精确的三视图 CAD 蓝图确认。
   - **路线 B（视觉探索先行）**：仅有模糊想法 → 选用 `host_native`（如当前宿主内置生图能力）、`external_api` 或 `user_supplied` 生成无字概念图与无字正交图 → 换算比例起草 `parts.json` → `render_blueprint_svg.py` 出真工程蓝图（严禁让生图模型幻觉尺寸标注）。
-- **引擎能力诚实标注**：`blender`（无头 Blender 5.x，见 [blender-headless.md](engines/blender-headless.md)）当前 `ready`；`cadquery`、`openscad` 当前为 `planned`。
+- **领域路由 Profile（按需加载）**：按 `domain_profile` 挂载 [consumer-electronics.md](references/profiles/consumer-electronics.md)（手机/穿戴）或 [computing-hardware.md](references/profiles/computing-hardware.md)（电脑/笔记本），重工机械与大场景见 [routing-options.md](references/routing-options.md)。
+- **引擎能力诚实标注**：`blender`（无头 Blender 5.x，见 [blender-headless.md](engines/blender-headless.md)）当前 `ready`；`cadquery`（[cadquery-brep.md](engines/cadquery-brep.md)）、`openscad` 当前为 `planned`。
 
 ## 3. 核心工作流与角色隔离
 

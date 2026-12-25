@@ -8,7 +8,7 @@
 
 | 契约 Schema | 版本 | 主要写入方 | 主要读取方 | 对应 L1 校验器 |
 | :--- | :--- | :--- | :--- | :--- |
-| `schemas/parts.schema.json` | `1.0.0` | `procedural-3d-build`（架构阶段） | `procedural-3d-build`（建造/校验）、`asset-realtime-delivery`（语义树保留） | `validators/validate_parts.py` |
+| `schemas/parts.schema.json` | `1.0.0` / `1.1.0` | `procedural-3d-build`（架构阶段） | `procedural-3d-build`（建造/校验）、`asset-realtime-delivery`（语义树与轴心保留） | `validators/validate_parts.py` |
 | `schemas/build-bundle.schema.json` | `1.0.0` | `procedural-3d-build`（打包阶段） | `compute-render`、`asset-realtime-delivery` | `validators/validate_bundle.py` |
 | `schemas/render-job.schema.json` | `1.0.0` | `compute-render`（作业编排） | `compute-render`（分片与 Adapter 执行） | `validators/validate_render_job.py` |
 | `schemas/delivery-spec.schema.json` | `1.0.0` | `asset-realtime-delivery`（交付编排） | `asset-realtime-delivery`（导出与预算验收） | `validators/validate_delivery_spec.py` |

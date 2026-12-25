@@ -77,6 +77,22 @@ def find_blender_binary(explicit: str | None = None) -> str | None:
 def bounds_to_aabb(bounds: dict[str, Any]) -> tuple[list[float], list[float]]:
     if bounds["shape"] == "aabb":
         return [float(x) for x in bounds["min"]], [float(x) for x in bounds["max"]]
+    if bounds["shape"] == "obb":
+        import math
+
+        c = [float(x) for x in bounds["center"]]
+        he = [float(x) for x in bounds["half_extents"]]
+        rx, ry, rz = [math.radians(float(a)) for a in bounds["rotation_euler_deg"]]
+        cx, sx = math.cos(rx), math.sin(rx)
+        cy, sy = math.cos(ry), math.sin(ry)
+        cz, sz = math.cos(rz), math.sin(rz)
+        rm = [
+            [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+            [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+            [-sy, cy * sx, cy * cx],
+        ]
+        ext = [abs(rm[i][0]) * he[0] + abs(rm[i][1]) * he[1] + abs(rm[i][2]) * he[2] for i in range(3)]
+        return [c[i] - ext[i] for i in range(3)], [c[i] + ext[i] for i in range(3)]
     axis_idx = AXIS_TO_INDEX[bounds["axis"]]
     c = [float(x) for x in bounds["center"]]
     r = float(bounds["radius"])
