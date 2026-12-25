@@ -18,5 +18,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify repository boundaries and contracts
+      - name: Verify repository constitution & cross-skill isolation
+        run: python scripts/verify_repo.py
+
+      - name: Validate example & contract suites
+        run: python contracts/validators/validate_parts.py examples/jet-engine/parts.json
+
+      - name: Run full contract, governance & isolation test suite
         run: python scripts/run_tests.py

@@ -102,6 +102,32 @@ def check_aabb_containment(
     return violations
 
 
+def _aabb_overlaps(min1: list[float], max1: list[float], min2: list[float], max2: list[float], pad: float = 0.0) -> bool:
+    for i in range(3):
+        if max1[i] + pad < min2[i] or max2[i] + pad < min1[i]:
+            return False
+    return True
+
+
+def _count_connected_components(bm: Any) -> int:
+    visited: set[int] = set()
+    comps = 0
+    for v in bm.verts:
+        if v.index in visited:
+            continue
+        comps += 1
+        stack = [v]
+        visited.add(v.index)
+        while stack:
+            cur = stack.pop()
+            for e in cur.link_edges:
+                ov = e.other_vert(cur)
+                if ov.index not in visited:
+                    visited.add(ov.index)
+                    stack.append(ov)
+    return comps
+
+
 def run_l2_check(
     project_dir: Path,
     *,
@@ -112,6 +138,9 @@ def run_l2_check(
     tolerance: float = 1e-4,
     check_floating: bool = False,
     floating_tolerance: float = 0.005,
+    check_interfaces: bool = False,
+    only_section: str | None = None,
+    max_sliver_ratio: float | None = None,
     blender_bin: str | None = None,
     save_blend: Path | None = None,
     timeout_seconds: int = 120,
@@ -165,6 +194,12 @@ def run_l2_check(
         ]
         if check_floating:
             cmd.append("--check-floating")
+        if check_interfaces:
+            cmd.append("--check-interfaces")
+        if only_section:
+            cmd.extend(["--only-section", str(only_section)])
+        if max_sliver_ratio is not None:
+            cmd.extend(["--max-sliver-ratio", str(max_sliver_ratio)])
         if save_blend is not None:
             cmd.extend(["--save-blend", str(save_blend.resolve())])
 
@@ -251,10 +286,24 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
     global_min, global_max = bounds_to_aabb(parts_spec["global_bounds"])
     part_metrics: dict[str, dict[str, Any]] = {}
     part_meshes: dict[str, tuple[list[Any], list[tuple[int, int, int]]]] = {}
+    part_aabbs: dict[str, tuple[list[float], list[float]]] = {}
     part_bvhs: dict[str, Any] = {}
     total_triangles = 0
 
-    for sec in parts_spec.get("sections", []):
+    sections_to_check = parts_spec.get("sections", [])
+    if args.only_section:
+        sections_to_check = [s for s in sections_to_check if s["id"] == args.only_section]
+        if not sections_to_check:
+            issues.append(
+                {
+                    "code": "L2_UNKNOWN_SECTION",
+                    "section_id": args.only_section,
+                    "part_id": None,
+                    "message": f"Requested --only-section '{args.only_section}' not found in parts.json",
+                }
+            )
+
+    for sec in sections_to_check:
         sid = sec["id"]
         env_min, env_max = bounds_to_aabb(sec["envelope"])
         coll = bpy.data.collections.get(sid)
@@ -307,11 +356,25 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
             bm = bmesh.new()
             bm.from_mesh(me)
             bm.transform(mw)
+            bm.verts.index_update()
             non_manifold_edges = sum(1 for e in bm.edges if not e.is_manifold)
             degenerate_faces = sum(1 for f in bm.faces if f.calc_area() <= 1e-12)
             signed_volume = bm.calc_volume(signed=True) if non_manifold_edges == 0 else None
+            connected_components = _count_connected_components(bm) if len(bm.verts) > 0 else 0
             bm.free()
             ev.to_mesh_clear()
+
+            # Sliver triangle count (max_edge^2 / (2 * area) > 40 indicates severe sliver)
+            sliver_triangles = 0
+            for t0, t1, t2 in tris:
+                v0, v1, v2 = verts[t0], verts[t1], verts[t2]
+                e0 = (v1 - v0).length
+                e1 = (v2 - v1).length
+                e2 = (v0 - v2).length
+                max_e = max(e0, e1, e2)
+                area = 0.5 * (v1 - v0).cross(v2 - v0).length
+                if area > 1e-12 and (max_e * max_e) / (2.0 * area) > 40.0:
+                    sliver_triangles += 1
 
             tri_count = len(tris)
             total_triangles += tri_count
@@ -392,6 +455,7 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                 )
 
             p_budget = part.get("triangle_budget")
+            p_hero_budget = part.get("hero_triangle_budget")
             if args.detail_tier == "standard" and p_budget is not None and tri_count > p_budget:
                 issues.append(
                     {
@@ -401,8 +465,32 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                         "message": f"Part '{pid}' has {tri_count} triangles, exceeding part triangle_budget ({p_budget})",
                     }
                 )
+            elif args.detail_tier == "hero" and p_hero_budget is not None and tri_count > p_hero_budget:
+                issues.append(
+                    {
+                        "code": "L2_HERO_PART_TRIANGLE_BUDGET_EXCEEDED",
+                        "section_id": sid,
+                        "part_id": pid,
+                        "message": f"Part '{pid}' has {tri_count} triangles in hero tier, exceeding hero_triangle_budget ({p_hero_budget})",
+                    }
+                )
+
+            sliver_ratio = sliver_triangles / max(1, tri_count)
+            if args.max_sliver_ratio is not None and sliver_ratio > float(args.max_sliver_ratio):
+                issues.append(
+                    {
+                        "code": "L2_EXCESSIVE_SLIVER_TRIANGLES",
+                        "section_id": sid,
+                        "part_id": pid,
+                        "sliver_triangles": sliver_triangles,
+                        "sliver_ratio": round(sliver_ratio, 4),
+                        "max_sliver_ratio": float(args.max_sliver_ratio),
+                        "message": f"Part '{pid}' sliver triangle ratio {sliver_ratio:.4f} exceeds {float(args.max_sliver_ratio):.4f}",
+                    }
+                )
 
             part_meshes[pid] = (verts, tris)
+            part_aabbs[pid] = (amin, amax)
             part_bvhs[pid] = BVHTree.FromPolygons(verts, tris, epsilon=0.0)
             part_metrics[pid] = {
                 "section_id": sid,
@@ -410,19 +498,28 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                 "triangle_budget": p_budget,
                 "non_manifold_edges": non_manifold_edges,
                 "degenerate_faces": degenerate_faces,
+                "sliver_triangles": sliver_triangles,
+                "sliver_ratio": round(sliver_ratio, 4),
+                "connected_components": connected_components,
                 "signed_volume": round(signed_volume, 6) if signed_volume is not None else None,
                 "aabb_min": [round(x, 5) for x in amin],
                 "aabb_max": [round(x, 5) for x in amax],
             }
 
-    # Exact pairwise BVH mesh penetration check across ALL parts (including hollow concentric shells!)
+    # Exact pairwise BVH mesh penetration check with AABB broad-phase pruning
     sorted_pids = sorted(part_bvhs.keys())
     g_span = max((Vector(global_max) - Vector(global_min)).length, 1e-6)
     quant = g_span * 0.05
     bvh_pairs_checked = 0
+    bvh_narrow_phase_pairs = 0
     for i, a in enumerate(sorted_pids):
+        amin_a, amax_a = part_aabbs[a]
         for b in sorted_pids[i + 1 :]:
             bvh_pairs_checked += 1
+            amin_b, amax_b = part_aabbs[b]
+            if not _aabb_overlaps(amin_a, amax_a, amin_b, amax_b, pad=1e-6):
+                continue
+            bvh_narrow_phase_pairs += 1
             overlaps = part_bvhs[a].overlap(part_bvhs[b])
             if not overlaps:
                 continue
@@ -452,37 +549,48 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                 }
             )
 
+    # Pairwise minimum surface gap helper (cached for floating + interface checks)
+    pair_gap_cache: dict[tuple[str, str], float] = {}
+
+    def _compute_pair_gap(pa: str, pb: str) -> float:
+        key = (pa, pb) if pa < pb else (pb, pa)
+        if key in pair_gap_cache:
+            return pair_gap_cache[key]
+        if part_bvhs[pa].overlap(part_bvhs[pb]):
+            pair_gap_cache[key] = 0.0
+            return 0.0
+        best = float("inf")
+        verts_a = part_meshes[pa][0]
+        step_a = max(1, len(verts_a) // 2000)
+        bvh_b = part_bvhs[pb]
+        for pt in verts_a[::step_a]:
+            hit = bvh_b.find_nearest(pt)
+            if hit[0] is not None and hit[3] < best:
+                best = float(hit[3])
+        verts_b = part_meshes[pb][0]
+        step_b = max(1, len(verts_b) // 2000)
+        bvh_a = part_bvhs[pa]
+        for pt in verts_b[::step_b]:
+            hit = bvh_a.find_nearest(pt)
+            if hit[0] is not None and hit[3] < best:
+                best = float(hit[3])
+        pair_gap_cache[key] = best
+        return best
+
     # Nearest-neighbor physical gap & optional floating-part check (BVHTree.find_nearest)
     floating_tol = float(args.floating_tolerance)
     floating_parts: list[str] = []
     if len(sorted_pids) >= 2:
         for pid in sorted_pids:
-            verts_a = part_meshes[pid][0]
-            step_a = max(1, len(verts_a) // 2000)
             best_gap = float("inf")
             best_other: str | None = None
             for other in sorted_pids:
                 if other == pid:
                     continue
-                if part_bvhs[pid].overlap(part_bvhs[other]):
-                    best_gap = 0.0
+                gap = _compute_pair_gap(pid, other)
+                if gap < best_gap:
+                    best_gap = gap
                     best_other = other
-                    break
-                bvh_b = part_bvhs[other]
-                for pt in verts_a[::step_a]:
-                    hit = bvh_b.find_nearest(pt)
-                    if hit[0] is not None and hit[3] < best_gap:
-                        best_gap = float(hit[3])
-                        best_other = other
-                # Also check B -> A sampled vertices for symmetric minimum gap
-                verts_b = part_meshes[other][0]
-                step_b = max(1, len(verts_b) // 2000)
-                bvh_a = part_bvhs[pid]
-                for pt in verts_b[::step_b]:
-                    hit = bvh_a.find_nearest(pt)
-                    if hit[0] is not None and hit[3] < best_gap:
-                        best_gap = float(hit[3])
-                        best_other = other
 
             gap_val = round(best_gap, 5) if best_gap < float("inf") else None
             part_metrics[pid]["nearest_neighbor"] = {"part_id": best_other, "gap": gap_val}
@@ -500,15 +608,83 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                     }
                 )
 
-    total_budget = parts_spec.get("quality_gates", {}).get("total_triangle_budget")
-    if args.detail_tier == "standard" and total_budget is not None and total_triangles > total_budget:
-        issues.append(
-            {
-                "code": "L2_TOTAL_TRIANGLE_BUDGET_EXCEEDED",
-                "part_id": None,
-                "message": f"Total assembly triangles ({total_triangles}) exceeds total_triangle_budget ({total_budget})",
+    # Interface physical mating verification (--check-interfaces)
+    interface_metrics: dict[str, Any] = {}
+    if not args.only_section:
+        iface_to_parts: dict[str, list[str]] = {iface["id"]: [] for iface in parts_spec.get("interfaces", [])}
+        for sec in parts_spec.get("sections", []):
+            for part in sec.get("parts", []):
+                pid = part["id"]
+                if pid not in part_bvhs:
+                    continue
+                for iref in part.get("interface_refs", []):
+                    if iref in iface_to_parts and pid not in iface_to_parts[iref]:
+                        iface_to_parts[iref].append(pid)
+        for iface in parts_spec.get("interfaces", []):
+            iid = iface["id"]
+            tol_iface = float(iface.get("tolerance", 0.0))
+            max_allowed_gap = max(tol_iface * 2.5, 0.005)
+            members = sorted(iface_to_parts.get(iid, []))
+            # Explicit owner/mating pair if declared in schema v1.1+
+            owner_pid = iface.get("owner_part_id")
+            mating_pid = iface.get("mating_part_id")
+            if owner_pid and owner_pid in part_bvhs and owner_pid not in members:
+                members.append(owner_pid)
+            if mating_pid and mating_pid in part_bvhs and mating_pid not in members:
+                members.append(mating_pid)
+            members = sorted(set(members))
+
+            min_cross_gap: float | None = None
+            best_pair: list[str] | None = None
+            for i_m, ma in enumerate(members):
+                for mb in members[i_m + 1 :]:
+                    # Prefer cross-section pairs when present, otherwise measure all member pairs
+                    if owner_pid and mating_pid and {ma, mb} != {owner_pid, mating_pid}:
+                        continue
+                    g = _compute_pair_gap(ma, mb)
+                    if min_cross_gap is None or g < min_cross_gap:
+                        min_cross_gap = g
+                        best_pair = [ma, mb]
+
+            interface_metrics[iid] = {
+                "tolerance": tol_iface,
+                "max_allowed_gap": round(max_allowed_gap, 5),
+                "referencing_parts": members,
+                "measured_min_gap": round(min_cross_gap, 5) if min_cross_gap is not None else None,
+                "closest_pair": best_pair,
             }
-        )
+            if args.check_interfaces and len(members) >= 2 and min_cross_gap is not None and min_cross_gap > max_allowed_gap:
+                issues.append(
+                    {
+                        "code": "L2_INTERFACE_MISMATCH",
+                        "interface_id": iid,
+                        "part_id": best_pair[0] if best_pair else None,
+                        "other_part_id": best_pair[1] if best_pair else None,
+                        "measured_gap": round(min_cross_gap, 5),
+                        "max_allowed_gap": round(max_allowed_gap, 5),
+                        "message": f"Interface '{iid}' mating gap {min_cross_gap:.5f} exceeds tolerance threshold {max_allowed_gap:.5f}",
+                    }
+                )
+
+    total_budget = parts_spec.get("quality_gates", {}).get("total_triangle_budget")
+    hero_total_budget = parts_spec.get("quality_gates", {}).get("hero_triangle_budget")
+    if not args.only_section:
+        if args.detail_tier == "standard" and total_budget is not None and total_triangles > total_budget:
+            issues.append(
+                {
+                    "code": "L2_TOTAL_TRIANGLE_BUDGET_EXCEEDED",
+                    "part_id": None,
+                    "message": f"Total assembly triangles ({total_triangles}) exceeds total_triangle_budget ({total_budget})",
+                }
+            )
+        elif args.detail_tier == "hero" and hero_total_budget is not None and total_triangles > hero_total_budget:
+            issues.append(
+                {
+                    "code": "L2_HERO_TOTAL_TRIANGLE_BUDGET_EXCEEDED",
+                    "part_id": None,
+                    "message": f"Total hero assembly triangles ({total_triangles}) exceeds hero_triangle_budget ({hero_total_budget})",
+                }
+            )
 
     report = {
         "ok": len(issues) == 0,
@@ -516,19 +692,23 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
         "project_id": parts_spec.get("project_id", ""),
         "seed": int(args.seed),
         "detail_tier": str(args.detail_tier),
+        "only_section": args.only_section,
         "tolerance": tol,
         "check_floating": bool(args.check_floating),
         "floating_tolerance": floating_tol,
+        "check_interfaces": bool(args.check_interfaces),
         "issue_count": len(issues),
         "issues": issues,
         "stats": {
-            "sections_expected": len(parts_spec.get("sections", [])),
+            "sections_expected": len(sections_to_check),
             "parts_checked": len(part_metrics),
             "bvh_pairs_checked": bvh_pairs_checked,
+            "bvh_narrow_phase_pairs": bvh_narrow_phase_pairs,
             "floating_parts_count": len(floating_parts),
             "total_triangles": total_triangles,
             "total_triangle_budget": total_budget,
         },
+        "interfaces": interface_metrics,
         "parts": part_metrics,
     }
     args.report_json.parent.mkdir(parents=True, exist_ok=True)
@@ -551,6 +731,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tolerance", type=float, default=1e-4, help="AABB containment tolerance in project units")
     parser.add_argument("--check-floating", action="store_true", help="Flag parts whose nearest neighbor gap exceeds --floating-tolerance")
     parser.add_argument("--floating-tolerance", type=float, default=0.005, help="Max physical gap for non-floating contact check")
+    parser.add_argument("--check-interfaces", action="store_true", help="Verify physical mating gap across parts referencing each interface")
+    parser.add_argument("--only-section", type=str, default=None, help="Run sandboxed L2 check restricted to a single section_id")
+    parser.add_argument("--max-sliver-ratio", type=float, default=None, help="Optional max sliver triangle ratio per part (e.g. 0.25)")
     parser.add_argument("--blender-bin", type=str, default=None, help="Optional explicit path to Blender binary")
     parser.add_argument("--save-blend", type=Path, default=None, help="Optional temporary .blend output path")
     parser.add_argument("--report-json", type=Path, default=None, help="Optional output path for JSON report")
@@ -570,6 +753,9 @@ def main(argv: list[str] | None = None) -> int:
         tolerance=args.tolerance,
         check_floating=args.check_floating,
         floating_tolerance=args.floating_tolerance,
+        check_interfaces=args.check_interfaces,
+        only_section=args.only_section,
+        max_sliver_ratio=args.max_sliver_ratio,
         blender_bin=args.blender_bin,
         save_blend=args.save_blend,
     )

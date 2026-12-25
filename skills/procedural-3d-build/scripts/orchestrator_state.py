@@ -1,0 +1,594 @@
+"""Deterministic multi-agent orchestrator state machine, circuit breaker, write fence,
+and role context-envelope builder for SpecBuilder-3D-Agent (Skill 1).
+
+Enforces AGENTS.md Axioms 3 & 4 mechanically instead of relying on LLM self-discipline:
+  1. Run Ledger & Hard Circuit Breaker: tracks every subagent call & blind review round
+     against `parts.json -> quality_gates` (`max_subagent_calls`, `max_blind_rounds`).
+  2. DAG Build Waves: computes deterministic parallel execution waves across sections.
+  3. Builder Write Fence: SHA256-snapshots the project before a Builder runs and rejects
+     any out-of-scope file edits outside the Builder's assigned `section.script_file`.
+  4. Context Envelope Isolation: copies only role-permitted inputs into a clean directory
+     (e.g. Blind Judges never receive `.py` build scripts or answer keys).
+  5. Anti-Oscillation & Stagnation Detector: flags repeated opposite edits on the same
+     `part_id` or two consecutive non-improving blind review rounds.
+
+Pure Python 3.11+ standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import sys
+from collections import deque
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+VALID_ROLES = {"lead", "parts_inspector", "drawing_auditor", "builder", "blind_judge"}
+VALID_STAGES = (
+    "STAGE0",
+    "L1_CONTRACT",
+    "DRAWING_AUDIT",
+    "BUILD_WAVE",
+    "L2_GATE",
+    "L2_5_RENDER_QA",
+    "L3_BLIND",
+    "PACK",
+    "DONE",
+    "HALTED",
+)
+SNAPSHOT_SKIP_DIRS = {
+    "__pycache__",
+    ".git",
+    ".run_state",
+    ".pytest_cache",
+    "renders",
+    "previews",
+    "review",
+    "blueprints",
+    "concepts",
+    "views",
+    "refs",
+    "tmp",
+    "out",
+    "dist",
+}
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def snapshot_project_files(project_dir: Path) -> dict[str, str]:
+    """Return a deterministic relative-posix-path -> sha256 map of tracked project files."""
+    project_dir = project_dir.resolve()
+    snap: dict[str, str] = {}
+    for p in sorted(project_dir.rglob("*")):
+        if not p.is_file():
+            continue
+        rel_parts = p.relative_to(project_dir).parts
+        if any(part in SNAPSHOT_SKIP_DIRS or part.startswith(".") for part in rel_parts):
+            continue
+        snap[p.relative_to(project_dir).as_posix()] = _sha256_file(p)
+    return snap
+
+
+def compute_section_build_waves(parts_data: dict[str, Any]) -> list[list[dict[str, Any]]]:
+    """Group sections into deterministic parallel topological build waves from part depends_on."""
+    part_to_sec: dict[str, str] = {}
+    sec_info: dict[str, dict[str, Any]] = {}
+    for sec in parts_data.get("sections", []):
+        sid = sec["id"]
+        sec_info[sid] = {
+            "section_id": sid,
+            "script_file": sec.get("script_file", ""),
+            "part_ids": [p["id"] for p in sec.get("parts", [])],
+        }
+        for p in sec.get("parts", []):
+            part_to_sec[p["id"]] = sid
+
+    sec_deps: dict[str, set[str]] = {sid: set() for sid in sec_info}
+    sec_rev: dict[str, set[str]] = {sid: set() for sid in sec_info}
+    for sec in parts_data.get("sections", []):
+        sid = sec["id"]
+        for p in sec.get("parts", []):
+            for dep in p.get("depends_on", []):
+                dep_sec = part_to_sec.get(dep)
+                if dep_sec and dep_sec != sid:
+                    sec_deps[sid].add(dep_sec)
+                    sec_rev[dep_sec].add(sid)
+
+    indeg = {sid: len(deps) for sid, deps in sec_deps.items()}
+    waves: list[list[dict[str, Any]]] = []
+    remaining = set(sec_info.keys())
+
+    while remaining:
+        ready = sorted(sid for sid in remaining if indeg[sid] == 0)
+        if not ready:
+            # Fallback if a section-level cross-cycle exists (part DAG is still acyclic)
+            ready = [sorted(remaining)[0]]
+        waves.append([sec_info[sid] for sid in ready])
+        for sid in ready:
+            remaining.remove(sid)
+            for nxt in sec_rev[sid]:
+                indeg[nxt] = max(0, indeg[nxt] - 1)
+    return waves
+
+
+def init_ledger(
+    parts_file: Path,
+    ledger_path: Path,
+    *,
+    stage: str = "L1_CONTRACT",
+) -> dict[str, Any]:
+    """Initialize a deterministic orchestration ledger from parts.json quality_gates."""
+    parts_file = parts_file.resolve()
+    if not parts_file.is_file():
+        return {"ok": False, "errors": [{"code": "PARTS_FILE_NOT_FOUND", "message": f"Missing {parts_file}"}]}
+
+    parts_data = json.loads(parts_file.read_text(encoding="utf-8"))
+    qg = parts_data.get("quality_gates", {})
+    max_rounds = int(qg.get("max_blind_rounds", 3))
+    max_calls = int(qg.get("max_subagent_calls", 24))
+
+    waves = compute_section_build_waves(parts_data)
+    ledger: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "project_id": parts_data.get("project_id", ""),
+        "parts_file": str(parts_file),
+        "created_at": _utc_now(),
+        "stage": stage if stage in VALID_STAGES else "L1_CONTRACT",
+        "halted": False,
+        "halt_reason": None,
+        "limits": {
+            "max_blind_rounds": max_rounds,
+            "max_subagent_calls": max_calls,
+        },
+        "counters": {
+            "subagent_calls": 0,
+            "blind_rounds_completed": 0,
+            "calls_by_role": {r: 0 for r in sorted(VALID_ROLES)},
+        },
+        "build_waves": waves,
+        "fences": {},
+        "call_history": [],
+        "blind_reviews": [],
+        "part_edit_history": {},
+    }
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "ledger_path": str(ledger_path), "ledger": ledger, "errors": []}
+
+
+def _load_ledger(ledger_path: Path) -> dict[str, Any]:
+    return json.loads(ledger_path.read_text(encoding="utf-8"))
+
+
+def _save_ledger(ledger_path: Path, ledger: dict[str, Any]) -> None:
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def record_subagent_call(
+    ledger_path: Path,
+    *,
+    role: str,
+    target: str = "",
+    note: str = "",
+    blind_round: int | None = None,
+) -> dict[str, Any]:
+    """Atomically check & increment subagent quota. Halts run if circuit breaker trips."""
+    if role not in VALID_ROLES:
+        return {"ok": False, "errors": [{"code": "INVALID_ROLE", "message": f"Role must be one of {sorted(VALID_ROLES)}"}]}
+    if not ledger_path.is_file():
+        return {"ok": False, "errors": [{"code": "LEDGER_NOT_FOUND", "message": f"Missing ledger: {ledger_path}"}]}
+
+    ledger = _load_ledger(ledger_path)
+    if ledger.get("halted"):
+        return {
+            "ok": False,
+            "errors": [
+                {
+                    "code": "RUN_ALREADY_HALTED",
+                    "message": f"Orchestrator run is halted: {ledger.get('halt_reason')}",
+                }
+            ],
+        }
+
+    limits = ledger["limits"]
+    counters = ledger["counters"]
+
+    if counters["subagent_calls"] + 1 > limits["max_subagent_calls"]:
+        ledger["halted"] = True
+        ledger["stage"] = "HALTED"
+        ledger["halt_reason"] = f"max_subagent_calls ({limits['max_subagent_calls']}) exceeded"
+        _save_ledger(ledger_path, ledger)
+        return {
+            "ok": False,
+            "circuit_breaker_tripped": True,
+            "errors": [
+                {
+                    "code": "CIRCUIT_BREAKER_TRIPPED",
+                    "limit": "max_subagent_calls",
+                    "max_allowed": limits["max_subagent_calls"],
+                    "current": counters["subagent_calls"],
+                    "message": f"Subagent call budget exhausted ({counters['subagent_calls']}/{limits['max_subagent_calls']}). Escalate to human.",
+                }
+            ],
+        }
+
+    if role == "blind_judge" and blind_round is not None and blind_round > limits["max_blind_rounds"]:
+        ledger["halted"] = True
+        ledger["stage"] = "HALTED"
+        ledger["halt_reason"] = f"max_blind_rounds ({limits['max_blind_rounds']}) exceeded at round {blind_round}"
+        _save_ledger(ledger_path, ledger)
+        return {
+            "ok": False,
+            "circuit_breaker_tripped": True,
+            "errors": [
+                {
+                    "code": "CIRCUIT_BREAKER_TRIPPED",
+                    "limit": "max_blind_rounds",
+                    "max_allowed": limits["max_blind_rounds"],
+                    "requested_round": blind_round,
+                    "message": f"Blind review round {blind_round} exceeds max_blind_rounds ({limits['max_blind_rounds']}). Escalate to human.",
+                }
+            ],
+        }
+
+    counters["subagent_calls"] += 1
+    counters["calls_by_role"][role] = counters["calls_by_role"].get(role, 0) + 1
+    entry = {
+        "call_index": counters["subagent_calls"],
+        "timestamp": _utc_now(),
+        "role": role,
+        "target": target,
+        "blind_round": blind_round,
+        "note": note,
+    }
+    ledger["call_history"].append(entry)
+    _save_ledger(ledger_path, ledger)
+    return {
+        "ok": True,
+        "circuit_breaker_tripped": False,
+        "entry": entry,
+        "remaining_calls": limits["max_subagent_calls"] - counters["subagent_calls"],
+        "errors": [],
+    }
+
+
+def open_builder_fence(
+    ledger_path: Path,
+    *,
+    project_dir: Path,
+    section_id: str,
+    allowed_script_file: str,
+) -> dict[str, Any]:
+    """Record a pre-build SHA256 snapshot for a Builder write fence."""
+    ledger = _load_ledger(ledger_path)
+    norm_allowed = Path(allowed_script_file).as_posix()
+    snap = snapshot_project_files(project_dir)
+    ledger["fences"][section_id] = {
+        "section_id": section_id,
+        "allowed_script_file": norm_allowed,
+        "opened_at": _utc_now(),
+        "snapshot": snap,
+    }
+    _save_ledger(ledger_path, ledger)
+    return {
+        "ok": True,
+        "section_id": section_id,
+        "allowed_script_file": norm_allowed,
+        "files_snapshotted": len(snap),
+        "errors": [],
+    }
+
+
+def verify_builder_fence(
+    ledger_path: Path,
+    *,
+    project_dir: Path,
+    section_id: str,
+) -> dict[str, Any]:
+    """Verify that a Builder modified ONLY its assigned section script_file."""
+    ledger = _load_ledger(ledger_path)
+    fence = ledger.get("fences", {}).get(section_id)
+    if fence is None:
+        return {"ok": False, "errors": [{"code": "FENCE_NOT_OPENED", "message": f"No open fence for section '{section_id}'"}]}
+
+    before: dict[str, str] = fence["snapshot"]
+    after = snapshot_project_files(project_dir)
+    allowed = fence["allowed_script_file"]
+
+    added = sorted(set(after) - set(before))
+    removed = sorted(set(before) - set(after))
+    modified = sorted(k for k in set(before) & set(after) if before[k] != after[k])
+    changed_all = sorted(set(added) | set(removed) | set(modified))
+
+    violations = [p for p in changed_all if p != allowed]
+    if violations:
+        return {
+            "ok": False,
+            "section_id": section_id,
+            "allowed_script_file": allowed,
+            "changed_files": changed_all,
+            "violations": violations,
+            "errors": [
+                {
+                    "code": "BUILDER_SCOPE_VIOLATION",
+                    "section_id": section_id,
+                    "allowed_file": allowed,
+                    "violating_files": violations,
+                    "message": f"Builder for '{section_id}' touched forbidden file(s): {', '.join(violations)}",
+                }
+            ],
+        }
+
+    return {
+        "ok": True,
+        "section_id": section_id,
+        "allowed_script_file": allowed,
+        "changed_files": changed_all,
+        "violations": [],
+        "errors": [],
+    }
+
+
+def record_blind_review(
+    ledger_path: Path,
+    *,
+    round_num: int,
+    overall_score: float,
+    verdict: str,
+    defects: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Record a blind review round and detect score stagnation or part-level oscillation."""
+    ledger = _load_ledger(ledger_path)
+    review_entry = {
+        "round": round_num,
+        "timestamp": _utc_now(),
+        "overall_score": float(overall_score),
+        "verdict": verdict,
+        "defects": defects,
+    }
+    ledger["blind_reviews"].append(review_entry)
+    ledger["counters"]["blind_rounds_completed"] = max(ledger["counters"]["blind_rounds_completed"], round_num)
+
+    warnings: list[dict[str, Any]] = []
+
+    # 1. Detect two consecutive non-improving rounds (score stagnation)
+    reviews = ledger["blind_reviews"]
+    if len(reviews) >= 2:
+        prev_score = reviews[-2]["overall_score"]
+        if float(overall_score) <= prev_score + 1e-6 and verdict != "PASS":
+            warnings.append(
+                {
+                    "code": "SCORE_STAGNATION",
+                    "previous_score": prev_score,
+                    "current_score": float(overall_score),
+                    "message": "Blind review score did not improve over previous round; inspect camera framing/lighting before tweaking micro-parameters.",
+                }
+            )
+
+    # 2. Detect part-level oscillation (same part flagged in opposite directions across consecutive rounds)
+    opposites = {
+        "increase": "decrease",
+        "decrease": "increase",
+        "thicken": "thin",
+        "thin": "thicken",
+        "sharpen": "soften",
+        "soften": "sharpen",
+        "enlarge": "shrink",
+        "shrink": "enlarge",
+    }
+    hist: dict[str, list[dict[str, Any]]] = ledger["part_edit_history"]
+    for d in defects:
+        pid = d.get("part_id")
+        if not pid:
+            continue
+        direction = str(d.get("direction", "")).strip().lower()
+        part_log = hist.setdefault(pid, [])
+        if part_log and direction and opposites.get(direction) == part_log[-1].get("direction"):
+            warnings.append(
+                {
+                    "code": "OSCILLATION_DETECTED",
+                    "part_id": pid,
+                    "previous_direction": part_log[-1].get("direction"),
+                    "current_direction": direction,
+                    "message": f"Part '{pid}' is oscillating ({part_log[-1].get('direction')} -> {direction}); halt micro-tweaks and escalate.",
+                }
+            )
+        part_log.append({"round": round_num, "direction": direction, "observation": d.get("observation", "")})
+
+    if round_num >= ledger["limits"]["max_blind_rounds"] and verdict != "PASS":
+        ledger["halted"] = True
+        ledger["stage"] = "HALTED"
+        ledger["halt_reason"] = f"Reached max_blind_rounds ({ledger['limits']['max_blind_rounds']}) without PASS"
+
+    _save_ledger(ledger_path, ledger)
+    return {
+        "ok": True,
+        "round": round_num,
+        "halted": ledger["halted"],
+        "halt_reason": ledger["halt_reason"],
+        "warnings": warnings,
+        "errors": [],
+    }
+
+
+def build_context_envelope(
+    *,
+    role: str,
+    parts_file: Path,
+    out_dir: Path,
+    section_id: str | None = None,
+    blind_sheets_dir: Path | None = None,
+    score_file: Path | None = None,
+    blueprint_svg: Path | None = None,
+    reference_files: list[Path] | None = None,
+) -> dict[str, Any]:
+    """Create a physically isolated input directory containing ONLY role-permitted artifacts."""
+    if role not in VALID_ROLES:
+        return {"ok": False, "errors": [{"code": "INVALID_ROLE", "message": f"Unknown role: {role}"}]}
+
+    parts_data = json.loads(parts_file.read_text(encoding="utf-8"))
+    out_dir = out_dir.resolve()
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    copied: list[str] = []
+
+    if role == "builder":
+        if not section_id:
+            return {"ok": False, "errors": [{"code": "MISSING_SECTION_ID", "message": "section_id is required for builder envelope"}]}
+        sec = next((s for s in parts_data.get("sections", []) if s["id"] == section_id), None)
+        if sec is None:
+            return {"ok": False, "errors": [{"code": "UNKNOWN_SECTION_ID", "message": f"Section '{section_id}' not found"}]}
+        used_ifaces = {r for p in sec.get("parts", []) for r in p.get("interface_refs", [])}
+        used_mats = {p.get("material_id") for p in sec.get("parts", [])}
+        scoped = {
+            "project_id": parts_data.get("project_id"),
+            "units": parts_data.get("units"),
+            "coordinate_system": parts_data.get("coordinate_system"),
+            "global_bounds": parts_data.get("global_bounds"),
+            "section": sec,
+            "interfaces": [i for i in parts_data.get("interfaces", []) if i["id"] in used_ifaces],
+            "materials": [m for m in parts_data.get("materials", []) if m["id"] in used_mats],
+        }
+        brief_path = out_dir / "section_contract.json"
+        brief_path.write_text(json.dumps(scoped, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        copied.append(brief_path.name)
+
+    elif role in {"parts_inspector", "drawing_auditor"}:
+        dst_parts = out_dir / "parts.json"
+        shutil.copy2(parts_file, dst_parts)
+        copied.append("parts.json")
+        if blueprint_svg and blueprint_svg.is_file():
+            shutil.copy2(blueprint_svg, out_dir / blueprint_svg.name)
+            copied.append(blueprint_svg.name)
+        for rf in reference_files or []:
+            if rf.is_file():
+                dst = out_dir / "references" / rf.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(rf, dst)
+                copied.append(f"references/{rf.name}")
+
+    elif role == "blind_judge":
+        # Zero source code, zero build paths, zero answer keys!
+        part_catalog = [
+            {
+                "section_id": s["id"],
+                "part_id": p["id"],
+                "name": p["name"],
+            }
+            for s in parts_data.get("sections", [])
+            for p in s.get("parts", [])
+        ]
+        (out_dir / "part_catalog.json").write_text(json.dumps(part_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        copied.append("part_catalog.json")
+        if score_file and score_file.is_file():
+            shutil.copy2(score_file, out_dir / "SCORE.md")
+            copied.append("SCORE.md")
+        if blind_sheets_dir and blind_sheets_dir.is_dir():
+            for img in sorted(blind_sheets_dir.glob("*.png")):
+                shutil.copy2(img, out_dir / img.name)
+                copied.append(img.name)
+
+    else:  # lead
+        shutil.copy2(parts_file, out_dir / "parts.json")
+        copied.append("parts.json")
+
+    return {
+        "ok": True,
+        "role": role,
+        "out_dir": str(out_dir),
+        "files": copied,
+        "errors": [],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Deterministic orchestrator state machine, circuit breaker & write fence.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_init = sub.add_parser("init", help="Initialize run ledger from parts.json")
+    p_init.add_argument("--parts", type=Path, required=True)
+    p_init.add_argument("--ledger", type=Path, required=True)
+    p_init.add_argument("--stage", type=str, default="L1_CONTRACT")
+
+    p_call = sub.add_parser("record-call", help="Record a subagent invocation and enforce hard quotas")
+    p_call.add_argument("--ledger", type=Path, required=True)
+    p_call.add_argument("--role", type=str, required=True)
+    p_call.add_argument("--target", type=str, default="")
+    p_call.add_argument("--note", type=str, default="")
+    p_call.add_argument("--blind-round", type=int, default=None)
+
+    p_open = sub.add_parser("open-fence", help="Open SHA256 write fence before dispatching a Builder")
+    p_open.add_argument("--ledger", type=Path, required=True)
+    p_open.add_argument("--project-dir", type=Path, required=True)
+    p_open.add_argument("--section-id", type=str, required=True)
+    p_open.add_argument("--allowed-script", type=str, required=True)
+
+    p_ver = sub.add_parser("verify-fence", help="Verify Builder modified only its assigned script")
+    p_ver.add_argument("--ledger", type=Path, required=True)
+    p_ver.add_argument("--project-dir", type=Path, required=True)
+    p_ver.add_argument("--section-id", type=str, required=True)
+
+    p_env = sub.add_parser("pack-envelope", help="Create isolated role context envelope directory")
+    p_env.add_argument("--role", type=str, required=True)
+    p_env.add_argument("--parts", type=Path, required=True)
+    p_env.add_argument("--out-dir", type=Path, required=True)
+    p_env.add_argument("--section-id", type=str, default=None)
+    p_env.add_argument("--blind-sheets-dir", type=Path, default=None)
+    p_env.add_argument("--score-file", type=Path, default=None)
+    p_env.add_argument("--blueprint-svg", type=Path, default=None)
+
+    args = parser.parse_args(argv)
+    if args.cmd == "init":
+        rep = init_ledger(args.parts, args.ledger, stage=args.stage)
+    elif args.cmd == "record-call":
+        rep = record_subagent_call(
+            args.ledger,
+            role=args.role,
+            target=args.target,
+            note=args.note,
+            blind_round=args.blind_round,
+        )
+    elif args.cmd == "open-fence":
+        rep = open_builder_fence(
+            args.ledger,
+            project_dir=args.project_dir,
+            section_id=args.section_id,
+            allowed_script_file=args.allowed_script,
+        )
+    elif args.cmd == "verify-fence":
+        rep = verify_builder_fence(args.ledger, project_dir=args.project_dir, section_id=args.section_id)
+    else:
+        rep = build_context_envelope(
+            role=args.role,
+            parts_file=args.parts,
+            out_dir=args.out_dir,
+            section_id=args.section_id,
+            blind_sheets_dir=args.blind_sheets_dir,
+            score_file=args.score_file,
+            blueprint_svg=args.blueprint_svg,
+        )
+
+    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    return 0 if rep["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -21,22 +21,24 @@
   - 跨模块配合面显式声明在 `interfaces`（`iface_*`）中。
   - 若存在多视图/尺寸冲突，必须在 `conflict_resolutions` 中显式裁决，禁止静默猜测。
   - 必须设定 `quality_gates`：`max_blind_rounds`（1–5）、`max_subagent_calls`（1–500）、`total_triangle_budget`。
-- **L1 确定性门禁命令**：
+- **L1 确定性门禁与独立审图命令**：
 
 ```bash
 python contracts/validators/validate_parts.py <project_dir>/parts.json
+python skills/procedural-3d-build/scripts/render_blueprint_svg.py <project_dir>/parts.json --output <project_dir>/blueprints/blueprint.svg
+python skills/procedural-3d-build/scripts/orchestrator_state.py init --parts <project_dir>/parts.json --ledger <project_dir>/.run_state/ledger.json
 ```
 
-只有退出码为 `0`（零静碰、零越界、DAG 无环、面数预算合法）后，才允许进入阶段 2。
+只有 L1 退出码为 `0` 且经独立 [prompts/drawing-auditor.md](prompts/drawing-auditor.md) 核验尺寸与轮廓闭合后，才允许进入阶段 2。
 
 ---
 
-## 阶段 2：空间隔离并行建造与 DAG 增量重算
+## 阶段 2：确定性调度、写围栏并行建造与 DAG 增量重算
 
-- **执行角色**：每个 Section 分配独立 Builder（见 [prompts/builder.md](prompts/builder.md)）。
-- **引擎规范**：遵循 [../engines/blender-headless.md](../engines/blender-headless.md) 的无头确定性编码规范。
-- **隔离边界**：
-  - Builder 只能读写归属 `section.script_file`，禁止修改其他 Section 或全局 `parts.json`。
+- **执行角色**：每个 Section 分配独立 Builder（见 [prompts/builder.md](prompts/builder.md)），按 `orchestrator_state.py` 计算的 `build_waves` 分层并行执行。
+- **机械隔离与写围栏**：
+  - 派发前运行 `orchestrator_state.py record-call`、`pack-envelope --role builder` 与 `open-fence` 快照；返回后运行 `verify-fence` 校验 Builder **只改动了归属 `section.script_file`**。
+  - 可用 `l2_geometry_check.py --only-section <section.id>` 做单 Section 沙盒预检。
   - 模块间对齐只读取 `parts.json` 的 `interfaces` 坐标与本 Section 包络尺寸，禁止跨模块硬编码内部变量。
   - 顶层 `build.py` 负责初始化干净场景、建立材质库、创建 `<section.id>` Collection 并按依赖序调用各 Section 脚本。
 - **增量重算（变更发生时）**：

@@ -39,6 +39,8 @@ SKIP_DIR_NAMES = {
     "refs",
     "review",
     "blueprints",
+    "audit",
+    "envelopes",
 }
 FORBIDDEN_BUNDLE_EXTS = {".blend", ".blend1", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".usd", ".usdz", ".zip", ".mp4", ".mov", ".exr", ".pyc", ".pyo"}
 INCLUDED_TEXT_EXTS = {".py", ".json", ".md", ".txt", ".toml", ".yaml", ".yml"}

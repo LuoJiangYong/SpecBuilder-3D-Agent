@@ -24,12 +24,12 @@ description: 契约驱动的硬表面参数化 3D 工程建模 Skill。支持可
 
 完整流程见 [workflow.md](references/workflow.md)，实战避坑见 [lessons.md](references/lessons.md)：
 
-1. **契约先于几何（L1 + 蓝图）**：Lead 按 [lead.md](references/prompts/lead.md) 起草符合 [parts.schema.json](../../contracts/schemas/parts.schema.json) 的 `parts.json`，经 `validate_parts.py`、[parts-inspector.md](references/prompts/parts-inspector.md) 与 `render_blueprint_svg.py` 确认尺寸闭合。
-2. **空间隔离并行建造**：各 Builder 按 [builder.md](references/prompts/builder.md) 仅编辑归属 Section 的 `.py` 脚本，跨模块仅对齐 `interfaces`。
+1. **契约先于几何（L1 + 独立审图）**：Lead 按 [lead.md](references/prompts/lead.md) 起草 `parts.json`，经 `validate_parts.py`、[parts-inspector.md](references/prompts/parts-inspector.md)、`render_blueprint_svg.py` 与独立 [drawing-auditor.md](references/prompts/drawing-auditor.md)（配合 `scripts/audit_blueprint_overlay.py`）确认尺寸与轮廓闭合。
+2. **确定性调度与空间隔离建造**：用 `scripts/orchestrator_state.py` 维护 Run Ledger、DAG 分层并行波次、配额硬熔断、Builder 写围栏（`open-fence`/`verify-fence`）与角色上下文信封（`pack-envelope`）；各 Builder 按 [builder.md](references/prompts/builder.md) 仅编辑归属 Section 脚本。
 3. **增量 DAG 重算**：变更后运行 `scripts/dag_impact.py` 仅重算最小受影响子图；共享接口或全局坐标变化时触发全量碰撞复验。
-4. **L2 确定性几何闸门**：运行 `scripts/l2_geometry_check.py`（支持 `--check-floating` 悬空/接触间隙体检）在无头 Blender 5.x 中校验包围盒、BVH 穿透、非流形边、法线与面数预算。
-5. **L3 隔离盲审与熔断**：L1/L2 全绿后用 `scripts/render_preview.py`（串行锁队列）与 `scripts/make_blind_sheet.py`（答案隔离）驱动 [blind-judge.md](references/prompts/blind-judge.md)；超 `max_blind_rounds` 或 `max_subagent_calls` 立即挂起移交人工。
-6. **确定性打包**：运行 `scripts/pack_bundle.py` 生成符合 [build-bundle.schema.json](../../contracts/schemas/build-bundle.schema.json) 的 KB 级 `build_bundle.zip`（自动剔除参考图/蓝图/评审目录并经 `validate_bundle.py` 校验零绝对路径泄露）。
+4. **L2 确定性几何闸门**：运行 `scripts/l2_geometry_check.py`（支持 Broad-Phase BVH、`--check-floating`、`--check-interfaces`、`--only-section`、细长面与连通分量体检）在无头 Blender 5.x 中校验几何与预算。
+5. **L2.5 渲染体检与 L3 隔离盲审**：L2 全绿后用 `scripts/render_preview.py` 出图，经 `scripts/l2_5_render_qa.py` 自动查黑图/构图裁切并生成 `part_id` 编号图，再用 `scripts/make_blind_sheet.py` 驱动 [blind-judge.md](references/prompts/blind-judge.md)；超配额或震荡即由状态机硬熔断移交人工。
+6. **确定性打包**：运行 `scripts/pack_bundle.py` 生成符合 [build-bundle.schema.json](../../contracts/schemas/build-bundle.schema.json) 的 KB 级 `build_bundle.zip`（自动剔除参考图/蓝图/审图/评审/信封目录并经 `validate_bundle.py` 校验零绝对路径泄露）。
 
 ## 4. 铁律与禁止清单
 
