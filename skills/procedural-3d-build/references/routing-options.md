@@ -18,6 +18,7 @@
 - **`consumer_electronics`**：手机/平板/穿戴（毫米制、亚毫米接缝、超椭圆倒角、光学玻璃/屏幕发光槽位，规范见 [profiles/consumer-electronics.md](profiles/consumer-electronics.md)）。
 - **`computing_hardware`**：笔记本/台式机/服务器（毫米制、阵列实例 `array_pattern`、转轴 `pivot` 与三态 `articulations`，规范见 [profiles/computing-hardware.md](profiles/computing-hardware.md)）。
 - **`heavy_machinery`**：重工业机械/机床/工业机器人（米制、结构载荷传递链连通强检、液压管线最小弯曲半径与多关节位姿防碰撞，规范见 [profiles/heavy-machinery.md](profiles/heavy-machinery.md)）。
+- **`industrial_scene`（多资产大场景）**：厂房/产线/机库（采用 `scene.json` 引用多个独立 `build_bundle` 并零拷贝实例化拼装，严禁塞进单一 `parts.json`，规范见 [profiles/industrial-scene.md](profiles/industrial-scene.md)）。
 - **`architectural_shell`**：建筑与工业厂房外壳。
 
 ### A2. 建模引擎后端（`engine.name`）

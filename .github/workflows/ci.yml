@@ -26,6 +26,7 @@ jobs:
           python contracts/validators/validate_parts.py examples/jet-engine/parts.json
           python contracts/validators/validate_parts.py examples/smartphone-flagship/parts.json
           python contracts/validators/validate_parts.py examples/industrial-robot-arm/parts.json
+          python contracts/validators/validate_scene.py examples/automated-factory-cell/scene.json
 
       - name: Run full contract, governance & isolation test suite
         run: python scripts/run_tests.py

@@ -28,6 +28,7 @@ REQUIRED_ROOT_FILES = [
     "contracts/schemas/build-bundle.schema.json",
     "contracts/schemas/render-job.schema.json",
     "contracts/schemas/delivery-spec.schema.json",
+    "contracts/schemas/scene.schema.json",
 ]
 
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", "node_modules"}

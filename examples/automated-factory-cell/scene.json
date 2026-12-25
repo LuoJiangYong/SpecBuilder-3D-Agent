@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "automated_aero_assembly_cell_v1",
+  "domain_profile": "industrial_scene",
+  "units": "meters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "scene_bounds": {
+    "shape": "aabb",
+    "min": [-8.0, -6.0, 0.0],
+    "max": [8.0, 6.0, 5.0]
+  },
+  "ground_z": 0.0,
+  "asset_catalog": [
+    {
+      "asset_id": "robot_arm_heavy",
+      "source_type": "project_dir",
+      "path": "../industrial-robot-arm",
+      "local_bounds": {
+        "shape": "aabb",
+        "min": [-0.55, -0.55, 0.0],
+        "max": [1.25, 0.55, 1.85]
+      }
+    },
+    {
+      "asset_id": "turbofan_engine_unit",
+      "source_type": "project_dir",
+      "path": "../jet-engine",
+      "local_bounds": {
+        "shape": "aabb",
+        "min": [-1.10, -0.58, -0.58],
+        "max": [1.30, 0.58, 0.58]
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": "west_robot_bank",
+      "name": "West Dual Robot Welding Station",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-7.5, -5.5, 0.0],
+        "max": [-1.6, 5.5, 4.0]
+      }
+    },
+    {
+      "id": "east_robot_bank",
+      "name": "East Dual Robot Assembly Station",
+      "bounds": {
+        "shape": "aabb",
+        "min": [1.6, -5.5, 0.0],
+        "max": [7.5, 5.5, 4.0]
+      }
+    },
+    {
+      "id": "center_test_bay",
+      "name": "Central Engine Assembly Fixture Bay",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-1.5, -1.5, 0.0],
+        "max": [1.5, 1.5, 3.0]
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "corridor_north_agv_lane",
+      "name": "North AGV Logistics Safety Corridor",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-7.5, 3.4, 0.0],
+        "max": [7.5, 5.4, 3.0]
+      }
+    }
+  ],
+  "placements": [
+    {
+      "instance_id": "robot_nw_01",
+      "asset_id": "robot_arm_heavy",
+      "position": [-3.6, 1.6, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 1.0,
+      "zone_id": "west_robot_bank",
+      "grounded": true
+    },
+    {
+      "instance_id": "robot_sw_02",
+      "asset_id": "robot_arm_heavy",
+      "position": [-3.6, -1.6, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 1.0,
+      "zone_id": "west_robot_bank",
+      "grounded": true
+    },
+    {
+      "instance_id": "robot_ne_03",
+      "asset_id": "robot_arm_heavy",
+      "position": [3.6, 1.6, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 180.0],
+      "scale": 1.0,
+      "zone_id": "east_robot_bank",
+      "grounded": true
+    },
+    {
+      "instance_id": "robot_se_04",
+      "asset_id": "robot_arm_heavy",
+      "position": [3.6, -1.6, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 180.0],
+      "scale": 1.0,
+      "zone_id": "east_robot_bank",
+      "grounded": true
+    },
+    {
+      "instance_id": "center_turbofan_01",
+      "asset_id": "turbofan_engine_unit",
+      "position": [0.0, 0.0, 1.2],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 1.0,
+      "zone_id": "center_test_bay",
+      "grounded": false
+    }
+  ],
+  "budgets": {
+    "max_instances": 64,
+    "max_unique_assets": 16
+  }
+}
