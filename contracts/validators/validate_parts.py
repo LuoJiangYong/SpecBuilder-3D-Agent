@@ -623,9 +623,11 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     "path": ppath,
                     "bounds": pbounds,
                     "depends_on": deps,
+                    "interface_refs": irefs,
                     "allowed_overlaps": set(overlaps),
                     "clearance_min": float(cmin),
                     "triangle_budget": tbudget,
+                    "structural_role": part.get("structural_role"),
                 }
 
     # Cross-check interface owner/mating part references
@@ -701,6 +703,44 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
 
     for cycle in _detect_cycles(dag_graph):
         issues.append(ValidationIssue("DAG_CYCLE", "$.sections", f"Dependency cycle detected: {' -> '.join(cycle)}"))
+
+    # Heavy machinery load-path connectivity check (all structural parts must connect to a ground_base)
+    if data.get("domain_profile") == "heavy_machinery":
+        ground_bases = [pid for pid, pinfo in parts_map.items() if pinfo.get("structural_role") == "ground_base"]
+        if ground_bases:
+            adj: dict[str, set[str]] = {pid: set() for pid in parts_map}
+            iface_members: dict[str, list[str]] = {}
+            for pid, pinfo in parts_map.items():
+                for dep in pinfo["depends_on"]:
+                    if dep in parts_map:
+                        adj[pid].add(dep)
+                        adj[dep].add(pid)
+                for iref in pinfo.get("interface_refs", []):
+                    iface_members.setdefault(iref, []).append(pid)
+            for members in iface_members.values():
+                for i_m, ma in enumerate(members):
+                    for mb in members[i_m + 1 :]:
+                        adj[ma].add(mb)
+                        adj[mb].add(ma)
+            visited: set[str] = set(ground_bases)
+            stack = list(ground_bases)
+            while stack:
+                cur = stack.pop()
+                for nxt in adj[cur]:
+                    if nxt not in visited:
+                        visited.add(nxt)
+                        stack.append(nxt)
+            for pid, pinfo in sorted(parts_map.items()):
+                if pinfo.get("structural_role") == "cosmetic":
+                    continue
+                if pid not in visited:
+                    issues.append(
+                        ValidationIssue(
+                            "LOAD_PATH_DISCONNECTED",
+                            pinfo["path"],
+                            f"Heavy-machinery part '{pid}' has no dependency/interface structural load path to any ground_base",
+                        )
+                    )
 
     # Pairwise static collision & clearance checks
     part_ids = sorted(parts_map.keys())

@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.1.0",
+  "project_id": "industrial_robot_arm_v1",
+  "asset_class": "mechanical_assembly",
+  "domain_profile": "heavy_machinery",
+  "units": "meters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "global_bounds": {
+    "shape": "aabb",
+    "min": [-0.55, -0.55, 0.0],
+    "max": [1.25, 0.55, 1.85]
+  },
+  "assumptions": [
+    "Heavy-duty 6-axis industrial welding/handling robot arm in metric meters, grounded at Z=0.0 m.",
+    "All rotary bearing seats and wrist flanges keep a uniform 0.005 m mechanical clearance (> 0 for zero L2 BVH overlap, <= 0.008 m for non-floating contact).",
+    "Shoulder joint drum is centered at pivot [0.0, 0.0, 0.74] with outer radius 0.095 m so pitching [-25, 0, +25] degrees guarantees collision-free clearance over the flat turret deck at Z=0.640 m."
+  ],
+  "materials": [
+    {
+      "id": "cast_iron_base",
+      "name": "Dark Foundry Cast Iron",
+      "finish": "matte_cast_metal",
+      "base_color_hex": "#2F343A",
+      "metallic": 0.75,
+      "roughness": 0.58
+    },
+    {
+      "id": "industrial_amber_paint",
+      "name": "Heavy Industrial Safety Amber Coat",
+      "finish": "painted_steel_clearcoat",
+      "base_color_hex": "#E07A18",
+      "metallic": 0.15,
+      "roughness": 0.36,
+      "coat_weight": 0.45
+    },
+    {
+      "id": "hydraulic_chrome",
+      "name": "Hardened Chrome Piston Steel",
+      "finish": "polished_chrome",
+      "base_color_hex": "#D2D7DC",
+      "metallic": 0.98,
+      "roughness": 0.12
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "iface_base_to_turret",
+      "position": [0.0, 0.0, 0.4225],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.005,
+      "interface_type": "flange",
+      "owner_part_id": "ground_pedestal",
+      "mating_part_id": "turret_housing",
+      "description": "Slew-ring bearing seat coupling ground_pedestal top flange (Z=0.420) to turret_housing base (Z=0.425)."
+    },
+    {
+      "id": "iface_turret_to_boom",
+      "position": [0.0, 0.0, 0.6425],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.005,
+      "interface_type": "hinge_axis",
+      "owner_part_id": "turret_housing",
+      "mating_part_id": "lower_arm_boom",
+      "description": "Shoulder pitch bearing coupling turret_housing deck (Z=0.640) to lower_arm_boom drum (Z=0.645)."
+    },
+    {
+      "id": "iface_boom_to_forearm",
+      "position": [0.0, 0.0, 1.4825],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.005,
+      "interface_type": "hinge_axis",
+      "owner_part_id": "lower_arm_boom",
+      "mating_part_id": "forearm_boom",
+      "description": "Elbow pitch coupling lower_arm_boom top (Z=1.480) to forearm_boom underside (Z=1.485)."
+    },
+    {
+      "id": "iface_forearm_to_wrist",
+      "position": [0.9225, 0.0, 1.60],
+      "normal": [1.0, 0.0, 0.0],
+      "tolerance": 0.005,
+      "interface_type": "flange",
+      "owner_part_id": "forearm_boom",
+      "mating_part_id": "wrist_gripper",
+      "description": "ISO tool flange coupling forearm_boom nose (X=0.920) to wrist_gripper mount (X=0.925)."
+    }
+  ],
+  "articulations": [
+    {
+      "id": "shoulder_pitch",
+      "part_id": "lower_arm_boom",
+      "joint_type": "revolute",
+      "axis": [0.0, 1.0, 0.0],
+      "pivot": [0.0, 0.0, 0.74],
+      "min_value": -25.0,
+      "max_value": 25.0,
+      "check_states": [-20.0, 0.0, 20.0]
+    }
+  ],
+  "sections": [
+    {
+      "id": "10_pedestal",
+      "name": "Anchored Cast Base Pedestal & Slew Turret",
+      "script_file": "sections/s10_pedestal.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-0.45, -0.45, 0.0],
+        "max": [0.45, 0.45, 0.642]
+      },
+      "parts": [
+        {
+          "id": "ground_pedestal",
+          "name": "Bolted Cast-Iron Floor Pedestal",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 0.21],
+            "radius": 0.36,
+            "length": 0.42
+          },
+          "material_id": "cast_iron_base",
+          "depends_on": [],
+          "interface_refs": ["iface_base_to_turret"],
+          "structural_role": "ground_base",
+          "triangle_budget": 2400
+        },
+        {
+          "id": "turret_housing",
+          "name": "Rotating Slew Turret Gearbox Housing",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-0.26, -0.26, 0.424],
+            "max": [0.26, 0.26, 0.641]
+          },
+          "material_id": "industrial_amber_paint",
+          "depends_on": ["ground_pedestal", "iface_base_to_turret"],
+          "interface_refs": ["iface_base_to_turret", "iface_turret_to_boom"],
+          "structural_role": "frame",
+          "triangle_budget": 1800
+        }
+      ]
+    },
+    {
+      "id": "20_arm_boom",
+      "name": "Primary Articulated Boom & Hydraulic Servo",
+      "script_file": "sections/s20_arm_boom.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-0.22, -0.25, 0.644],
+        "max": [0.25, 0.25, 1.482]
+      },
+      "parts": [
+        {
+          "id": "lower_arm_boom",
+          "name": "Shoulder Drum, Welded Box Boom & Side Hydraulic Cylinder",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-0.18, -0.22, 0.644],
+            "max": [0.22, 0.22, 1.481]
+          },
+          "material_id": "industrial_amber_paint",
+          "material_slots": ["industrial_amber_paint", "hydraulic_chrome"],
+          "depends_on": ["turret_housing", "iface_turret_to_boom"],
+          "interface_refs": ["iface_turret_to_boom", "iface_boom_to_forearm"],
+          "pivot": [0.0, 0.0, 0.74],
+          "structural_role": "linkage",
+          "triangle_budget": 3000
+        }
+      ]
+    },
+    {
+      "id": "30_wrist_tooling",
+      "name": "Cantilever Forearm & Heavy Parallel Gripper",
+      "script_file": "sections/s30_wrist_tooling.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-0.15, -0.20, 1.484],
+        "max": [1.18, 0.20, 1.76]
+      },
+      "parts": [
+        {
+          "id": "forearm_boom",
+          "name": "Box-Section Forearm & Elbow Counterweight",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-0.14, -0.15, 1.484],
+            "max": [0.921, 0.15, 1.72]
+          },
+          "material_id": "industrial_amber_paint",
+          "depends_on": ["lower_arm_boom", "iface_boom_to_forearm"],
+          "interface_refs": ["iface_boom_to_forearm", "iface_forearm_to_wrist"],
+          "pivot": [0.0, 0.0, 1.60],
+          "structural_role": "linkage",
+          "triangle_budget": 1800
+        },
+        {
+          "id": "wrist_gripper",
+          "name": "ISO Wrist Flange & Heavy Parallel Jaw Gripper",
+          "bounds": {
+            "shape": "aabb",
+            "min": [0.924, -0.16, 1.50],
+            "max": [1.165, 0.16, 1.70]
+          },
+          "material_id": "cast_iron_base",
+          "material_slots": ["cast_iron_base", "hydraulic_chrome"],
+          "depends_on": ["forearm_boom", "iface_forearm_to_wrist"],
+          "interface_refs": ["iface_forearm_to_wrist"],
+          "pivot": [0.925, 0.0, 1.60],
+          "structural_role": "actuator",
+          "triangle_budget": 2000
+        }
+      ]
+    }
+  ],
+  "quality_gates": {
+    "max_blind_rounds": 3,
+    "max_subagent_calls": 24,
+    "total_triangle_budget": 12000,
+    "hero_triangle_budget": 40000
+  }
+}

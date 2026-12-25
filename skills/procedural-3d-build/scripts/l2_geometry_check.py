@@ -155,6 +155,7 @@ def run_l2_check(
     check_floating: bool = False,
     floating_tolerance: float = 0.005,
     check_interfaces: bool = False,
+    check_articulations: bool = False,
     only_section: str | None = None,
     max_sliver_ratio: float | None = None,
     blender_bin: str | None = None,
@@ -212,6 +213,8 @@ def run_l2_check(
             cmd.append("--check-floating")
         if check_interfaces:
             cmd.append("--check-interfaces")
+        if check_articulations:
+            cmd.append("--check-articulations")
         if only_section:
             cmd.extend(["--only-section", str(only_section)])
         if max_sliver_ratio is not None:
@@ -682,6 +685,82 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
                     }
                 )
 
+    # Articulation multi-state kinematic sweep collision verification (--check-articulations)
+    articulation_metrics: list[dict[str, Any]] = []
+    if args.check_articulations and not args.only_section and parts_spec.get("articulations"):
+        import math
+        from mathutils import Matrix  # type: ignore
+
+        for art in parts_spec.get("articulations", []):
+            aid = art["id"]
+            apid = art["part_id"]
+            if apid not in part_meshes:
+                continue
+            jtype = art["joint_type"]
+            pivot_v = Vector([float(x) for x in art["pivot"]])
+            axis_v = Vector([float(x) for x in art["axis"]]).normalized()
+            base_verts, base_tris = part_meshes[apid]
+
+            # Build downstream dependent set that moves rigidly with apid
+            moving_parts: set[str] = {apid}
+            changed_m = True
+            while changed_m:
+                changed_m = False
+                for sec in parts_spec.get("sections", []):
+                    for p in sec.get("parts", []):
+                        if p["id"] not in moving_parts and any(d in moving_parts for d in p.get("depends_on", [])):
+                            moving_parts.add(p["id"])
+                            changed_m = True
+
+            static_parts = [pid for pid in sorted_pids if pid not in moving_parts]
+            state_results: list[dict[str, Any]] = []
+
+            for sval in art.get("check_states", []):
+                if jtype == "revolute":
+                    rot_m = Matrix.Rotation(math.radians(float(sval)), 4, axis_v)
+                    xf = Matrix.Translation(pivot_v) @ rot_m @ Matrix.Translation(-pivot_v)
+                else:
+                    xf = Matrix.Translation(axis_v * float(sval))
+
+                collisions_at_state: list[dict[str, Any]] = []
+                for mp in sorted(moving_parts):
+                    if mp not in part_meshes:
+                        continue
+                    mv, mt = part_meshes[mp]
+                    xf_verts = [xf @ v for v in mv]
+                    xf_bvh = BVHTree.FromPolygons(xf_verts, mt, epsilon=0.0)
+                    for sp in static_parts:
+                        ov = xf_bvh.overlap(part_bvhs[sp])
+                        if ov:
+                            collisions_at_state.append(
+                                {
+                                    "moving_part_id": mp,
+                                    "static_part_id": sp,
+                                    "overlap_pairs": len(ov),
+                                }
+                            )
+                            issues.append(
+                                {
+                                    "code": "L2_ARTICULATION_COLLISION",
+                                    "articulation_id": aid,
+                                    "state_value": sval,
+                                    "part_id": mp,
+                                    "other_part_id": sp,
+                                    "overlap_triangle_pairs": len(ov),
+                                    "message": f"Articulation '{aid}' at state {sval} causes collision between '{mp}' and '{sp}' ({len(ov)} pairs)",
+                                }
+                            )
+                state_results.append({"state": sval, "collisions": collisions_at_state})
+
+            articulation_metrics.append(
+                {
+                    "id": aid,
+                    "part_id": apid,
+                    "moving_parts": sorted(moving_parts),
+                    "states_checked": state_results,
+                }
+            )
+
     total_budget = parts_spec.get("quality_gates", {}).get("total_triangle_budget")
     hero_total_budget = parts_spec.get("quality_gates", {}).get("hero_triangle_budget")
     if not args.only_section:
@@ -725,6 +804,7 @@ def _run_inner_blender_check(args: argparse.Namespace) -> int:
             "total_triangle_budget": total_budget,
         },
         "interfaces": interface_metrics,
+        "articulations": articulation_metrics,
         "parts": part_metrics,
     }
     args.report_json.parent.mkdir(parents=True, exist_ok=True)
@@ -748,6 +828,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check-floating", action="store_true", help="Flag parts whose nearest neighbor gap exceeds --floating-tolerance")
     parser.add_argument("--floating-tolerance", type=float, default=0.005, help="Max physical gap for non-floating contact check")
     parser.add_argument("--check-interfaces", action="store_true", help="Verify physical mating gap across parts referencing each interface")
+    parser.add_argument("--check-articulations", action="store_true", help="Sweep declared articulation check_states and verify zero BVH collisions")
     parser.add_argument("--only-section", type=str, default=None, help="Run sandboxed L2 check restricted to a single section_id")
     parser.add_argument("--max-sliver-ratio", type=float, default=None, help="Optional max sliver triangle ratio per part (e.g. 0.25)")
     parser.add_argument("--blender-bin", type=str, default=None, help="Optional explicit path to Blender binary")
@@ -770,6 +851,7 @@ def main(argv: list[str] | None = None) -> int:
         check_floating=args.check_floating,
         floating_tolerance=args.floating_tolerance,
         check_interfaces=args.check_interfaces,
+        check_articulations=args.check_articulations,
         only_section=args.only_section,
         max_sliver_ratio=args.max_sliver_ratio,
         blender_bin=args.blender_bin,

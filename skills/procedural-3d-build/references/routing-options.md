@@ -17,7 +17,8 @@
 - **`mechanical_assembly`（默认）**：机械/工业单体装配（米制，标准法兰与管路）。
 - **`consumer_electronics`**：手机/平板/穿戴（毫米制、亚毫米接缝、超椭圆倒角、光学玻璃/屏幕发光槽位，规范见 [profiles/consumer-electronics.md](profiles/consumer-electronics.md)）。
 - **`computing_hardware`**：笔记本/台式机/服务器（毫米制、阵列实例 `array_pattern`、转轴 `pivot` 与三态 `articulations`，规范见 [profiles/computing-hardware.md](profiles/computing-hardware.md)）。
-- **`heavy_machinery`** / **`architectural_shell`**：重工业机械与建筑外壳。
+- **`heavy_machinery`**：重工业机械/机床/工业机器人（米制、结构载荷传递链连通强检、液压管线最小弯曲半径与多关节位姿防碰撞，规范见 [profiles/heavy-machinery.md](profiles/heavy-machinery.md)）。
+- **`architectural_shell`**：建筑与工业厂房外壳。
 
 ### A2. 建模引擎后端（`engine.name`）
 - **`blender`（推荐 / 当前可用）**：无头 Blender 5.x（已在 5.3.1 实测），通过 `bmesh` 构建确定性硬表面网格并支持 L2 BVH 碰撞体检，详见 [../engines/blender-headless.md](../engines/blender-headless.md)。
