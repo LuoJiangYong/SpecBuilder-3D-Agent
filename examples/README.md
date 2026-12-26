@@ -16,7 +16,7 @@
 | [`examples/cn373-ore-hauler/`](cn373-ore-hauler/parts.json) | **CN-373 重型运矿车**配套资产（`domain_profile: heavy_machinery`）：3 Section / 8 部件，7 轴 14 轮（1+2 牵引车 + 鞍座 + 1+3 挂车）、分体双鼻驾驶室、6 格黄黑矿斗与双液压举升油缸（`0–36°` 关节防碰校验） | ✅ 源码入仓（打包仅 `14.0 KB`） |
 | [`examples/permafrost-relay-pylon/`](permafrost-relay-pylon/parts.json) | **冻土高压供电与探照中继铁塔**配套资产（`domain_profile: heavy_machinery`）：2 Section / 4 部件，阶梯混凝土基座、X 桁架塔身、双层瓷瓶横担与双探照灯+红航空警示灯 | ✅ 源码入仓（打包仅 `7.9 KB`） |
 | [`examples/planetary-engine-base/scene.json`](planetary-engine-base/scene.json) | **苏拉威西 03 冻土基地多资产大场景**（`scene.schema.json v1.0.0`）：1 座行星发动机 + 6 台 CN-373 运矿车 + 6 座探照中继塔 = 13 实例、2 条运矿主干道安全净空，无头 Blender 35 独特网格数据块实例化复用至 95 对象（`2.71×` 复用率） | ✅ 契约入仓 |
-| [`examples/threejs-viewer/index.html`](threejs-viewer/index.html) | 零构建 Three.js v2.0 工业级交互式语义拆解验收页（支持行星发动机 23 部件 / CN-373 / 涡扇发动机自适应爆炸向量、实时关节滑块、Y 轴实时剖切、3D 射线拾取与 1:1000 真实公里读数、实时 WebGL 重离子等离子点火光柱与暴雪粒子） | ✅ 源码入仓 |
+| [`examples/threejs-viewer/index.html`](threejs-viewer/index.html) | 零构建 Three.js v3.0 多版式工业交互验收页：内置 **4+1 版式预设**（`sand` 浅米色工程志默认、`monograph` 冷白图鉴、`lab` 科研蓝图、`kinematics` 运动学台、`night` 极夜点火，支持 `?preset=` 与页内切换）、真实地面接触柔影、3D→2D 细引线标注、2D 矢量图双向联动、`SOLID/GLASS/GHOST/WIRE` 着色与实时剖切、`parts.json` 契约 PBR 自动回填与关节联动 | ✅ 源码入仓 |
 | [`examples/reproduce_jet_engine_demo.py`](reproduce_jet_engine_demo.py) | 一键全链路复现脚本：把蓝图、L1/L2 报告、多视角预览、盲审拼板、代码包、分片渲染帧、Cycles 烘焙 `.glb` 与交互页输出至 `output/jet-engine-demo/` | ✅ 脚本入仓 |
 | `output/jet-engine-demo/` | 运行脚本或云端渲染后生成的完整本地归档（含 `.zip`/`.glb`/`.mp4`/渲染帧，已被 `.gitignore` 屏蔽不污染 Git） | ❌ 本地生成 / Release 托管 |
 
