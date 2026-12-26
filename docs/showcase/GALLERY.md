@@ -1,6 +1,6 @@
 # SpecBuilder-3D-Agent — Complete Visual Gallery / 完整成品视觉画廊
 
-[← Back to English README](../../README.md) · [← 返回中文 README](../../README.zh-CN.md) · [Benchmarks & Audit (`docs/showcase/README.md`)](README.md)
+[← Back to English README](../../README.md) · [← 返回中文 README](../../README.zh-CN.md) · **[Interactive Viewer v3.1 (4+1 Presets) & Planetary Engine Gallery →](VIEWER_GALLERY.md)** · [Benchmarks & Audit (`docs/showcase/README.md`)](README.md)
 
 > Every visual asset below was deterministically compiled from the **`44.4 KB`** open-source code bundle [`examples/jet-engine/`](../../examples/jet-engine/parts.json) (**Jet Engine v4.4**, `454,204` hero engine triangles, **0 collisions / 0 floating / 0 non-manifold**). Full-resolution `.mp4` films and the `.glb` deliverable are hosted cleanly as GitHub Release assets (`v0.4.4-showcase`) so Git history stays lightweight.
 

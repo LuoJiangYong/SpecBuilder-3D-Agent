@@ -4,10 +4,10 @@
 
 **Contract-First, Asset-as-Code, Compute- & Delivery-Orthogonal Multi-Agent Engineering Suite for Hard-Surface 3D**
 
-**English** · [简体中文](README.zh-CN.md) · [Visual Gallery (All Clay, Cinema & WebGL)](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
+**English** · [简体中文](README.zh-CN.md) · [Interactive Viewer v3.1 & Planetary Engine Gallery](docs/showcase/VIEWER_GALLERY.md) · [Jet Engine Visual Gallery](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
 
-[![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/quality-gate.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/quality-gate.yml)
-[![Tests](https://img.shields.io/badge/tests-66%2F66%20passing-brightgreen)](scripts/run_tests.py)
+[![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)](scripts/run_tests.py)
 [![Python](https://img.shields.io/badge/python-3.11%2B%20stdlib--only-blue)](contracts/README.md)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20%7C%205.3%20headless-orange)](examples/README.md)
 [![Modal GPU](https://img.shields.io/badge/cloud%20GPU-Modal%20A10G%20%2F%20L4-purple)](skills/compute-render/adapters/modal.md)
@@ -26,6 +26,29 @@
 **🖼️ [Explore Complete Gallery: All 9 Clay White-Models + 5 Cinema Stills + 4 Three.js Views →](docs/showcase/GALLERY.md)** · **📐 [Stage 0B CAD Blueprint (SVG)](docs/showcase/jet_engine_blueprint.svg)**
 
 </div>
+
+---
+
+## Interactive WebGL Viewer v3.1 — 4+1 Industrial Layout Presets & Multi-Asset Flagship Suite
+
+> **NEW**: Zero-build Three.js engineering console ([`examples/threejs-viewer/index.html`](examples/threejs-viewer/index.html)) powering the **Sulawesi 03 Planetary Engine Multi-Asset Suite** (**4 independent parametric assets / 50 semantic parts / 9 verified articulations / 16-instance permafrost base scene with `2.92×` zero-copy reuse**). Features **4+1 switchable layout presets**, **6-chapter Multi-Angle Auto-Tour**, **2-way 2D SVG schematic sync**, **3D→2D leader-line callouts**, **Ghost-Wire shading**, **real PCF ground shadows**, and **exact Blender watertight rigid-body & BVH joint-clearance telemetry**.
+
+**🖱️ [Click any preview below to open the Complete 4+1 Layout Preset & Multi-Asset Showcase (`docs/showcase/VIEWER_GALLERY.md`) →](docs/showcase/VIEWER_GALLERY.md)**
+
+| 1. `sand` — Warm Sand Technical Monograph (Default) | 2. `monograph` — Cool Alabaster + 3D Leader Callouts |
+| :---: | :---: |
+| [<img src="docs/showcase/img/viewer_v3_01_sand.jpg" alt="Preset 1 Sand — Sulawesi 03 Warm Sand Monograph" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-1--sand--warm-sand-technical-monograph浅米色工程志--默认) | [<img src="docs/showcase/img/viewer_v3_02_monograph.jpg" alt="Preset 2 Monograph — 3D Leader-Line Callouts" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-2--monograph--cool-alabaster-studio-monograph冷白技术图鉴) |
+| Warm beige `#EDE6D6` · 2-way 7-fold 84-nozzle SVG · real physics telemetry (`4/4 CLEAR`) | Alabaster `#ECEEF0` · vermilion `150.0 TW` KPI · 7 live 3D→2D leader callouts |
+
+| 3. `lab` — Blueprint CAD Workbench + Ghost-Wire | 4. `kinematics` — Live 40% Exploded Teardown & Log |
+| :---: | :---: |
+| [<img src="docs/showcase/img/viewer_v3_03_lab_cad.jpg" alt="Preset 3 Lab CAD — Ghost-Wire Workbench" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-3--lab--blueprint-cad-workbench科研蓝图工作台) | [<img src="docs/showcase/img/viewer_v3_04_kinematics.jpg" alt="Preset 4 Kinematics — 40% Exploded Teardown" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-4--kinematics--articulation--teardown-console米白运动学控制台) |
+| Drafting grid · corner reticles · budget donut gauge · translucent wireframe shell + solid core | Putty off-white · floor contact reticle · live command log · articulated teardown |
+
+| Bonus · `night` + Heavy-Ion Plasma Ignition | Multi-Asset Switcher · CN-373 (`12P`) & Command Crawler (`8P`) |
+| :---: | :---: |
+| [<img src="docs/showcase/img/viewer_v3_05_night_ignition.jpg" alt="Preset 5 Night + Heavy-Ion Plasma Ignition" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-5--night--heavy-ion-plasma-ignition极夜重离子点火演出态) | [<img src="docs/showcase/img/viewer_v3_07_cn373.jpg" alt="CN-373 Heavy Ore Hauler Live in Viewer v3.1" width="410"/>](docs/showcase/VIEWER_GALLERY.md#2-multi-asset-live-webgl-previews-built-in-asset-switcher) |
+| Arctic night sky + live WebGL plasma ignition column + **6-chapter `Auto Tour`** | Built-in dropdown switches seamlessly across all 4 assets + 16-instance base scene |
 
 ---
 
@@ -116,15 +139,18 @@ Compatible with **Codex, Claude Code, Antigravity, Hermes**, and any standard `S
 git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
 cd SpecBuilder-3D-Agent
 
-# Run constitutional repo checks + all 66 unit, isolation & headless Blender tests
+# Run constitutional repo checks + all 91 unit, isolation & headless Blender tests
 python scripts/run_tests.py
 
-# Reproduce the complete local Jet Engine v4.4 showcase pack (blueprint, L2, previews, Cycles-baked GLB)
-python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
+# Option 1 — Reproduce the Sulawesi 03 Planetary Engine 4-asset categorized archive + Viewer v3.1
+python examples/reproduce_planetary_engine_demo.py --out-dir output/planetary-engine-demo
+python -m http.server 8765 --bind 127.0.0.1 --directory output/planetary-engine-demo/05_web_glb
+# Open (Warm Sand default): http://127.0.0.1:8765/index.html?model=sulawesi03_planetary_engine.glb&parts=planetary_engine_parts.json&preset=sand&tour=1
 
-# Launch zero-build Three.js interactive semantic teardown viewer locally
+# Option 2 — Reproduce the Jet Engine v4.4 showcase pack (blueprint, L2, previews, Cycles-baked GLB)
+python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
 python -m http.server 8765 --bind 127.0.0.1 --directory output/jet-engine-demo/05_web_glb
-# Open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb
+# Open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb&preset=monograph
 ```
 
 ### Option B: Standalone Single-Skill Install (Zero Lock-In)
@@ -154,7 +180,8 @@ python skills/compute-render/scripts/assemble_video.py render-job.json --fps 30 
 ## Documentation & Governance Map
 
 - **Constitution & First Principles**: [`AGENTS.md`](AGENTS.md)
-- **Full Visual Gallery (All Clay / Cinema / Three.js / Video Links)**: [`docs/showcase/GALLERY.md`](docs/showcase/GALLERY.md)
+- **Interactive Viewer v3.1 (4+1 Presets) & Planetary Engine Showcase**: [`docs/showcase/VIEWER_GALLERY.md`](docs/showcase/VIEWER_GALLERY.md)
+- **Jet Engine Visual Gallery (All Clay / Cinema / Three.js / Video Links)**: [`docs/showcase/GALLERY.md`](docs/showcase/GALLERY.md)
 - **Measured Benchmarks & Technical Audit**: [`docs/showcase/README.md`](docs/showcase/README.md)
 - **Local Demo & Examples Guide**: [`examples/README.md`](examples/README.md)
 - **Pure Data Contracts (`Draft 2020-12` Schemas & Validators)**: [`contracts/README.md`](contracts/README.md)

@@ -2572,7 +2572,7 @@
     const initPreset = params.get('preset') || 'sand';
     applyPreset(initPreset, true);
 
-    const physicsParam = params.get('physics') || (window.location.pathname.includes('05_web_glb') ? 'physics_summary.json' : '');
+    const physicsParam = params.get('physics') || (window.location.pathname.includes('05_web_glb') ? `physics_summary.json?v=${Date.now()}` : '');
     if (physicsParam) {
       fetch(physicsParam).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (d) {

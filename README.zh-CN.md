@@ -4,10 +4,10 @@
 
 **基于第一性原理的契约驱动、代码即资产、算力与交付正交的硬表面 3D 工程化多智能体套件**
 
-[English](README.md) · **简体中文** · [全套视觉画廊（9 张白模 / 5 张大片 / 4 张 WebGL）](docs/showcase/GALLERY.md) · [真机实测基准](docs/showcase/README.md) · [治理宪法 (`AGENTS.md`)](AGENTS.md)
+[English](README.md) · **简体中文** · [交互页 v3.1（4+1 版式）与行星发动机画廊](docs/showcase/VIEWER_GALLERY.md) · [涡扇发动机视觉画廊](docs/showcase/GALLERY.md) · [真机实测基准](docs/showcase/README.md) · [治理宪法 (`AGENTS.md`)](AGENTS.md)
 
-[![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/quality-gate.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/quality-gate.yml)
-[![Tests](https://img.shields.io/badge/tests-66%2F66%20passing-brightgreen)](scripts/run_tests.py)
+[![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)](scripts/run_tests.py)
 [![Python](https://img.shields.io/badge/python-3.11%2B%20%E7%BA%AF%E6%A0%87%E5%87%86%E5%BA%93-blue)](contracts/README.md)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20%7C%205.3%20%E6%97%A0%E5%A4%B4%E5%AE%9E%E6%B5%8B-orange)](examples/README.md)
 [![Modal GPU](https://img.shields.io/badge/%E4%BA%91%E7%AB%AF%20GPU-Modal%20A10G%20%2F%20L4-purple)](skills/compute-render/adapters/modal.md)
@@ -26,6 +26,29 @@
 **🖼️ [进入完整视觉画廊：查看全部 9 张工业白模 + 5 张大片剧照 + 4 张 Three.js 拆解图 →](docs/showcase/GALLERY.md)** · **📐 [Stage 0B 三视图 CAD 矢量蓝图 (SVG)](docs/showcase/jet_engine_blueprint.svg)**
 
 </div>
+
+---
+
+## 全新交互页 v3.1（4+1 工业版式预设）与《行星发动机》旗舰多资产套件
+
+> **全新上线**：零构建 Three.js 实时工程交互验收页（[`examples/threejs-viewer/index.html`](examples/threejs-viewer/index.html)）全面驱动 **《苏拉威西 03 行星发动机》多资产套件**（**4 类独立参数化资产 / 50 语义部件 / 9 组实测防碰关节 / 16 实例冰原基地场景 `2.92×` 零拷贝复用**）。内置 **4+1 套一键切换工业版式**、**6 章节多角度自动漫游（Auto Tour）**、**2D 矢量工程图双向联动**、**3D→2D 细引线标注**、**Ghost-Wire 外壳透视线框**、**PCF 地面接触柔影** 与 **Blender 水密刚体物理/关节净空遥测**。
+
+**🖱️ [点击任意版式预览图，直达完整 4+1 版式与多资产高清画廊（`docs/showcase/VIEWER_GALLERY.md`） →](docs/showcase/VIEWER_GALLERY.md)**
+
+| 1. `sand` — 浅米色工程志（默认） | 2. `monograph` — 冷白技术图鉴 + 3D 引线标注 |
+| :---: | :---: |
+| [<img src="docs/showcase/img/viewer_v3_01_sand.jpg" alt="版式 1 浅米色工程志" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-1--sand--warm-sand-technical-monograph浅米色工程志--默认) | [<img src="docs/showcase/img/viewer_v3_02_monograph.jpg" alt="版式 2 冷白技术图鉴" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-2--monograph--cool-alabaster-studio-monograph冷白技术图鉴) |
+| 浅米色 `#EDE6D6` 沙盘底 · 7 折 84 喷口 2D 双向图 · 实时物理遥测（`4/4 CLEAR`） | 冷白棚拍 `#ECEEF0` · 朱红 `150.0 TW` KPI · 7 组防撞 3D→2D 细引线标注 |
+
+| 3. `lab` — 科研蓝图工作台 + Ghost-Wire | 4. `kinematics` — 运动学控制台 + 40% 实时爆炸拆解 |
+| :---: | :---: |
+| [<img src="docs/showcase/img/viewer_v3_03_lab_cad.jpg" alt="版式 3 科研蓝图工作台" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-3--lab--blueprint-cad-workbench科研蓝图工作台) | [<img src="docs/showcase/img/viewer_v3_04_kinematics.jpg" alt="版式 4 米白运动学控制台" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-4--kinematics--articulation--teardown-console米白运动学控制台) |
+| 制图方格底 · 角标准星 · 环形预算仪表盘 · 外壳半透明线框 + 内核彩色实体 | 暖米白底 · 地面投影定位环 · 实时操作日志流 · 多关节与语义爆炸联动 |
+
+| 演出态 · `night` 极夜重离子等离子点火 | 5 资产一键切换 · CN-373（12 部件）与极地指挥车（8 部件） |
+| :---: | :---: |
+| [<img src="docs/showcase/img/viewer_v3_05_night_ignition.jpg" alt="极夜重离子点火演出态" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-5--night--heavy-ion-plasma-ignition极夜重离子点火演出态) | [<img src="docs/showcase/img/viewer_v3_07_cn373.jpg" alt="CN-373 重型运矿车实时交互" width="410"/>](docs/showcase/VIEWER_GALLERY.md#2-multi-asset-live-webgl-previews-built-in-asset-switcher) |
+| 极夜星空 + WebGL 重离子蓝白等离子光柱 + **6 章节多角度 `Auto Tour`** | 顶栏下拉框一键无缝切换 4 类单资产与 16 实例基地场景 |
 
 ---
 
@@ -116,15 +139,18 @@
 git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
 cd SpecBuilder-3D-Agent
 
-# 1. 运行仓库宪法边界检查 + 全部 66 项单测、单 Skill 物理隔离测试与无头 Blender 端到端测试
+# 1. 运行仓库宪法边界检查 + 全部 91 项单测、单 Skill 物理隔离测试与无头 Blender 端到端测试
 python scripts/run_tests.py
 
-# 2. 一键在本地生成完整 Jet Engine v4.4 展示包（蓝图、L2 体检、多视角预览、Cycles 烘焙 GLB）
-python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
+# 2. 体验一：一键生成《苏拉威西 03 行星发动机》4 资产分类归档并启动 v3.1 多版式交互页（含自动漫游）
+python examples/reproduce_planetary_engine_demo.py --out-dir output/planetary-engine-demo
+python -m http.server 8765 --bind 127.0.0.1 --directory output/planetary-engine-demo/05_web_glb
+# 浏览器打开（默认浅米色 + 自动漫游）：http://127.0.0.1:8765/index.html?model=sulawesi03_planetary_engine.glb&parts=planetary_engine_parts.json&preset=sand&tour=1
 
-# 3. 启动零构建 Three.js 语义爆炸拆解验收页
+# 3. 体验二：一键生成 Jet Engine v4.4 展示包（蓝图、L2 体检、多视角预览、Cycles 烘焙 GLB）
+python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
 python -m http.server 8765 --bind 127.0.0.1 --directory output/jet-engine-demo/05_web_glb
-# 浏览器打开：http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb
+# 浏览器打开：http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb&preset=monograph
 ```
 
 ### 方式 B：单 Skill 按需独立安装（零锁定）
@@ -154,7 +180,8 @@ python skills/compute-render/scripts/assemble_video.py render-job.json --fps 30 
 ## 文档导航
 
 - **最高治理宪法**：[`AGENTS.md`](AGENTS.md)
-- **完整成品视觉画廊（9 白模 / 5 大片 / 4 Three.js / 视频直链）**：[`docs/showcase/GALLERY.md`](docs/showcase/GALLERY.md)
+- **交互页 v3.1（4+1 预设）与行星发动机完整画廊**：[`docs/showcase/VIEWER_GALLERY.md`](docs/showcase/VIEWER_GALLERY.md)
+- **涡扇发动机视觉画廊（9 白模 / 5 大片 / 4 Three.js / 视频直链）**：[`docs/showcase/GALLERY.md`](docs/showcase/GALLERY.md)
 - **实测基准与技术对照**：[`docs/showcase/README.md`](docs/showcase/README.md)
 - **本地示例与复现指南**：[`examples/README.md`](examples/README.md)
 - **跨 Skill 纯数据契约与校验器**：[`contracts/README.md`](contracts/README.md)

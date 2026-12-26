@@ -341,6 +341,10 @@ def _build_semantic_hierarchy(parts_spec: dict[str, Any], semantic_cfg: dict[str
     preserve_parts = bool(semantic_cfg["preserve_part_nodes"])
     scene_coll = bpy.context.scene.collection
 
+    # Flush depsgraph so any newly created object.location (e.g. non-zero part pivots)
+    # is reflected in matrix_world BEFORE reparenting!
+    bpy.context.view_layer.update()
+
     # Remove non-mesh helper objects (cameras/lights) so GLB stays clean
     for obj in list(bpy.data.objects):
         if obj.type in {"CAMERA", "LIGHT"}:
