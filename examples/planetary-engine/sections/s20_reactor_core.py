@@ -618,158 +618,210 @@ def _build_seven_stabilizer_gantry_arms(
     materials: dict[str, Any],
     detail: dict[str, Any],
 ) -> Any:
-    """7 compact chamfered upward-angled elbow clamping claws on theta_k w/ 4x4 (std) / 6x6 (hero) vent faces.
+    """7 articulated cantilevered hydraulic clamp arms on theta_k w/ sloped boom, recessed side truss & angled 6x6 clamp head.
 
     Strict clearances:
-    - Z = 5.520..6.860 (exact 0.008 m above seven_intake_hoods 5.512; 0.028 m below upper shroud 6.888).
-    - For Z >= 6.240: x_r >= 5.550 (> 5.515, strictly clear of upper_reactor_collar).
-    - For Z in [5.520, 6.240]: inner waist brace x_r >= 5.090 (> 5.068, clear of lower_reactor_drum waist),
-      and base saddle at Z=5.520..5.660 sits at x_r = 6.34..6.96 (well clear of flared collar R <= 5.65).
-    - Retracted horizontal reach: x_r <= 7.075, max polar radius R <= 7.090 (< 7.12 m).
+    - Z = 5.520..6.872 (exact 0.008 m above seven_intake_hoods 5.512; strictly <= 6.880 contract Z_max & < 6.888 shroud).
+    - For Z >= 6.580: x_r >= 5.535 (> 5.515, strictly clear of upper_reactor_collar).
+    - For Z in [5.520, 6.580]: inner waist brace x_r >= 5.090 (> 5.068, clear of lower_reactor_drum waist),
+      and base saddle at Z=5.520..5.680 sits at x_r = 6.34..6.96 (well clear of flared collar R <= 5.65).
+    - Cantilevered angled forward clamp head: max polar radius R <= 7.540 (< 7.650 contract cylinder bound).
     - Canonical 5-zone ochre discipline: mat_idx=3 (safety_ochre_yellow) is intentionally NOT used on clamp heads.
     """
     bm = bmesh.new()
     is_hero = bool(detail.get("is_hero", False))
     seg_cyl = 12 if is_hero else 8
     seg_rod = 10 if is_hero else 6
-    n_cells = 6 if is_hero else 4
+    n_cells = 6  # Crisp 6x6 square-grid clamp head in both standard and hero tiers!
 
     # Material slots: 0=armor_gunmetal, 1=dark_chassis_steel, 2=hydraulic_titanium, 3=safety_ochre_yellow
     for k in range(kit.N_LEGS):
         ang = kit.theta_k(k)
 
-        # 1. Heavy base mounting saddle resting cleanly at Z=5.520 above each intake hood (x_r = 6.34..6.96)
+        # 1. Heavy base mounting saddle & pivot clevis resting cleanly at Z=5.520 on each intake hood (x_r = 6.34..6.96)
         kit.add_local_box(
-            bm, r=6.650, lat=0.0, z=5.580, dr=0.62, dlat=0.78, dz=0.120, angle=ang, mat_idx=1
+            bm, r=6.650, lat=0.0, z=5.575, dr=0.60, dlat=0.82, dz=0.110, angle=ang, mat_idx=1
         )
         for side in (-1.0, 1.0):
+            # Twin heavy trunnion anchor cheek blocks rising to main lower pivot
             kit.add_local_box(
-                bm, r=6.640, lat=side * 0.45, z=5.595, dr=0.58, dlat=0.14, dz=0.150, angle=ang, mat_idx=0
+                bm, r=6.620, lat=side * 0.44, z=5.655, dr=0.46, dlat=0.13, dz=0.250, angle=ang, mat_idx=0
             )
+        # Main lower brushed-titanium pivot drum
+        kit.add_cylinder_pts(
+            bm,
+            kit.local_to_world(6.620, -0.535, 5.735, ang),
+            kit.local_to_world(6.620, 0.535, 5.735, ang),
+            0.092,
+            0.092,
+            segments=seg_cyl,
+            mat_idx=2,
+        )
 
-        # 2. Twin heavy chamfered upward-angled elbow clamping claw side-plates (|lat| in [0.34, 0.53])
-        elbow_rz = [
-            (6.24, 5.62),
-            (6.92, 5.62),
-            (7.01, 5.96),
-            (6.94, 6.30),
-            (5.58, 6.46),
-            (5.55, 6.26),
-            (5.86, 5.90),
+        # 2. Distinct cantilevered sloped upper boom (rear collar anchor r=5.545, Z=6.87 -> forward knuckle r=7.06, Z=6.68)
+        # Rear collar-anchoring yoke strictly at x_r >= 5.545 (> 5.515 upper_reactor_collar)
+        kit.add_local_box(
+            bm, r=5.675, lat=0.0, z=6.685, dr=0.26, dlat=0.88, dz=0.355, angle=ang, mat_idx=1
+        )
+        # Twin sculpted tapered sloped upper boom side-cheek girders (|lat| in [0.24, 0.42])
+        boom_rz = [
+            (5.555, 6.530),
+            (6.020, 6.505),
+            (7.040, 6.350),
+            (7.100, 6.580),
+            (6.980, 6.720),
+            (5.840, 6.870),
+            (5.555, 6.865),
         ]
         for side in (-1.0, 1.0):
-            l0 = 0.34 if side > 0 else -0.53
-            l1 = 0.53 if side > 0 else -0.34
-            _add_local_rz_prism(bm, elbow_rz, l0, l1, ang, mat_idx=0)
+            l0 = 0.24 if side > 0 else -0.42
+            l1 = 0.42 if side > 0 else -0.24
+            _add_local_rz_prism(bm, boom_rz, l0, l1, ang, mat_idx=0)
 
-        # Central dark structural elbow spine web between the clamping cheek plates
-        spine_rz = [
-            (6.28, 5.63),
-            (6.86, 5.63),
-            (6.92, 5.98),
-            (6.84, 6.34),
-            (5.64, 6.40),
-            (5.90, 5.92),
+        # Recessed dark structural central boom web spine & upper knuckle pivot axle
+        boom_web_rz = [
+            (5.640, 6.560),
+            (6.980, 6.400),
+            (6.960, 6.670),
+            (5.820, 6.825),
         ]
-        _add_local_rz_prism(bm, spine_rz, -0.13, 0.13, ang, mat_idx=1)
+        _add_local_rz_prism(bm, boom_web_rz, -0.14, 0.14, ang, mat_idx=1)
 
-        # 3. Machined brushed-titanium elbow pivot drums (lower main trunnion + upper claw knuckle)
+        # Articulated mid-boom & rear-yoke brushed-titanium trunnion pins
         for pr, pz, prad, plen in (
-            (6.54, 5.86, 0.108, 0.555),
-            (6.02, 6.34, 0.094, 0.560),
+            (5.760, 6.680, 0.088, 0.475),
+            (6.920, 6.545, 0.082, 0.465),
         ):
-            p0 = kit.local_to_world(pr, -plen, pz, ang)
-            p1 = kit.local_to_world(pr,  plen, pz, ang)
-            kit.add_cylinder_pts(bm, p0, p1, prad, prad, segments=seg_cyl, mat_idx=2)
+            kit.add_cylinder_pts(
+                bm,
+                kit.local_to_world(pr, -plen, pz, ang),
+                kit.local_to_world(pr, plen, pz, ang),
+                prad,
+                prad,
+                segments=seg_cyl,
+                mat_idx=2,
+            )
 
-        # 4. Twin diagonal hydraulic clamping actuators bracing back toward lower drum waist
-        # Inner anchor sits at x_r = 5.09..5.27, Z = 5.66..5.90 (strictly > 5.532 and > 5.068!)
+        # 3. Recessed side hydraulic truss & twin articulated piston linkage (open negative space beneath boom!)
+        # Lower waist anchor bracket on lower_reactor_drum waist (x_r = 5.09..5.27, Z = 5.66..5.90, strictly > 5.068!)
         kit.add_local_box(
             bm, r=5.180, lat=0.0, z=5.780, dr=0.18, dlat=0.68, dz=0.24, angle=ang, mat_idx=1
         )
         for side in (-1.0, 1.0):
-            lat_p = side * 0.23
-            # Lower hydraulic cylinder barrel (dark steel)
-            b0 = kit.local_to_world(5.17, lat_p, 5.78, ang)
-            b1 = kit.local_to_world(5.84, lat_p, 6.18, ang)
-            kit.add_cylinder_pts(bm, b0, b1, 0.068, 0.068, segments=seg_rod, mat_idx=1)
-            # Upper bright titanium piston rod extending into elbow claw clevis
-            r0 = kit.local_to_world(5.77, lat_p, 6.14, ang)
-            r1 = kit.local_to_world(6.36, lat_p, 6.42, ang)
-            kit.add_cylinder_pts(bm, r0, r1, 0.042, 0.042, segments=seg_rod, mat_idx=2)
+            # Lower diagonal articulated compression strut from base saddle up to rear waist/mid-boom truss node
+            p_sad = kit.local_to_world(6.62, side * 0.34, 5.74, ang)
+            p_mid_truss = kit.local_to_world(6.18, side * 0.33, 6.52, ang)
+            kit.add_strut_beam(bm, p_sad, p_mid_truss, 0.115, 0.125, mat_idx=0)
+
+            # Inner diagonal hydraulic brace from drum waist up to mid-boom truss node (dark barrel + chrome piston)
+            lat_in = side * 0.22
+            p_w0 = kit.local_to_world(5.18, lat_in, 5.79, ang)
+            p_w_mid = kit.local_to_world(5.72, lat_in, 6.18, ang)
+            p_w1 = kit.local_to_world(6.22, lat_in, 6.54, ang)
+            kit.add_cylinder_pts(bm, p_w0, p_w_mid, 0.064, 0.064, segments=seg_rod, mat_idx=1)
+            kit.add_cylinder_pts(bm, p_w_mid, p_w1, 0.040, 0.040, segments=seg_rod, mat_idx=2)
+
+            # Outer recessed side hydraulic clamp-head actuator piston from base saddle forward to clamp head clevis!
+            lat_out = side * 0.39
+            p_h0 = kit.local_to_world(6.62, lat_out, 5.74, ang)
+            p_h_mid = kit.local_to_world(6.88, lat_out, 6.02, ang)
+            p_h1 = kit.local_to_world(7.14, lat_out, 6.26, ang)
+            kit.add_cylinder_pts(bm, p_h0, p_h_mid, 0.058, 0.056, segments=seg_rod, mat_idx=1)
+            kit.add_cylinder_pts(bm, p_h_mid, p_h1, 0.036, 0.036, segments=seg_rod, mat_idx=2)
+
+            # Horizontal lower tie strut triangulating waist anchor to base saddle
+            p_tie0 = kit.local_to_world(5.22, side * 0.28, 5.76, ang)
+            p_tie1 = kit.local_to_world(6.50, side * 0.32, 5.66, ang)
+            kit.add_strut_beam(bm, p_tie0, p_tie1, 0.072, 0.080, mat_idx=1)
 
             if is_hero:
-                # Secondary upper stabilizer brace rod (Z <= 6.48, x_r >= 5.14)
-                s0 = kit.local_to_world(5.14, side * 0.25, 6.28, ang)
-                s1 = kit.local_to_world(5.76, side * 0.25, 6.46, ang)
-                kit.add_cylinder_pts(bm, s0, s1, 0.036, 0.036, segments=seg_rod, mat_idx=2)
-                # Machined titanium cylinder gland collar rings
-                c0 = kit.local_to_world(5.80, lat_p, 6.156, ang)
-                c1 = kit.local_to_world(5.86, lat_p, 6.192, ang)
-                kit.add_cylinder_pts(bm, c0, c1, 0.082, 0.082, segments=seg_rod, mat_idx=2)
-
-        # 5. Heavy compact chamfered upper clamping head (x_r = 5.55..6.96, Z = 6.22..6.860)
-        # Hugs upper_reactor_collar base tightly (0.035 m radial clearance) with zero yellow side stripes.
-        head_rz = [
-            (5.55, 6.24),
-            (6.86, 6.22),
-            (6.96, 6.30),
-            (6.96, 6.78),
-            (6.84, 6.860),
-            (5.68, 6.860),
-            (5.55, 6.72),
-        ]
-        _add_local_rz_prism(bm, head_rz, -0.54, 0.54, ang, mat_idx=0)
-
-        # Dark recessed rear collar-clamping bumper & dark structural side armor plates (NO ochre!)
-        kit.add_local_box(
-            bm, r=5.61, lat=0.0, z=6.50, dr=0.11, dlat=0.94, dz=0.44, angle=ang, mat_idx=1
-        )
-        for side in (-1.0, 1.0):
-            kit.add_local_box(
-                bm, r=6.32, lat=side * 0.545, z=6.53, dr=0.96, dlat=0.030, dz=0.34, angle=ang, mat_idx=1
-            )
-            # Flanking front cheek armor ears framing the square brushed-silver vent bezel
-            kit.add_local_box(
-                bm, r=6.965, lat=side * 0.435, z=6.54, dr=0.060, dlat=0.150, dz=0.44, angle=ang, mat_idx=0
-            )
-            if is_hero:
-                # Hero side armor stiffening ribs & top titanium clamping rails (Z <= 6.860)
-                for rx in (5.92, 6.32, 6.72):
-                    kit.add_local_box(
-                        bm, r=rx, lat=side * 0.552, z=6.53, dr=0.075, dlat=0.024, dz=0.30, angle=ang, mat_idx=0
-                    )
-                kit.add_local_box(
-                    bm, r=6.22, lat=side * 0.42, z=6.844, dr=0.82, dlat=0.095, dz=0.030, angle=ang, mat_idx=2
+                # Machined titanium cylinder gland collars on both inner & outer hydraulic actuators
+                kit.add_cylinder_pts(
+                    bm,
+                    p_w0.lerp(p_w_mid, 0.86),
+                    p_w0.lerp(p_w_mid, 1.04),
+                    0.078,
+                    0.078,
+                    segments=seg_rod,
+                    mat_idx=2,
                 )
+                kit.add_cylinder_pts(
+                    bm,
+                    p_h0.lerp(p_h_mid, 0.86),
+                    p_h0.lerp(p_h_mid, 1.04),
+                    0.072,
+                    0.072,
+                    segments=seg_rod,
+                    mat_idx=2,
+                )
+                # Recessed side X-truss diagonal linking waist anchor to lower forward knuckle
+                p_x0 = kit.local_to_world(5.20, side * 0.24, 6.18, ang)
+                p_x1 = kit.local_to_world(6.05, side * 0.28, 6.56, ang)
+                kit.add_strut_beam(bm, p_x0, p_x1, 0.044, 0.048, mat_idx=2)
+                # Dorsal brushed-titanium hydraulic feed pipe atop sloped upper boom (strictly Z <= 6.875)
+                p_d0 = kit.local_to_world(5.86, side * 0.16, 6.850, ang)
+                p_d1 = kit.local_to_world(6.95, side * 0.16, 6.705, ang)
+                kit.add_cylinder_pts(bm, p_d0, p_d1, 0.024, 0.024, segments=8, mat_idx=2)
 
-        # 6. Refined outward-facing perforated square honeycomb vent face (x_r = 6.955..7.075)
-        # Max polar radius at bezel front corners (7.075, 0.33): R = 7.083 m <= 7.12 m!
-        # Recessed dark plenum backplate behind honeycomb cells
-        kit.add_local_box(
-            bm, r=6.975, lat=0.0, z=6.540, dr=0.035, dlat=0.60, dz=0.44, angle=ang, mat_idx=1
-        )
-        # Crisp brushed-silver bezel frame (mat_idx=2): lat in [-0.33, 0.33], Z in [6.29, 6.79]
-        kit.add_local_box(bm, r=7.015, lat=0.0, z=6.765, dr=0.12, dlat=0.66, dz=0.050, angle=ang, mat_idx=2)
-        kit.add_local_box(bm, r=7.015, lat=0.0, z=6.315, dr=0.12, dlat=0.66, dz=0.050, angle=ang, mat_idx=2)
-        kit.add_local_box(bm, r=7.015, lat=-0.305, z=6.540, dr=0.12, dlat=0.050, dz=0.396, angle=ang, mat_idx=2)
-        kit.add_local_box(bm, r=7.015, lat= 0.305, z=6.540, dr=0.12, dlat=0.050, dz=0.396, angle=ang, mat_idx=2)
+        # 4. Angled forward 6x6 square-grid clamp head (pitched +14 deg forward-downward, R <= 7.54 < 7.65!)
+        # Center of angled head housing at (r=7.18, z=6.42); pitched so front grid face angles outward-downward
+        head_pitch = math.radians(14.0)
+        cp, sp = math.cos(head_pitch), math.sin(head_pitch)
 
-        # Perforated square honeycomb mullions (4x4 std -> 3v+3h bars; 6x6 hero -> 5v+5h bars)
-        # Slight radial offset between vertical & horizontal bars guarantees zero coplanar / non-manifold edges.
-        bar_thick = 0.018 if is_hero else 0.026
-        lat_span = 0.556
-        z_span = 0.394
+        def _head_pt(du: float, lat_h: float, dv: float) -> Vector:
+            # Local frame on pitched head: +du points outward-downward along normal, +dv points upward-outward
+            r_w = 7.18 + du * cp + dv * sp
+            z_w = 6.42 - du * sp + dv * cp
+            return kit.local_to_world(r_w, lat_h, z_w, ang)
+
+        # Sculpted trapezoidal armored clamp head shroud (du = -0.26..+0.14, |lat| = 0.44, dv = -0.25..+0.25)
+        r_back = [
+            _head_pt(-0.26, -0.44, -0.22),
+            _head_pt(-0.26,  0.44, -0.22),
+            _head_pt(-0.26,  0.44,  0.22),
+            _head_pt(-0.26, -0.44,  0.22),
+        ]
+        r_front = [
+            _head_pt(0.14, -0.40, -0.26),
+            _head_pt(0.14,  0.40, -0.26),
+            _head_pt(0.14,  0.40,  0.26),
+            _head_pt(0.14, -0.40,  0.26),
+        ]
+        kit.add_loft_quad_strip(bm, [r_back, r_front], mat_idx=0)
+
+        # Recessed dark plenum backplate behind 6x6 grid face (du = 0.14..0.175)
+        c_plenum = _head_pt(0.158, 0.0, 0.0)
+        kit.add_box(bm, (c_plenum.x, c_plenum.y, c_plenum.z), (0.036, 0.62, 0.44), rot_z=ang, pitch_y=head_pitch, mat_idx=1)
+
+        # Crisp brushed-silver perimeter bezel frame (du = 0.14..0.245 -> max R = hypot(7.42, 0.34) = 7.428 <= 7.65!)
+        # Slight du & height offset between horizontal and vertical rails prevents remove_doubles corner welding!
+        for dv_b in (-0.230, 0.230):
+            cb = _head_pt(0.195, 0.0, dv_b)
+            kit.add_box(bm, (cb.x, cb.y, cb.z), (0.105, 0.68, 0.048), rot_z=ang, pitch_y=head_pitch, mat_idx=2)
+        for lat_b in (-0.316, 0.316):
+            cb = _head_pt(0.193, lat_b, 0.0)
+            kit.add_box(bm, (cb.x, cb.y, cb.z), (0.101, 0.048, 0.408), rot_z=ang, pitch_y=head_pitch, mat_idx=2)
+
+        # Crisp 6x6 square-grid mullions (5 vertical + 5 horizontal bars, slightly offset in du for zero coplanar edges)
+        bar_t = 0.018 if is_hero else 0.022
+        lat_span = 0.584
+        dv_span = 0.412
         for ci in range(1, n_cells):
             u = ci / n_cells
             l_pos = -lat_span * 0.5 + u * lat_span
-            kit.add_local_box(
-                bm, r=7.015, lat=l_pos, z=6.540, dr=0.055, dlat=bar_thick, dz=z_span, angle=ang, mat_idx=2
-            )
-            z_pos = 6.540 - z_span * 0.5 + u * z_span
-            kit.add_local_box(
-                bm, r=7.032, lat=0.0, z=z_pos, dr=0.055, dlat=lat_span, dz=bar_thick, angle=ang, mat_idx=2
-            )
+            cv = _head_pt(0.196, l_pos, 0.0)
+            kit.add_box(bm, (cv.x, cv.y, cv.z), (0.048, bar_t, dv_span), rot_z=ang, pitch_y=head_pitch, mat_idx=2)
+            dv_pos = -dv_span * 0.5 + u * dv_span
+            ch = _head_pt(0.214, 0.0, dv_pos)
+            kit.add_box(bm, (ch.x, ch.y, ch.z), (0.048, lat_span, bar_t), rot_z=ang, pitch_y=head_pitch, mat_idx=2)
+
+        if is_hero:
+            # Hero side clamp-head armor bumper ears & lower hydraulic clevis bracket
+            for side in (-1.0, 1.0):
+                ce = _head_pt(0.08, side * 0.435, 0.0)
+                kit.add_box(bm, (ce.x, ce.y, ce.z), (0.24, 0.055, 0.38), rot_z=ang, pitch_y=head_pitch, mat_idx=1)
+                cf = _head_pt(-0.08, side * 0.455, 0.0)
+                kit.add_box(bm, (cf.x, cf.y, cf.z), (0.07, 0.032, 0.34), rot_z=ang, pitch_y=head_pitch, mat_idx=2)
 
     return kit.finalize_part(
         bm, part_spec=part_spec, section_id=section_id, collection=collection, materials=materials

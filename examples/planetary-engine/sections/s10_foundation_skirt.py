@@ -322,36 +322,37 @@ def _build_crater_perimeter_ring(
         top_mat=0,
     )
 
-    # Inter-leg crane bastion shelf centered on phi_0 = pi/7 (+/- 4.4 deg)
-    # Spans R=13.000..14.260, exact flat top Z=0.922 for iface_plinth_to_crane (R~13.80)
-    phi0 = kit.phi_k(0)
+    # Inter-leg crane bastion shelf on phi_0 AND matching orbital radar bastion shelf on phi_3 (+/- 4.4 deg)
+    # Spans R=13.000..14.260, exact flat top Z=0.922 for iface_plinth_to_crane & iface_plinth_to_radar (R~13.80)
     da = math.radians(4.4)
     bastion_arc_segs = 8 if is_hero else 4
-    kit.add_sector_annulus(
-        bm,
-        r_in=13.000,
-        r_out=14.260,
-        z0=0.025,
-        z1=0.922,
-        a0=phi0 - da,
-        a1=phi0 + da,
-        arc_segs=bastion_arc_segs,
-        mat_idx=2,
-        inner_mat_idx=1,
-    )
-    for side in (-1.0, 1.0):
-        a_side = phi0 + side * (da + math.radians(0.25))
-        kit.add_local_box(
+    for k_bastion in (0, 3):
+        phi_b = kit.phi_k(k_bastion)
+        kit.add_sector_annulus(
             bm,
-            r=13.48,
-            lat=0.0,
-            z=0.52,
-            dr=0.86,
-            dlat=0.14,
-            dz=0.74,
-            angle=a_side,
-            mat_idx=1,
+            r_in=13.000,
+            r_out=14.260,
+            z0=0.025,
+            z1=0.922,
+            a0=phi_b - da,
+            a1=phi_b + da,
+            arc_segs=bastion_arc_segs,
+            mat_idx=2,
+            inner_mat_idx=1,
         )
+        for side in (-1.0, 1.0):
+            a_side = phi_b + side * (da + math.radians(0.25))
+            kit.add_local_box(
+                bm,
+                r=13.48,
+                lat=0.0,
+                z=0.52,
+                dr=0.86,
+                dlat=0.14,
+                dz=0.74,
+                angle=a_side,
+                mat_idx=1,
+            )
 
     # Dense radial fluted bastion ribs around outer crater dam rim (42 standard / 84 hero)
     # Strictly within R <= 14.99, Z <= 0.920 (clears crane bastion on phi_0 since rim top is 0.922)
@@ -395,8 +396,8 @@ def _build_crater_perimeter_ring(
                 mat_idx=1,
             )
 
-    # Inner retaining wall expansion pilasters on phi_k (skip phi_0 covered by bastion)
-    for k in range(1, kit.N_LEGS):
+    # Inner retaining wall expansion pilasters on phi_k (skip phi_0 & phi_3 covered by bastions)
+    for k in (1, 2, 4, 5, 6):
         a = kit.phi_k(k)
         kit.add_local_box(
             bm,
@@ -1200,17 +1201,17 @@ def _build_inter_leg_truss_webs(
             p_b0 = p0 + axis * 0.04
             p_b1 = p0 + axis * 0.58
 
-            # Thick dark metallic outer cylinder barrel (r_barrel = 0.088 m, mat_idx=0)
-            kit.add_cylinder_pts(bm, p_b0, p_b1, 0.088, 0.088, segments=seg_cyl, mat_idx=0)
-            # Gleaming brushed-silver chrome piston rod (r_rod = 0.056 m, mat_idx=1)
-            kit.add_cylinder_pts(bm, p0 + axis * 0.52, p1, 0.056, 0.056, segments=seg_rod, mat_idx=1)
+            # Thick dark metallic outer cylinder barrel (r_barrel = 0.095 m, mat_idx=0)
+            kit.add_cylinder_pts(bm, p_b0, p_b1, 0.095, 0.095, segments=seg_cyl, mat_idx=0)
+            # Gleaming brushed-silver chrome piston rod (r_rod = 0.062 m, mat_idx=1)
+            kit.add_cylinder_pts(bm, p0 + axis * 0.52, p1, 0.062, 0.062, segments=seg_rod, mat_idx=1)
 
             # Bold brushed-silver barrel collar rings (mat_idx=1): upper end-cap & prominent seal gland collar
             kit.add_cylinder_pts(
-                bm, p0 + axis * 0.04, p0 + axis * 0.12, 0.106, 0.106, segments=seg_rod, mat_idx=1
+                bm, p0 + axis * 0.04, p0 + axis * 0.12, 0.114, 0.114, segments=seg_rod, mat_idx=1
             )
             kit.add_cylinder_pts(
-                bm, p0 + axis * 0.51, p0 + axis * 0.62, 0.112, 0.112, segments=seg_rod, mat_idx=1
+                bm, p0 + axis * 0.51, p0 + axis * 0.62, 0.120, 0.120, segments=seg_rod, mat_idx=1
             )
 
             # Sturdy outer shoulder clevis mount anchoring piston rod at outer bay rim (R=8.32 < 8.60)
@@ -1229,7 +1230,7 @@ def _build_inter_leg_truss_webs(
             if is_hero:
                 # Mid-barrel brushed-silver reinforcement collar ring & twin clevis yoke pin
                 kit.add_cylinder_pts(
-                    bm, p0 + axis * 0.28, p0 + axis * 0.35, 0.104, 0.104, segments=seg_cyl, mat_idx=1
+                    bm, p0 + axis * 0.28, p0 + axis * 0.35, 0.112, 0.112, segments=seg_cyl, mat_idx=1
                 )
                 p_lo_c0 = kit.local_to_world(8.22, -side * 1.00, 3.72, adj_phi)
                 p_lo_c1 = kit.local_to_world(8.22, -side * 1.28, 3.72, adj_phi)
@@ -1273,33 +1274,99 @@ def _build_inter_leg_truss_webs(
         ]
         kit.add_loft_quad_strip(bm, wedge_rings, mat_idx=2)
 
-        # Twin brushed-silver circular hatches with sharp high-contrast dark-steel bezels (R=7.22 & 7.90)
+        # Twin tangential (side-by-side) brushed-silver circular hatches at r=7.78, lat=+/-0.36
+        # plus raised chamfered central mechanical manifold turret block behind them (r=6.75..7.30) per WE2-ENG026 R07!
         slope_ang = math.atan2(4.61 - 4.02, 8.36 - 6.20)
         n_r = math.sin(slope_ang)
         n_z = math.cos(slope_ang)
-        for r_hatch in (7.22, 7.90):
-            u_h = (r_hatch - 6.20) / (8.36 - 6.20)
-            z_surf = 4.61 * (1.0 - u_h) + 4.02 * u_h
+
+        # 1. Raised chamfered central mechanical manifold turret block (r=6.75..7.30, strictly Z <= 4.645 < 4.650)
+        tur_bot = [
+            (6.75, -0.52),
+            (7.30, -0.56),
+            (7.30, 0.56),
+            (6.75, 0.52),
+        ]
+        tur_top = [
+            (6.81, -0.38),
+            (7.24, -0.42),
+            (7.24, 0.42),
+            (6.81, 0.38),
+        ]
+        tur_r0 = [kit.local_to_world(r_v, l_v, 4.240, a_phi) for r_v, l_v in tur_bot]
+        tur_r1 = [
+            kit.local_to_world(r_v, l_v, 4.630 if r_v < 7.0 else 4.540, a_phi)
+            for r_v, l_v in tur_top
+        ]
+        kit.add_loft_quad_strip(bm, [tur_r0, tur_r1], mat_idx=2)
+        # Dark-steel front manifold inspection port bezel & brushed-silver top cap plate
+        kit.add_local_box(
+            bm,
+            r=7.27,
+            lat=0.0,
+            z=4.425,
+            dr=0.08,
+            dlat=0.58,
+            dz=0.16,
+            angle=a_phi,
+            mat_idx=0,
+        )
+        kit.add_local_box(
+            bm,
+            r=7.02,
+            lat=0.0,
+            z=4.595,
+            dr=0.34,
+            dlat=0.52,
+            dz=0.042,
+            angle=a_phi,
+            pitch=slope_ang * 0.72,
+            mat_idx=1,
+        )
+        if is_hero:
+            # Twin lateral brushed-titanium hydraulic manifold riser bosses flanking the central turret
+            for side in (-1.0, 1.0):
+                kit.add_local_box(
+                    bm,
+                    r=7.02,
+                    lat=side * 0.48,
+                    z=4.445,
+                    dr=0.38,
+                    dlat=0.11,
+                    dz=0.14,
+                    angle=a_phi,
+                    pitch=slope_ang,
+                    mat_idx=0,
+                )
+                pm0 = kit.local_to_world(6.82, side * 0.48, 4.545, a_phi)
+                pm1 = kit.local_to_world(7.24, side * 0.48, 4.440, a_phi)
+                kit.add_cylinder_pts(bm, pm0, pm1, 0.036, 0.036, segments=seg_rod, mat_idx=1)
+
+        # 2. Twin tangential (side-by-side) circular hatches at r=7.78, lat=+/-0.36
+        r_hatch = 7.78
+        u_h = (r_hatch - 6.20) / (8.36 - 6.20)
+        z_surf = 4.61 * (1.0 - u_h) + 4.02 * u_h
+        for lat_h in (-0.36, 0.36):
             # Crisp dark-chassis-steel outer bezel coaming ring (mat_idx=0) framing the bright silver hatch
-            pb0 = kit.local_to_world(r_hatch - 0.06 * n_r, 0.0, z_surf - 0.06 * n_z, a_phi)
-            pb1 = kit.local_to_world(r_hatch + 0.052 * n_r, 0.0, z_surf + 0.052 * n_z, a_phi)
-            kit.add_cylinder_pts(bm, pb0, pb1, 0.315, 0.292, segments=seg_cyl, mat_idx=0)
+            pb0 = kit.local_to_world(r_hatch - 0.06 * n_r, lat_h, z_surf - 0.06 * n_z, a_phi)
+            pb1 = kit.local_to_world(r_hatch + 0.052 * n_r, lat_h, z_surf + 0.052 * n_z, a_phi)
+            kit.add_cylinder_pts(bm, pb0, pb1, 0.285, 0.264, segments=seg_cyl, mat_idx=0)
 
             # Brushed-silver circular hatch lid rising cleanly proud inside the dark bezel (mat_idx=1)
-            ph0 = kit.local_to_world(r_hatch + 0.01 * n_r, 0.0, z_surf + 0.01 * n_z, a_phi)
-            ph1 = kit.local_to_world(r_hatch + 0.088 * n_r, 0.0, z_surf + 0.088 * n_z, a_phi)
-            kit.add_cylinder_pts(bm, ph0, ph1, 0.236, 0.212, segments=seg_cyl, mat_idx=1)
+            ph0 = kit.local_to_world(r_hatch + 0.01 * n_r, lat_h, z_surf + 0.01 * n_z, a_phi)
+            ph1 = kit.local_to_world(r_hatch + 0.088 * n_r, lat_h, z_surf + 0.088 * n_z, a_phi)
+            kit.add_cylinder_pts(bm, ph0, ph1, 0.214, 0.194, segments=seg_cyl, mat_idx=1)
 
             if is_hero:
                 # High-contrast dark-steel cross latch bars & central locking hub on silver hatch
                 kit.add_local_box(
                     bm,
                     r=r_hatch + 0.094 * n_r,
-                    lat=0.0,
+                    lat=lat_h,
                     z=z_surf + 0.094 * n_z,
-                    dr=0.38,
-                    dlat=0.056,
-                    dz=0.036,
+                    dr=0.34,
+                    dlat=0.050,
+                    dz=0.034,
                     angle=a_phi,
                     pitch=slope_ang,
                     mat_idx=0,
@@ -1307,18 +1374,18 @@ def _build_inter_leg_truss_webs(
                 kit.add_local_box(
                     bm,
                     r=r_hatch + 0.094 * n_r,
-                    lat=0.0,
+                    lat=lat_h,
                     z=z_surf + 0.094 * n_z,
-                    dr=0.056,
-                    dlat=0.38,
-                    dz=0.036,
+                    dr=0.050,
+                    dlat=0.34,
+                    dz=0.034,
                     angle=a_phi,
                     pitch=slope_ang,
                     mat_idx=0,
                 )
-                pc0 = kit.local_to_world(r_hatch + 0.07 * n_r, 0.0, z_surf + 0.07 * n_z, a_phi)
-                pc1 = kit.local_to_world(r_hatch + 0.118 * n_r, 0.0, z_surf + 0.118 * n_z, a_phi)
-                kit.add_cylinder_pts(bm, pc0, pc1, 0.072, 0.062, segments=seg_rod, mat_idx=0)
+                pc0 = kit.local_to_world(r_hatch + 0.07 * n_r, lat_h, z_surf + 0.07 * n_z, a_phi)
+                pc1 = kit.local_to_world(r_hatch + 0.118 * n_r, lat_h, z_surf + 0.118 * n_z, a_phi)
+                kit.add_cylinder_pts(bm, pc0, pc1, 0.066, 0.056, segments=seg_rod, mat_idx=0)
 
         # Dark-steel recessed gunmetal-framed arch-crown vertical bulkhead facing outward (R=8.16..8.365, Z=3.30..4.015)
         # Offset 0.005 m from wedge_rings outer edge (8.36, +/-0.94, 4.02) so remove_doubles never welds shared edges.

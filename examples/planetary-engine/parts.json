@@ -137,11 +137,11 @@
       "id": "warm_amber_beacon",
       "name": "Upper Leg Warm-Amber Fiber Optical Port",
       "finish": "emissive_beacon",
-      "base_color_hex": "#EA580C",
+      "base_color_hex": "#F59E0B",
       "metallic": 0.0,
       "roughness": 0.12,
-      "emission_color_hex": "#FF6A00",
-      "emission_strength": 32.0
+      "emission_color_hex": "#F97316",
+      "emission_strength": 22.0
     },
     {
       "id": "floodlight_cold_white",
@@ -157,11 +157,11 @@
       "id": "aviation_beacon_red",
       "name": "Leg Centerline Signal-Red Optical Strobe",
       "finish": "emissive_beacon",
-      "base_color_hex": "#E60000",
+      "base_color_hex": "#DC2626",
       "metallic": 0.0,
       "roughness": 0.12,
       "emission_color_hex": "#FF1A1A",
-      "emission_strength": 32.0
+      "emission_strength": 24.0
     }
   ],
   "interfaces": [
@@ -264,6 +264,26 @@
       "owner_part_id": "leg_conveyor_spines",
       "mating_part_id": "fiber_beacon_lighting_array",
       "description": "Piecewise dorsal spine datum Z_spine(R): R in [6.50,8.80] Z=4.650-(R-6.50)*tan(20deg), R in [8.80,12.85] Z=3.8129-(R-8.80)*tan(31deg). leg_conveyor_spines owns dorsal pads at Z_spine(R); fiber_beacon_lighting_array mounts 7 pods/leg (49 total) at Z_spine(R)+0.008 m (stations R=7.35 lat=+/-0.55 amber, R=9.40 lat=+/-0.52 white, R=10.60 lat=0.0 red, R=11.85 lat=+/-0.58 white)."
+    },
+    {
+      "id": "iface_plinth_to_radar",
+      "position": [-13.8, 0.0, 0.926],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "crater_perimeter_ring",
+      "mating_part_id": "orbital_radar_pedestal",
+      "description": "Flat standoff: crater_perimeter_ring owns phi_3 crater-rim radar bastion top (Z=0.922, R=[13.000,14.260]); orbital_radar_pedestal owns armored base plate (Z=0.930); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_radar_azimuth",
+      "position": [-13.8, 0.0, 1.724],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "hinge_axis",
+      "owner_part_id": "orbital_radar_pedestal",
+      "mating_part_id": "orbital_radar_dish_array",
+      "description": "Rotary azimuth bearing seat: orbital_radar_pedestal owns azimuth slew flange (Z=1.720); orbital_radar_dish_array owns rotary yoke base (Z=1.728); exact gap=0.008 m."
     }
   ],
   "articulations": [
@@ -285,6 +305,26 @@
       "pivot": [12.433, 5.988, 1.658],
       "min_value": -180.0,
       "max_value": 180.0,
+      "check_states": [-120.0, 0.0, 120.0]
+    },
+    {
+      "id": "ignition_emitter_ring_slew",
+      "part_id": "central_ignition_core",
+      "joint_type": "revolute",
+      "axis": [0.0, 0.0, 1.0],
+      "pivot": [0.0, 0.0, 7.66],
+      "min_value": -180.0,
+      "max_value": 180.0,
+      "check_states": [-90.0, 0.0, 90.0]
+    },
+    {
+      "id": "orbital_radar_azimuth",
+      "part_id": "orbital_radar_dish_array",
+      "joint_type": "revolute",
+      "axis": [0.0, 0.0, 1.0],
+      "pivot": [-13.8, 0.0, 1.728],
+      "min_value": -120.0,
+      "max_value": 120.0,
       "check_states": [-120.0, 0.0, 120.0]
     }
   ],
@@ -314,7 +354,7 @@
           "material_id": "permafrost_concrete",
           "material_slots": ["permafrost_concrete", "dark_chassis_steel", "armor_gunmetal"],
           "depends_on": [],
-          "interface_refs": ["iface_plinth_to_core", "iface_plinth_to_footings", "iface_plinth_to_crane", "iface_foundation_to_logistics"],
+          "interface_refs": ["iface_plinth_to_core", "iface_plinth_to_footings", "iface_plinth_to_crane", "iface_plinth_to_radar", "iface_foundation_to_logistics"],
           "structural_role": "ground_base",
           "triangle_budget": 4200,
           "hero_triangle_budget": 14000
@@ -395,7 +435,7 @@
           "allowed_overlaps": ["central_core_pedestal", "seven_arch_buttress_legs"],
           "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.8 },
           "structural_role": "frame",
-          "triangle_budget": 4500,
+          "triangle_budget": 4800,
           "hero_triangle_budget": 18000
         },
         {
@@ -653,6 +693,7 @@
           "depends_on": ["seven_radial_divider_fins"],
           "interface_refs": [],
           "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets", "seven_radial_divider_fins", "aerospike_sector_clusters"],
+          "pivot": [0.0, 0.0, 7.66],
           "structural_role": "actuator",
           "triangle_budget": 2800,
           "hero_triangle_budget": 12000
@@ -676,6 +717,32 @@
           "structural_role": "actuator",
           "triangle_budget": 2800,
           "hero_triangle_budget": 12000
+        },
+        {
+          "id": "crown_cooling_louver_ring",
+          "name": "14-Bay Recessed Slatted Inner Crown Cobalt-Blue Uplight Intake Louver Ring",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 8.67],
+            "radius": 4.244,
+            "length": 0.5
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "plasma_core_blue", "hydraulic_titanium"],
+          "depends_on": ["thruster_outer_crown_wall"],
+          "interface_refs": [],
+          "allowed_overlaps": [
+            "thruster_outer_crown_wall",
+            "crown_exoskeleton_brackets",
+            "seven_radial_divider_fins",
+            "aerospike_sector_clusters",
+            "central_ignition_core"
+          ],
+          "array_pattern": { "type": "circular", "count": 14, "axis": "Z", "radius": 4.23 },
+          "structural_role": "enclosure",
+          "triangle_budget": 2800,
+          "hero_triangle_budget": 10000
         }
       ]
     },
@@ -790,6 +857,43 @@
           "structural_role": "optics",
           "triangle_budget": 2800,
           "hero_triangle_budget": 10000
+        },
+        {
+          "id": "orbital_radar_pedestal",
+          "name": "Armored phi_3 Crater-Rim Bastion UEG Orbital Radar Pedestal Tower",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-14.22, -0.42, 0.93],
+            "max": [-13.38, 0.42, 1.72]
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "hydraulic_titanium", "safety_ochre_yellow"],
+          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_radar"],
+          "interface_refs": ["iface_plinth_to_radar", "iface_radar_azimuth"],
+          "allowed_overlaps": ["leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines", "subsurface_elevator_hubs"],
+          "structural_role": "frame",
+          "triangle_budget": 1600,
+          "hero_triangle_budget": 5600
+        },
+        {
+          "id": "orbital_radar_dish_array",
+          "name": "Articulated Parabolic UEG Orbital Guidance Radar Dish, Lattice Ribs & Dual Feed Horn",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [-13.8, 0.0, 2.189],
+            "radius": 0.95,
+            "length": 0.922
+          },
+          "material_id": "hydraulic_titanium",
+          "material_slots": ["hydraulic_titanium", "dark_chassis_steel", "armor_gunmetal", "safety_ochre_yellow", "aviation_beacon_red"],
+          "depends_on": ["orbital_radar_pedestal", "iface_radar_azimuth"],
+          "interface_refs": ["iface_radar_azimuth"],
+          "allowed_overlaps": ["seven_arch_buttress_legs", "leg_conveyor_spines"],
+          "pivot": [-13.8, 0.0, 1.728],
+          "structural_role": "actuator",
+          "triangle_budget": 2200,
+          "hero_triangle_budget": 8000
         }
       ]
     }
@@ -797,7 +901,7 @@
   "quality_gates": {
     "max_blind_rounds": 3,
     "max_subagent_calls": 24,
-    "total_triangle_budget": 90000,
-    "hero_triangle_budget": 360000
+    "total_triangle_budget": 105000,
+    "hero_triangle_budget": 420000
   }
 }

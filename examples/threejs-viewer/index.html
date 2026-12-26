@@ -266,6 +266,65 @@
       justify-content: flex-end;
     }
 
+    .topbar-select {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 7px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .tour-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+    .tour-banner.active { display: flex; }
+    .tour-progress-track {
+      width: 72px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .tour-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+    .physics-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 5px;
+    }
+    .physics-strip b { color: var(--ink); }
+
     /* Lab Top Progress Strip (visible in lab preset) */
     .lab-telemetry-bar {
       display: none;
@@ -743,7 +802,15 @@
     <!-- ==================== TOP BAR ==================== -->
     <header class="topbar">
       <div class="brand-cluster">
-        <span class="brand-eyebrow"><span class="live-dot"></span><span id="division-label">UEG · SULAWESI 03 DIVISION // SPECBUILDER-3D</span></span>
+        <span class="brand-eyebrow"><span class="live-dot"></span><span id="division-label">UEG · SULAWESI 03 // SPECBUILDER-3D</span></span>
+        <select class="topbar-select" id="asset-switcher" title="Switch Showcase Asset">
+          <option value="">ASSET: CURRENT</option>
+          <option value="sulawesi03">01 · SULAWESI 03 (26P)</option>
+          <option value="cn373">02 · CN-373 HAULER (12P)</option>
+          <option value="pylon">03 · RELAY PYLON (4P)</option>
+          <option value="crawler">04 · COMMAND CRAWLER (8P)</option>
+          <option value="base_scene">05 · BASE SCENE (16 INST)</option>
+        </select>
         <div class="preset-strip" id="preset-strip" title="Switch UI Layout Preset">
           <button data-preset="sand" class="active">Sand</button>
           <button data-preset="monograph">Monograph</button>
@@ -759,6 +826,7 @@
       </div>
 
       <div class="cam-strip">
+        <button id="btn-tour" class="accent-btn" title="Multi-Angle Cinematic Auto-Tour">Auto Tour</button>
         <button data-cam="hero" class="active">Hero</button>
         <button data-cam="elevation">Elev</button>
         <button data-cam="side">Side</button>
@@ -807,12 +875,24 @@
           <div class="inspector-box" id="inspector-box">
             Click any 3D part or 2D schematic zone to inspect bounds, triangle count &amp; prototype scale.
           </div>
+          <div class="physics-strip" id="physics-strip">
+            <span>MASS: <b id="ph-mass">—</b></span>
+            <span>TIP ANG: <b id="ph-tip">—</b></span>
+            <span>CG-Z: <b id="ph-cg">—</b></span>
+            <span>JOINTS: <b id="ph-joints">—</b></span>
+          </div>
           <div class="cmd-log" id="cmd-log"></div>
         </div>
       </div>
 
       <!-- CENTER TRANSPARENT 3D VIEWPORT -->
       <div class="hud-center">
+        <div class="tour-banner" id="tour-banner">
+          <span class="live-dot"></span>
+          <span id="tour-chapter-label">01 · HERO 3/4 OVERVIEW</span>
+          <div class="tour-progress-track"><div class="tour-progress-fill" id="tour-progress-fill"></div></div>
+          <button id="btn-tour-stop" style="padding:2px 6px;font-size:8.5px;">Stop</button>
+        </div>
         <div class="viewport-corner-meta" id="viewport-corner-meta">
           <div>MODE: <span id="meta-shading">SOLID PBR</span></div>
           <div>CLIP: <span id="meta-clip">OFF</span> · EXPLODE: <span id="meta-explode">0%</span></div>
@@ -1066,14 +1146,31 @@
       perimeter_crane_pedestal: new THREE.Vector3(1.8, 0.8, 0.8),
       slewing_crane_boom: new THREE.Vector3(1.8, 2.5, 0.8),
       fiber_beacon_lighting_array: new THREE.Vector3(0, 3.2, 0),
+      crown_cooling_louver_ring: new THREE.Vector3(0, 9.2, 0),
+      orbital_radar_pedestal: new THREE.Vector3(-1.8, 0.8, -0.8),
+      orbital_radar_dish_array: new THREE.Vector3(-1.8, 2.8, -0.8),
+      // CN-373 Heavy Ore Hauler (12 parts)
       tractor_chassis_axles: new THREE.Vector3(1.5, -0.5, 0),
+      front_steer_axle_bogie: new THREE.Vector3(2.8, -0.8, 0),
       split_nose_cab_body: new THREE.Vector3(2.0, 1.8, 0),
-      tractor_lighting_stack: new THREE.Vector3(2.2, 3.0, 0),
+      cab_engine_nacelle_radiator: new THREE.Vector3(1.8, 2.2, -1.2),
+      tractor_lighting_stack: new THREE.Vector3(2.2, 3.2, 0),
       fifth_wheel_coupler: new THREE.Vector3(0.4, 0.6, 0),
       trailer_bogie_chassis: new THREE.Vector3(-1.2, -0.6, 0),
+      chassis_cryo_fuel_tanks: new THREE.Vector3(-1.0, -1.6, 0),
       ore_dump_hopper_bed: new THREE.Vector3(-1.4, 2.4, 0),
       twin_hydraulic_lift_rams: new THREE.Vector3(-0.4, 1.4, 0),
-      trailer_rear_tailgate: new THREE.Vector3(-2.6, 0.0, 0),
+      trailer_rear_tailgate: new THREE.Vector3(-2.6, -0.3, 0),
+      rear_tailgate_swing_gate: new THREE.Vector3(-3.2, 1.6, 0),
+      // UEG Command Crawler (8 parts)
+      armored_track_pontoons: new THREE.Vector3(0, -1.0, 0),
+      chassis_suspension_frame: new THREE.Vector3(0, -0.2, 0),
+      pressurized_command_cabin: new THREE.Vector3(1.2, 1.4, 0),
+      rear_reactor_generator_pack: new THREE.Vector3(-1.2, 1.4, 0),
+      hull_beacon_lightbar: new THREE.Vector3(1.2, 2.6, 0),
+      turret_azimuth_ring: new THREE.Vector3(0.6, 2.4, 0),
+      orbital_lidar_turret: new THREE.Vector3(0.6, 3.6, 0),
+      cryo_core_drill_mast: new THREE.Vector3(-1.8, 2.8, 0),
       anchor_concrete_pad: new THREE.Vector3(0, -0.8, 0),
       lattice_tower_mast: new THREE.Vector3(0, 0.6, 0),
       insulator_crossarms: new THREE.Vector3(0, 2.0, 0),
@@ -1786,9 +1883,36 @@
       }
       const dumpBed = currentRoot.getObjectByName('ore_dump_hopper_bed');
       if (dumpBed && baseRotations.has(dumpBed.uuid)) {
-        const tilt = Math.max(0, Math.min(36, (craneDeg + 120) * 0.15));
+        const tilt = Math.max(0, Math.min(36, craneDeg * 0.3));
         const b = baseRotations.get(dumpBed.uuid);
-        dumpBed.rotation.set(b.x, b.y, b.z + THREE.MathUtils.degToRad(tilt));
+        dumpBed.rotation.set(b.x, b.y, b.z - THREE.MathUtils.degToRad(tilt));
+      }
+      const steerAxle = currentRoot.getObjectByName('front_steer_axle_bogie');
+      if (steerAxle && baseRotations.has(steerAxle.uuid)) {
+        const b = baseRotations.get(steerAxle.uuid);
+        steerAxle.rotation.set(b.x, b.y + THREE.MathUtils.degToRad(defDeg * 0.8), b.z);
+      }
+      const swingGate = currentRoot.getObjectByName('rear_tailgate_swing_gate');
+      if (swingGate && baseRotations.has(swingGate.uuid)) {
+        const swing = Math.max(0, Math.min(40, craneDeg * 0.33));
+        const b = baseRotations.get(swingGate.uuid);
+        swingGate.rotation.set(b.x, b.y, b.z + THREE.MathUtils.degToRad(swing));
+      }
+      const radarDish = currentRoot.getObjectByName('orbital_radar_dish_array');
+      if (radarDish && baseRotations.has(radarDish.uuid)) {
+        const b = baseRotations.get(radarDish.uuid);
+        radarDish.rotation.set(b.x, b.y + THREE.MathUtils.degToRad(craneDeg), b.z);
+      }
+      const lidarTurret = currentRoot.getObjectByName('orbital_lidar_turret');
+      if (lidarTurret && baseRotations.has(lidarTurret.uuid)) {
+        const b = baseRotations.get(lidarTurret.uuid);
+        lidarTurret.rotation.set(b.x, b.y + THREE.MathUtils.degToRad(craneDeg), b.z);
+      }
+      const drillMast = currentRoot.getObjectByName('cryo_core_drill_mast');
+      if (drillMast && baseRotations.has(drillMast.uuid)) {
+        const pitch = Math.max(0, Math.min(44, defDeg * 2.2));
+        const b = baseRotations.get(drillMast.uuid);
+        drillMast.rotation.set(b.x, b.y, b.z - THREE.MathUtils.degToRad(pitch));
       }
     }
 
@@ -2032,11 +2156,17 @@
             document.getElementById('hud-subtitle').textContent = 'PERMAFROST HIGH-VOLTAGE & SEARCHLIGHT TOWER';
             document.getElementById('hero-kpi-num').textContent = '500 kV';
             document.getElementById('hero-kpi-unit').textContent = 'CRYO GRID RELAY';
+          } else if (low.includes('crawler') || currentRoot.getObjectByName('orbital_lidar_turret')) {
+            currentAssetKind = 'crawler';
+            document.getElementById('hud-title').textContent = 'UEG COMMAND CRAWLER';
+            document.getElementById('hud-subtitle').textContent = 'ARCTIC MOBILE COMMAND & ICE-CORE SURVEY RIG · 1:1';
+            document.getElementById('hero-kpi-num').textContent = '4×TRK';
+            document.getElementById('hero-kpi-unit').textContent = 'LIDAR + 45° CRYO DRILL';
           } else if (low.includes('base') || currentRoot.getObjectByName('sulawesi03_main_01')) {
             currentAssetKind = 'base_scene';
             document.getElementById('hud-title').textContent = 'SULAWESI 03 BASE';
-            document.getElementById('hud-subtitle').textContent = '13-INSTANCE PERMAFROST COMPLEX · 2.71× REUSE';
-            document.getElementById('hero-kpi-num').textContent = '13';
+            document.getElementById('hud-subtitle').textContent = '16-INSTANCE PERMAFROST COMPLEX · 4 UNIQUE ASSETS';
+            document.getElementById('hero-kpi-num').textContent = '16';
             document.getElementById('hero-kpi-unit').textContent = 'INSTANCED ASSEMBLIES';
           } else {
             currentAssetKind = 'planetary_engine';
@@ -2235,7 +2365,137 @@
     });
 
     // =========================================================================
-    // 11. ANIMATION LOOP (Plasma Pulse + Compass Rose + Live Waveform + Callouts)
+    // 11. MULTI-ANGLE CINEMATIC AUTO-TOUR, PHYSICS LOADER & ASSET SWITCHER
+    // =========================================================================
+    const TOUR_CHAPTERS = [
+      { label: '01 · HERO 3/4 OVERVIEW', dur: 4.5, pos: (c, r, s) => [c.x + r * 1.56, c.y + r * 0.86, c.z + r * 1.56], tgt: (c, s) => [c.x, c.y + s.y * 0.04, c.z], explode: 0, def: 0, crane: 0, callouts: false },
+      { label: '02 · ELEVATION 3.2:1 PROFILE', dur: 4.0, pos: (c, r, s) => [c.x + r * 0.25, c.y + r * 0.14, c.z + r * 2.10], tgt: (c, s) => [c.x, c.y, c.z], explode: 0, def: 0, crane: 0, callouts: false },
+      { label: '03 · SHOULDER & HYDRAULIC BAYS', dur: 4.5, pos: (c, r, s) => [c.x + r * 0.86, c.y + r * 0.56, c.z + r * 0.68], tgt: (c, s) => [c.x + s.x * 0.14, c.y + s.y * 0.12, c.z + s.z * 0.08], explode: 0, def: 0, crane: 0, callouts: true },
+      { label: '04 · 84-NOZZLE CROWN & CORE', dur: 4.5, pos: (c, r, s) => [c.x + r * 0.24, c.y + s.y * 1.55, c.z + r * 0.48], tgt: (c, s) => [c.x, c.y + s.y * 0.34, c.z], explode: 0, def: 16, crane: 45, callouts: false },
+      { label: '05 · EXPLODED SEMANTIC TEARDOWN', dur: 5.0, pos: (c, r, s) => [c.x - r * 1.38, c.y + r * 0.96, c.z + r * 1.48], tgt: (c, s) => [c.x, c.y + s.y * 0.26, c.z], explode: 42, def: -15, crane: -60, callouts: true },
+      { label: '06 · FULL PLAN & RE-ASSEMBLY', dur: 4.2, pos: (c, r, s) => [c.x, c.y + r * 2.38, c.z + 0.08], tgt: (c, s) => [c.x, c.y, c.z], explode: 0, def: 0, crane: 0, callouts: false },
+    ];
+    let tourActive = false;
+    let tourElapsed = 0;
+    let tourChapterIdx = -1;
+    const tourStartPos = new THREE.Vector3();
+    const tourStartTgt = new THREE.Vector3();
+    let tourStartExplode = 0;
+
+    function startTour() {
+      if (!currentRoot) return;
+      tourActive = true;
+      tourElapsed = 0;
+      tourChapterIdx = -1;
+      controls.autoRotate = false;
+      document.getElementById('btn-orbit').classList.remove('active');
+      document.getElementById('btn-tour').classList.add('active');
+      document.getElementById('tour-banner').classList.add('active');
+      logCmd('auto_tour(START)');
+    }
+
+    function stopTour() {
+      if (!tourActive) return;
+      tourActive = false;
+      document.getElementById('btn-tour').classList.remove('active');
+      document.getElementById('tour-banner').classList.remove('active');
+      logCmd('auto_tour(STOP)');
+    }
+
+    function stepAutoTour(dt) {
+      if (!tourActive || !currentRoot) return;
+      const totalDur = TOUR_CHAPTERS.reduce((a, b) => a + b.dur, 0);
+      tourElapsed = (tourElapsed + dt) % totalDur;
+      let acc = 0;
+      let idx = 0;
+      let localT = 0;
+      for (let i = 0; i < TOUR_CHAPTERS.length; i++) {
+        if (tourElapsed < acc + TOUR_CHAPTERS[i].dur) {
+          idx = i;
+          localT = (tourElapsed - acc) / TOUR_CHAPTERS[i].dur;
+          break;
+        }
+        acc += TOUR_CHAPTERS[i].dur;
+      }
+      const ch = TOUR_CHAPTERS[idx];
+      if (idx !== tourChapterIdx) {
+        tourChapterIdx = idx;
+        tourStartPos.copy(camera.position);
+        tourStartTgt.copy(controls.target);
+        tourStartExplode = Number(explodeSlider.value);
+        document.getElementById('tour-chapter-label').textContent = ch.label;
+        calloutsOn = ch.callouts;
+        document.getElementById('btn-callouts').classList.toggle('active', calloutsOn);
+        if (!calloutsOn) calloutSvg.innerHTML = '';
+      }
+      // Smooth cubic ease-in-out
+      const ease = localT < 0.5 ? 4 * localT * localT * localT : 1 - Math.pow(-2 * localT + 2, 3) / 2;
+      const goalPos = new THREE.Vector3(...ch.pos(modelCenter, modelRadius, modelSize));
+      const goalTgt = new THREE.Vector3(...ch.tgt(modelCenter, modelSize));
+      camera.position.lerpVectors(tourStartPos, goalPos, ease);
+      controls.target.lerpVectors(tourStartTgt, goalTgt, ease);
+
+      const curExp = Math.round(tourStartExplode + (ch.explode - tourStartExplode) * ease);
+      explodeSlider.value = String(curExp);
+      explodeVal.textContent = `${curExp}%`;
+      applyExplosion(curExp / 100);
+
+      deflectorSlider.value = String(Math.round(ch.def * ease));
+      craneSlider.value = String(Math.round(ch.crane * ease));
+      applyKinematics();
+
+      document.getElementById('tour-progress-fill').style.width = `${Math.round((tourElapsed / totalDur) * 100)}%`;
+    }
+
+    document.getElementById('btn-tour').addEventListener('click', () => {
+      if (tourActive) stopTour(); else startTour();
+    });
+    document.getElementById('btn-tour-stop').addEventListener('click', stopTour);
+    controls.addEventListener('start', () => { if (tourActive) stopTour(); });
+
+    // Built-in showcase asset switcher (works seamlessly in both repo root and 05_web_glb/)
+    const ASSET_CATALOG = {
+      sulawesi03: { glb: 'sulawesi03_planetary_engine.glb', parts: 'planetary_engine_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_planetary_engine.glb', altParts: '/examples/planetary-engine/parts.json' },
+      cn373: { glb: 'cn373_ore_hauler.glb', parts: 'cn373_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/cn373_ore_hauler.glb', altParts: '/examples/cn373-ore-hauler/parts.json' },
+      pylon: { glb: 'permafrost_relay_pylon.glb', parts: 'pylon_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/permafrost_relay_pylon.glb', altParts: '/examples/permafrost-relay-pylon/parts.json' },
+      crawler: { glb: 'ueg_command_crawler.glb', parts: 'crawler_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/ueg_command_crawler.glb', altParts: '/examples/ueg-command-crawler/parts.json' },
+      base_scene: { glb: 'sulawesi03_base_scene.glb', parts: '', altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_base_scene.glb', altParts: '' },
+    };
+
+    let physicsBundle = null;
+    function updatePhysicsStrip(projectKey) {
+      if (!physicsBundle) return;
+      const entry = physicsBundle[projectKey] || Object.values(physicsBundle).find((v) => v && v.project_id && projectKey.includes(v.project_id.slice(0, 5)));
+      if (!entry || !entry.assembly_mass_properties) return;
+      const mp = entry.assembly_mass_properties;
+      const massT = mp.mass_effective_model_kg >= 1000
+        ? `${(mp.mass_effective_model_kg / 1000).toFixed(1)} t`
+        : `${mp.mass_effective_model_kg.toFixed(0)} kg`;
+      document.getElementById('ph-mass').textContent = massT;
+      document.getElementById('ph-tip').textContent = `${mp.static_tip_over_angle_deg}°`;
+      document.getElementById('ph-cg').textContent = `${mp.center_of_gravity_m[2].toFixed(2)} m`;
+      const sweeps = entry.kinematic_sweeps || [];
+      const okCount = sweeps.filter((s) => s.all_clear).length;
+      document.getElementById('ph-joints').textContent = `${okCount}/${sweeps.length} CLEAR`;
+    }
+
+    document.getElementById('asset-switcher').addEventListener('change', async (ev) => {
+      const key = ev.target.value;
+      if (!key || !ASSET_CATALOG[key]) return;
+      stopTour();
+      const item = ASSET_CATALOG[key];
+      const inDemoWeb = window.location.pathname.includes('05_web_glb');
+      const glbUrl = inDemoWeb ? item.glb : item.altGlb;
+      const partsUrl = inDemoWeb ? item.parts : item.altParts;
+      if (partsUrl) {
+        fetch(partsUrl).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
+      }
+      loadGlbUrl(glbUrl, glbUrl.split('/').pop());
+      updatePhysicsStrip(key);
+    });
+
+    // =========================================================================
+    // 12. ANIMATION LOOP (Auto-Tour + Plasma Pulse + Compass Rose + Live Waveform + Callouts)
     // =========================================================================
     const clock = new THREE.Clock();
     const compassNeedle = document.getElementById('compass-needle');
@@ -2274,7 +2534,9 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const t = clock.elapsedTime;
+      stepAutoTour(dt);
       controls.update();
 
       // Update live compass rose & azimuth readout
@@ -2304,11 +2566,21 @@
     animate();
 
     // =========================================================================
-    // 12. BOOTSTRAP FROM URL QUERY PARAMS (?preset=...&model=...&parts=...)
+    // 13. BOOTSTRAP FROM URL QUERY PARAMS (?preset=...&model=...&parts=...&physics=...&tour=1)
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const initPreset = params.get('preset') || 'sand';
     applyPreset(initPreset, true);
+
+    const physicsParam = params.get('physics') || (window.location.pathname.includes('05_web_glb') ? 'physics_summary.json' : '');
+    if (physicsParam) {
+      fetch(physicsParam).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (d) {
+          physicsBundle = d;
+          updatePhysicsStrip(currentAssetKind === 'planetary_engine' ? 'sulawesi03' : currentAssetKind);
+        }
+      }).catch(() => {});
+    }
 
     const partsParam = params.get('parts');
     if (partsParam) {
@@ -2317,6 +2589,9 @@
     const modelParam = params.get('model');
     if (modelParam) {
       loadGlbUrl(modelParam, modelParam.split('/').pop());
+    }
+    if (params.get('tour') === '1') {
+      setTimeout(startTour, 1200);
     }
   </script>
 </body>

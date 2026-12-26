@@ -1083,6 +1083,481 @@ def _build_fiber_beacon_lighting_array(
 
 
 # ---------------------------------------------------------------------------
+# 6. orbital_radar_pedestal (Asset Part 25, on phi_3 = pi -> (-13.80, 0.0))
+# ---------------------------------------------------------------------------
+
+
+def _build_orbital_radar_pedestal(
+    part_spec: dict[str, Any],
+    section_id: str,
+    collection: Any,
+    materials: dict[str, Any],
+    detail: dict[str, Any],
+) -> Any:
+    """Armored UEG orbital radar bastion pedestal tower seated on phi_3 crater rim.
+
+    Material slots: 0=armor_gunmetal, 1=dark_chassis_steel, 2=hydraulic_titanium, 3=safety_ochre_yellow.
+    Bounds: AABB [-14.22, -0.42, 0.930] .. [-13.38, 0.42, 1.720].
+    Exact flat bottom Z = 0.930 (+0.008 m above crater_perimeter_ring phi_3 bastion Z = 0.922);
+    exact flat top azimuth bearing flange Z = 1.720 (iface_radar_azimuth).
+    """
+    bm = bmesh.new()
+    is_hero = bool(detail.get("is_hero", False))
+
+    cx, cy = -13.800, 0.000
+    pivot_xy = (cx, cy)
+    ang = kit.phi_k(3)  # math.pi (-X outward)
+    seg_cyl = 20 if is_hero else 12
+    seg_oct = 8
+
+    # 1. Heavy bolted dark-steel octagonal anchor baseplate (Z = 0.930..0.992, R = 0.405 <= 0.420)
+    kit.add_cylinder_pts(
+        bm,
+        (cx, cy, 0.930),
+        (cx, cy, 0.992),
+        0.405,
+        0.398,
+        segments=seg_cyl,
+        mat_idx=1,
+    )
+
+    # 2. Ochre-yellow hazard skirt collar (Z = 0.992..1.046, R = 0.388)
+    kit.add_cylinder_pts(
+        bm,
+        (cx, cy, 0.992),
+        (cx, cy, 1.046),
+        0.388,
+        0.376,
+        segments=seg_cyl,
+        mat_idx=3,
+    )
+
+    # 3. Tapered armored gunmetal octagonal radar bastion pedestal housing (Z = 1.046..1.585)
+    kit.add_cylinder_pts(
+        bm,
+        (cx, cy, 1.046),
+        (cx, cy, 1.585),
+        0.365,
+        0.285,
+        segments=seg_oct,
+        mat_idx=0,
+    )
+
+    # 4. Four corner chamfered dark-steel structural buttress fins (strictly inside +/-0.40 AABB)
+    for sx, sy in ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)):
+        p_b = _crane_world(pivot_xy, ang, sx * 0.275, sy * 0.275, 1.042)
+        p_t = _crane_world(pivot_xy, ang, sx * 0.205, sy * 0.205, 1.588)
+        kit.add_strut_beam(bm, p_b, p_t, 0.072, 0.072, mat_idx=1)
+
+    # 5. Inward-facing armored telemetry access hatch box (facing engine crater at u = -0.31 -> +X)
+    _add_crane_box(
+        bm,
+        pivot_xy,
+        ang,
+        u=-0.305,
+        v=0.0,
+        z=1.315,
+        du=0.085,
+        dv=0.220,
+        dz=0.340,
+        mat_idx=1,
+    )
+    _add_crane_box(
+        bm,
+        pivot_xy,
+        ang,
+        u=-0.345,
+        v=0.0,
+        z=1.315,
+        du=0.025,
+        dv=0.160,
+        dz=0.260,
+        mat_idx=2,
+    )
+
+    # 6. Upper telemetry service gallery collar + dark azimuth raceway + brushed-titanium top flange (Z = 1.720)
+    kit.add_cylinder_pts(
+        bm,
+        (cx, cy, 1.585),
+        (cx, cy, 1.638),
+        0.338,
+        0.330,
+        segments=seg_cyl,
+        mat_idx=0,
+    )
+    kit.add_cylinder_pts(
+        bm,
+        (cx, cy, 1.638),
+        (cx, cy, 1.688),
+        0.286,
+        0.276,
+        segments=seg_cyl,
+        mat_idx=1,
+    )
+    kit.add_cylinder_pts(
+        bm,
+        (cx, cy, 1.688),
+        (cx, cy, 1.720),
+        0.256,
+        0.256,
+        segments=seg_cyl,
+        mat_idx=2,
+    )
+
+    if is_hero:
+        # Hero baseplate anchor bolts & azimuth flange bolts
+        for i in range(8):
+            ba = 2.0 * math.pi * i / 8.0
+            bx = cx + 0.365 * math.cos(ba)
+            by = cy + 0.365 * math.sin(ba)
+            kit.add_cylinder_pts(bm, (bx, by, 1.046), (bx, by, 1.074), 0.018, 0.018, segments=6, mat_idx=1)
+        for i in range(12):
+            ba = 2.0 * math.pi * i / 12.0
+            bx = cx + 0.270 * math.cos(ba)
+            by = cy + 0.270 * math.sin(ba)
+            kit.add_cylinder_pts(bm, (bx, by, 1.688), (bx, by, 1.706), 0.012, 0.012, segments=6, mat_idx=1)
+        # Twin side armored telemetry umbilical risers & cooling louver fins
+        for side in (-1.0, 1.0):
+            p0 = _crane_world(pivot_xy, ang, 0.0, side * 0.345, 1.048)
+            p1 = _crane_world(pivot_xy, ang, 0.0, side * 0.295, 1.585)
+            kit.add_cylinder_pts(bm, p0, p1, 0.024, 0.024, segments=8, mat_idx=2)
+            for z_fin in (1.16, 1.26, 1.36, 1.46):
+                _add_crane_box(
+                    bm,
+                    pivot_xy,
+                    ang,
+                    u=0.295,
+                    v=side * 0.10,
+                    z=z_fin,
+                    du=0.045,
+                    dv=0.12,
+                    dz=0.026,
+                    mat_idx=1,
+                )
+
+    return kit.finalize_part(
+        bm,
+        part_spec=part_spec,
+        section_id=section_id,
+        collection=collection,
+        materials=materials,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 7. orbital_radar_dish_array (Asset Part 26, articulated azimuth -120..+120 deg)
+# ---------------------------------------------------------------------------
+
+
+def _add_parabolic_dish_shell(
+    bm: Any,
+    *,
+    apex_w: Vector,
+    n_dir: Vector,
+    t_dir: Vector,
+    s_dir: Vector,
+    r_dish: float,
+    depth: float,
+    thick: float,
+    seg_rad: int,
+    seg_circ: int,
+    front_mat: int = 0,
+    back_mat: int = 1,
+) -> None:
+    """Build a closed watertight parabolic reflector dish shell with real wall thickness.
+
+    Avoids pole degeneracy by capping the central hub at `r_min = 0.045 m`.
+    """
+    r_min = 0.045
+    front_rings: list[list[Any]] = []
+    back_rings: list[list[Any]] = []
+
+    for ri in range(seg_rad + 1):
+        frac = ri / seg_rad
+        rho = r_min + (r_dish - r_min) * frac
+        u_par = (rho / r_dish) ** 2
+        d_front = depth * u_par
+        d_back = d_front - thick
+        f_ring: list[Any] = []
+        b_ring: list[Any] = []
+        for ci in range(seg_circ):
+            phi = 2.0 * math.pi * ci / seg_circ
+            rad_v = t_dir * math.sin(phi) + s_dir * math.cos(phi)
+            pf = apex_w + rad_v * rho + n_dir * d_front
+            pb = apex_w + rad_v * rho + n_dir * d_back
+            f_ring.append(bm.verts.new(pf))
+            b_ring.append(bm.verts.new(pb))
+        front_rings.append(f_ring)
+        back_rings.append(b_ring)
+
+    # Front parabolic reflector surface (outward normal +n_dir)
+    for ri in range(seg_rad):
+        ra, rb = front_rings[ri], front_rings[ri + 1]
+        for ci in range(seg_circ):
+            cj = (ci + 1) % seg_circ
+            kit._new_face(bm, (ra[ci], rb[ci], rb[cj], ra[cj]), front_mat)
+
+    # Back structural backing shell (outward normal -n_dir)
+    for ri in range(seg_rad):
+        ra, rb = back_rings[ri], back_rings[ri + 1]
+        for ci in range(seg_circ):
+            cj = (ci + 1) % seg_circ
+            kit._new_face(bm, (ra[ci], ra[cj], rb[cj], rb[ci]), back_mat)
+
+    # Outer rim edge strip connecting front_rings[-1] to back_rings[-1]
+    fr_out, br_out = front_rings[-1], back_rings[-1]
+    for ci in range(seg_circ):
+        cj = (ci + 1) % seg_circ
+        kit._new_face(bm, (fr_out[ci], br_out[ci], br_out[cj], fr_out[cj]), back_mat)
+
+    # Cap central front & back hub discs cleanly
+    kit._new_face(bm, list(reversed(front_rings[0])), front_mat)
+    kit._new_face(bm, list(back_rings[0]), back_mat)
+
+
+def _build_orbital_radar_dish_array(
+    part_spec: dict[str, Any],
+    section_id: str,
+    collection: Any,
+    materials: dict[str, Any],
+    detail: dict[str, Any],
+) -> Any:
+    """Articulated UEG parabolic orbital guidance radar dish, lattice ribs & dual feed horn on phi_3.
+
+    Material slots:
+      0 = hydraulic_titanium
+      1 = dark_chassis_steel
+      2 = armor_gunmetal
+      3 = safety_ochre_yellow
+      4 = aviation_beacon_red
+
+    Pivot: [-13.800, 0.000, 1.728].
+    Bounds: Z-cylinder center=[-13.800, 0.000, 2.189], R <= 0.95, Z in [1.728, 2.650].
+    Articulation #4 (orbital_radar_azimuth): rotates cleanly across [-120, 0, +120] deg.
+    """
+    bm = bmesh.new()
+    is_hero = bool(detail.get("is_hero", False))
+
+    px, py, pz = -13.800, 0.000, 1.728
+    pivot_xy = (px, py)
+    # Rest pose faces outward-skyward along phi_3 (-X)
+    ang = kit.phi_k(3)
+    seg_cyl = 18 if is_hero else 10
+    seg_rod = 10 if is_hero else 6
+
+    # 1. Rotary dark-steel azimuth bearing ring (exact flat bottom Z = 1.728) & armored turntable deck
+    kit.add_cylinder_pts(
+        bm,
+        (px, py, pz),
+        (px, py, 1.788),
+        0.256,
+        0.256,
+        segments=seg_cyl,
+        mat_idx=1,
+    )
+    _add_crane_box(
+        bm,
+        pivot_xy,
+        ang,
+        u=-0.04,
+        v=0.0,
+        z=1.832,
+        du=0.56,
+        dv=0.48,
+        dz=0.088,
+        mat_idx=2,
+    )
+
+    # 2. Rear transceiver equipment module & counterweight block (u = -0.34..-0.10, Z = 1.84..2.06)
+    _add_crane_box(
+        bm,
+        pivot_xy,
+        ang,
+        u=-0.22,
+        v=0.0,
+        z=1.965,
+        du=0.26,
+        dv=0.40,
+        dz=0.185,
+        mat_idx=1,
+    )
+    # Subtle ochre safety trim stripe on rear counterweight
+    _add_crane_box(
+        bm,
+        pivot_xy,
+        ang,
+        u=-0.355,
+        v=0.0,
+        z=1.965,
+        du=0.020,
+        dv=0.36,
+        dz=0.056,
+        mat_idx=3,
+    )
+
+    # 3. Twin heavy elevation yoke fork arms rising to elevation trunnion axle (Z = 2.13)
+    for side in (-1.0, 1.0):
+        p_y0 = _crane_world(pivot_xy, ang, 0.02, side * 0.22, 1.870)
+        p_y1 = _crane_world(pivot_xy, ang, 0.05, side * 0.20, 2.145)
+        kit.add_strut_beam(bm, p_y0, p_y1, 0.095, 0.075, mat_idx=2)
+    # Brushed-titanium elevation axle drum
+    kit.add_cylinder_pts(
+        bm,
+        _crane_world(pivot_xy, ang, 0.05, -0.255, 2.130),
+        _crane_world(pivot_xy, ang, 0.05, 0.255, 2.130),
+        0.048,
+        0.048,
+        segments=seg_cyl,
+        mat_idx=0,
+    )
+    # Elevation hydraulic pitch actuator (rear turntable -> dish backing cradle)
+    p_el0 = _crane_world(pivot_xy, ang, -0.14, 0.0, 2.055)
+    p_elm = _crane_world(pivot_xy, ang, -0.07, 0.0, 2.195)
+    p_el1 = _crane_world(pivot_xy, ang, -0.01, 0.0, 2.310)
+    kit.add_cylinder_pts(bm, p_el0, p_elm, 0.032, 0.030, segments=seg_rod, mat_idx=1)
+    kit.add_cylinder_pts(bm, p_elm, p_el1, 0.020, 0.020, segments=seg_rod, mat_idx=0)
+
+    # 4. Parabolic UEG orbital guidance radar dish (pitched skyward at 34 deg elevation)
+    # Local orthonormal basis for the dish:
+    #   n_dir = dish bore axis pointing outward (+u) & skyward (+z)
+    #   s_dir = horizontal lateral (+v)
+    #   t_dir = upward-backward in dish plane (n_dir x s_dir = -t_dir -> right-handed: s_dir x t_dir = n_dir!)
+    elev = math.radians(34.0)
+    ce, se = math.cos(elev), math.sin(elev)
+    u_hat = Vector((math.cos(ang), math.sin(ang), 0.0))
+    v_hat = Vector((-math.sin(ang), math.cos(ang), 0.0))
+    z_hat = Vector((0.0, 0.0, 1.0))
+
+    n_dir = (u_hat * ce + z_hat * se).normalized()
+    s_dir = v_hat
+    t_dir = (-u_hat * se + z_hat * ce).normalized()
+
+    apex_w = _crane_world(pivot_xy, ang, 0.06, 0.0, 2.125)
+    r_dish = 0.500
+    depth = 0.130
+    thick = 0.032
+    seg_rad = 5 if is_hero else 3
+    seg_circ = 24 if is_hero else 12
+
+    _add_parabolic_dish_shell(
+        bm,
+        apex_w=apex_w,
+        n_dir=n_dir,
+        t_dir=t_dir,
+        s_dir=s_dir,
+        r_dish=r_dish,
+        depth=depth,
+        thick=thick,
+        seg_rad=seg_rad,
+        seg_circ=seg_circ,
+        front_mat=0,
+        back_mat=1,
+    )
+
+    # 5. Lattice reflector ribs & rear structural backing ring behind the parabolic dish
+    n_ribs = 12 if is_hero else 8
+    hub_back = apex_w - n_dir * (thick + 0.055)
+    kit.add_cylinder_pts(bm, hub_back, apex_w - n_dir * (thick - 0.005), 0.135, 0.145, segments=seg_cyl, mat_idx=2)
+
+    ring_back_pts: list[Vector] = []
+    for ri in range(n_ribs):
+        phi = 2.0 * math.pi * ri / n_ribs
+        rad_v = t_dir * math.sin(phi) + s_dir * math.cos(phi)
+        p_rim_back = apex_w + rad_v * (r_dish * 0.94) + n_dir * (depth * (0.94 ** 2) - thick - 0.012)
+        p_mid_back = apex_w + rad_v * (r_dish * 0.58) + n_dir * (depth * (0.58 ** 2) - thick - 0.052)
+        ring_back_pts.append(p_mid_back)
+        # Radial lattice backing rib from central rear hub out to dish perimeter
+        kit.add_strut_beam(bm, hub_back, p_mid_back, 0.024, 0.026, mat_idx=1)
+        kit.add_strut_beam(bm, p_mid_back, p_rim_back, 0.020, 0.022, mat_idx=1)
+        if is_hero:
+            # Fine diagonal lattice rib brace from mid-node to front-back shell rim
+            p_inner_rib = apex_w + rad_v * (r_dish * 0.34) + n_dir * (depth * (0.34 ** 2) - thick)
+            kit.add_strut_beam(bm, p_inner_rib, p_mid_back, 0.015, 0.015, mat_idx=2)
+
+    # Concentric structural backing truss ring linking all mid-rib nodes
+    for ri in range(n_ribs):
+        rj = (ri + 1) % n_ribs
+        kit.add_strut_beam(bm, ring_back_pts[ri], ring_back_pts[rj], 0.020, 0.022, mat_idx=2)
+
+    # 6. Dual Orbital Guidance Feed Horn Assembly + 4 quadrupod feed-support struts
+    focus_w = apex_w + n_dir * 0.415
+    # Central feed-horn junction housing
+    kit.add_cylinder_pts(
+        bm,
+        focus_w - n_dir * 0.055,
+        focus_w + n_dir * 0.045,
+        0.052,
+        0.046,
+        segments=seg_rod,
+        mat_idx=1,
+    )
+    # Dual coaxial brushed-titanium feed horns (offset +/- 0.048 along s_dir)
+    for side in (-1.0, 1.0):
+        fh_c = focus_w + s_dir * (side * 0.046)
+        kit.add_cylinder_pts(
+            bm,
+            fh_c - n_dir * 0.068,
+            fh_c + n_dir * 0.072,
+            0.028,
+            0.020,
+            segments=seg_rod,
+            mat_idx=0,
+        )
+        # Flared emitter horn cup facing back into parabolic reflector
+        kit.add_cylinder_pts(
+            bm,
+            fh_c - n_dir * 0.088,
+            fh_c - n_dir * 0.062,
+            0.036,
+            0.026,
+            segments=seg_rod,
+            mat_idx=0,
+        )
+
+    # 4 slender brushed-titanium quadrupod feed support struts from dish perimeter to focus pod
+    for deg_q in (45.0, 135.0, 225.0, 315.0):
+        phi_q = math.radians(deg_q)
+        rad_q = t_dir * math.sin(phi_q) + s_dir * math.cos(phi_q)
+        p_foot = apex_w + rad_q * (r_dish * 0.88) + n_dir * (depth * (0.88 ** 2) - 0.004)
+        p_top = focus_w + rad_q * 0.042 - n_dir * 0.010
+        kit.add_strut_beam(bm, p_foot, p_top, 0.016, 0.016, mat_idx=0)
+
+    # Top-crest calibration fin & red aviation warning strobe tip (strictly Z <= 2.642 < 2.650!)
+    p_crest = apex_w + t_dir * r_dish + n_dir * (depth - 0.012)
+    kit.add_cylinder_pts(
+        bm,
+        p_crest - z_hat * 0.008,
+        p_crest + z_hat * 0.024,
+        0.022,
+        0.018,
+        segments=8,
+        mat_idx=1,
+    )
+    kit.add_cylinder_pts(
+        bm,
+        p_crest + z_hat * 0.022,
+        p_crest + z_hat * 0.042,
+        0.016,
+        0.010,
+        segments=8,
+        mat_idx=4,
+    )
+
+    obj = kit.finalize_part(
+        bm,
+        part_spec=part_spec,
+        section_id=section_id,
+        collection=collection,
+        materials=materials,
+    )
+    if detail.get("shot_mode"):
+        radar_deg = float(detail.get("radar_azimuth_deg", 0.0))
+        if abs(radar_deg) > 1e-6:
+            obj.rotation_euler = (0.0, 0.0, math.radians(radar_deg))
+    return obj
+
+
+# ---------------------------------------------------------------------------
 # Public Section Entrypoint
 # ---------------------------------------------------------------------------
 
@@ -1095,7 +1570,7 @@ def build_section(
     seed: int = 42,
     detail: dict[str, Any] | None = None,
 ) -> list[Any]:
-    """Build all 5 parts of Section 40_gantry_logistics deterministically."""
+    """Build all 7 parts of Section 40_gantry_logistics deterministically."""
     _ = (interfaces, seed)
     detail = detail or kit.get_detail_profile("standard")
     pmap = _part_map(section)
@@ -1130,6 +1605,18 @@ def build_section(
         objs.append(
             _build_fiber_beacon_lighting_array(
                 pmap["fiber_beacon_lighting_array"], sid, collection, materials, detail
+            )
+        )
+    if "orbital_radar_pedestal" in pmap:
+        objs.append(
+            _build_orbital_radar_pedestal(
+                pmap["orbital_radar_pedestal"], sid, collection, materials, detail
+            )
+        )
+    if "orbital_radar_dish_array" in pmap:
+        objs.append(
+            _build_orbital_radar_dish_array(
+                pmap["orbital_radar_dish_array"], sid, collection, materials, detail
             )
         )
     return objs

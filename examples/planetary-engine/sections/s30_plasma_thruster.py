@@ -364,15 +364,15 @@ def _build_thruster_outer_crown_wall(
                     )
 
         # 6. Recessed twin horizontally-slatted dark metallic radiator louver boxes per sector
-        # Strictly outside R = 4.220: r_in = 4.246 over 11 deg (cos(5.5 deg)*4.246 = 4.2265 > 4.220)
+        # Strictly outside R = 4.220 and Z <= 8.412 (exact 0.008 m standoff below crown_cooling_louver_ring Z=8.420!)
         box_centers_deg = (-10.5, 10.5)
         box_half_deg = 5.4
         z_box_bot = 7.780
-        z_box_top = 8.620
+        z_box_top = 8.412
         slat_zs = (
-            (7.84, 7.96, 8.08, 8.20, 8.32, 8.44, 8.55)
+            (7.83, 7.93, 8.03, 8.13, 8.23, 8.33)
             if is_hero
-            else (7.86, 8.08, 8.30, 8.52)
+            else (7.85, 8.02, 8.19, 8.35)
         )
         for c_deg in box_centers_deg:
             ba0 = pk + math.radians(c_deg - box_half_deg)
@@ -992,23 +992,28 @@ def _build_aerospike_sector_clusters(
     r_deck_mid = 2.620
     r_deck_out = 4.040              # crisp dark perimeter moat inside R=4.252 blast wall (NO blue perimeter strip!)
 
-    # Exact 12 bold chunky conical sub-nozzles per bay: (r, lat, r_base, r_top, z_top, wall_thick)
+    # Exact 12 enlarged (+18-20% bell radii) bold conical sub-nozzles per bay:
+    # (r, lat, r_base, r_top, z_top, wall_thick) — zero self-overlap, clear of dividers, R <= 4.04, Z <= 8.678
     bay_nozzles: list[tuple[float, float, float, float, float, float]] = []
-    # Rank 1 (2 inner): Z = 8.22..8.52, r_base=0.17, r_top=0.125, wall_thick=0.042
+    # Rank 1 (2 inner): Z = 8.22..8.535, r_base=0.204 (+20%), r_top=0.150, wall_thick=0.048
     for s in (-1.0, 1.0):
-        bay_nozzles.append((1.84, s * 0.245, 0.170, 0.125, 8.520, 0.042))
-    # Rank 2 (4 mid): 2 towering inner (Z = 8.22..8.678, r_base=0.215, r_top=0.155, wall_thick=0.050)
-    #               + 2 outer edge    (Z = 8.22..8.520, r_base=0.165, r_top=0.120, wall_thick=0.042)
+        bay_nozzles.append((1.86, s * 0.260, 0.204, 0.150, 8.535, 0.048))
+    # Rank 2 (4 mid): 2 commanding inner (Z = 8.22..8.678, r_base=0.255 (+19%), r_top=0.186, wall_thick=0.058)
+    #               + 2 outer edge       (Z = 8.22..8.535, r_base=0.198 (+20%), r_top=0.144, wall_thick=0.048)
     for s in (-1.0, 1.0):
-        bay_nozzles.append((2.58, s * 0.270, 0.215, 0.155, 8.678, 0.050))
-        bay_nozzles.append((2.66, s * 0.695, 0.165, 0.120, 8.520, 0.042))
-    # Rank 3 (6 outer arc): Z = 8.22..8.56 / 8.52 / 8.48, r_base=0.18, r_top=0.130, wall_thick=0.045
-    for deg_off, z_top in ((3.4, 8.560), (10.0, 8.520), (16.5, 8.480)):
+        bay_nozzles.append((2.56, s * 0.300, 0.255, 0.186, 8.678, 0.058))
+        bay_nozzles.append((2.84, s * 0.745, 0.198, 0.144, 8.535, 0.048))
+    # Rank 3 (6 outer staggered chevron arc): r_base=0.212 (+18%), r_top=0.154, wall_thick=0.052
+    for r_arc, deg_off, z_top in (
+        (3.70, 3.9, 8.575),
+        (3.46, 10.6, 8.535),
+        (3.71, 17.0, 8.495),
+    ):
         rad_off = math.radians(deg_off)
         for s in (-1.0, 1.0):
-            r_loc = 3.60 * math.cos(rad_off)
-            lat_loc = s * 3.60 * math.sin(rad_off)
-            bay_nozzles.append((r_loc, lat_loc, 0.180, 0.130, z_top, 0.045))
+            r_loc = r_arc * math.cos(rad_off)
+            lat_loc = s * r_arc * math.sin(rad_off)
+            bay_nozzles.append((r_loc, lat_loc, 0.212, 0.154, z_top, 0.052))
 
     assert len(bay_nozzles) == 12
 
@@ -1024,8 +1029,8 @@ def _build_aerospike_sector_clusters(
         slot_half = 0.054
         for side in (-1.0, 1.0):
             ang_in = side * math.radians(15.2)
-            ang_mid = side * math.radians(18.6)
-            ang_out = side * math.radians(19.8)
+            ang_mid = side * math.radians(19.2)
+            ang_out = side * math.radians(20.6)
 
             pts_bot = [
                 kit.local_to_world(r_deck_in, side * slot_half, z_deck_bot, pk),
@@ -1762,6 +1767,146 @@ def _build_vector_deflector_louvers(
 
 
 # ---------------------------------------------------------------------------
+# Part 7 (Asset Part 24): crown_cooling_louver_ring
+# ---------------------------------------------------------------------------
+
+
+def _build_crown_cooling_louver_ring(
+    part_spec: dict[str, Any],
+    section_id: str,
+    collection: Any,
+    materials: dict[str, Any],
+    is_hero: bool,
+) -> Any:
+    """14-bay recessed horizontal slatted cobalt-blue uplight intake louver ring.
+
+    Materials: 0=dark_chassis_steel, 1=plasma_core_blue, 2=hydraulic_titanium.
+    Bounds: Z-cylinder R in [4.218, 4.244], Z in [8.420, 8.920].
+    Sits strictly inside `thruster_outer_crown_wall` inner chord apothem (>= 4.2395) via R_out = 4.236,
+    and rests +0.008 m above the lower dark louver boxes (Z_top = 8.412) so nearest-neighbor gap = 0.008 m!
+    """
+    bm = bmesh.new()
+    bay_arc = 4 if is_hero else 2
+    half_notch_theta = math.radians(4.4)
+    half_notch_phi = math.radians(3.8)
+    edge_pad = math.radians(0.45)
+    jamb_span = math.radians(0.65)
+
+    z_bot = 8.420
+    z_top = 8.920
+    r_in = 4.218
+    r_mid = 4.227
+    r_out = 4.236  # strictly < 4.2395 inner wall chord apothem -> zero BVH collision in both std & hero!
+
+    slat_zs = (
+        (8.468, 8.532, 8.596, 8.660, 8.724, 8.788, 8.852)
+        if is_hero
+        else (8.480, 8.588, 8.696, 8.804)
+    )
+
+    for k in range(N):
+        tk = kit.theta_k(k)
+        pk = kit.phi_k(k)
+        tk_next = kit.theta_k(k + 1)
+
+        panel_spans = (
+            (tk + half_notch_theta + edge_pad, pk - half_notch_phi - edge_pad),
+            (pk + half_notch_phi + edge_pad, tk_next - half_notch_theta - edge_pad),
+        )
+        for a0, a1 in panel_spans:
+            inner_a0 = a0 + jamb_span
+            inner_a1 = a1 - jamb_span
+
+            # 1. Dark steel vertical framing jamb rails (left & right ends of each blast panel louver bay)
+            for ja0, ja1 in ((a0, inner_a0), (inner_a1, a1)):
+                kit.add_sector_annulus(
+                    bm,
+                    r_in=r_in,
+                    r_out=r_out,
+                    z0=z_bot,
+                    z1=z_top,
+                    a0=ja0,
+                    a1=ja1,
+                    arc_segs=1,
+                    mat_idx=0,
+                    inner_mat_idx=0,
+                )
+
+            # 2. Top & bottom dark steel sill/header framing rails (Z=8.420..8.442 & Z=8.898..8.920)
+            for zf0, zf1 in ((z_bot, z_bot + 0.022), (z_top - 0.022, z_top)):
+                kit.add_sector_annulus(
+                    bm,
+                    r_in=r_in,
+                    r_out=r_out,
+                    z0=zf0,
+                    z1=zf1,
+                    a0=inner_a0 + 0.0005,
+                    a1=inner_a1 - 0.0005,
+                    arc_segs=bay_arc,
+                    mat_idx=0,
+                    inner_mat_idx=0,
+                )
+
+            # 3. Recessed cobalt-blue plasma uplight backing strip (mat_idx=1) visible between slats from 3/4 views!
+            kit.add_sector_annulus(
+                bm,
+                r_in=r_mid + 0.002,
+                r_out=r_out,
+                z0=z_bot + 0.024,
+                z1=z_top - 0.024,
+                a0=inner_a0 + 0.001,
+                a1=inner_a1 - 0.001,
+                arc_segs=bay_arc,
+                mat_idx=1,
+                inner_mat_idx=1,
+            )
+
+            # 4. Horizontal slatted intake louver vanes pitched upward so cobalt uplight radiates crisply
+            slat_h = 0.024 if is_hero else 0.032
+            for si, zs in enumerate(slat_zs):
+                kit.add_sector_annulus(
+                    bm,
+                    r_in=r_in,
+                    r_out=r_mid,
+                    z0=zs,
+                    z1=zs + slat_h,
+                    a0=inner_a0 + 0.0015,
+                    a1=inner_a1 - 0.0015,
+                    arc_segs=bay_arc,
+                    r_in_top=r_in + 0.004,
+                    r_out_top=r_mid,
+                    mat_idx=2 if (is_hero and si % 2 == 1) else 0,
+                    inner_mat_idx=2 if (is_hero and si % 2 == 1) else 0,
+                )
+
+            if is_hero:
+                # Hero brushed-titanium vertical divider mullions subdividing each glowing louver bay into thirds
+                for frac in (1.0 / 3.0, 2.0 / 3.0):
+                    am = inner_a0 + (inner_a1 - inner_a0) * frac
+                    mw = math.radians(0.28)
+                    kit.add_sector_annulus(
+                        bm,
+                        r_in=r_in,
+                        r_out=r_mid + 0.001,
+                        z0=z_bot + 0.023,
+                        z1=z_top - 0.023,
+                        a0=am - mw,
+                        a1=am + mw,
+                        arc_segs=1,
+                        mat_idx=2,
+                        inner_mat_idx=2,
+                    )
+
+    return kit.finalize_part(
+        bm,
+        part_spec=part_spec,
+        section_id=section_id,
+        collection=collection,
+        materials=materials,
+    )
+
+
+# ---------------------------------------------------------------------------
 # Section Entrypoint
 # ---------------------------------------------------------------------------
 
@@ -1774,7 +1919,7 @@ def build_section(
     seed: int = 42,
     detail: dict[str, Any] | None = None,
 ) -> list[Any]:
-    """Deterministically build all 6 Mesh Objects of `30_plasma_thruster`."""
+    """Deterministically build all 7 Mesh Objects of `30_plasma_thruster`."""
     _ = (interfaces, seed)
     detail = detail or kit.get_detail_profile("standard")
     is_hero = bool(detail.get("is_hero", False))
@@ -1823,6 +1968,12 @@ def build_section(
                 materials,
                 is_hero,
                 deflector_deg=deflector_deg,
+            )
+        )
+    if "crown_cooling_louver_ring" in parts_by_id:
+        objs.append(
+            _build_crown_cooling_louver_ring(
+                parts_by_id["crown_cooling_louver_ring"], sid, collection, materials, is_hero
             )
         )
 

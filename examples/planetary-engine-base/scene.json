@@ -44,6 +44,16 @@
         "min": [-2.6, -2.6, 0.0],
         "max": [2.6, 2.6, 14.6]
       }
+    },
+    {
+      "asset_id": "ueg_command_crawler",
+      "source_type": "project_dir",
+      "path": "../ueg-command-crawler",
+      "local_bounds": {
+        "shape": "aabb",
+        "min": [-5.3, -2.25, 0.0],
+        "max": [5.3, 2.25, 5.25]
+      }
     }
   ],
   "zones": [
@@ -219,6 +229,33 @@
       "position": [34.0, 0.0, 0.0],
       "rotation_euler_deg": [0.0, 0.0, 180.0],
       "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "crawler_north_01",
+      "asset_id": "ueg_command_crawler",
+      "position": [0.0, 22.5, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 0.4,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "crawler_sw_02",
+      "asset_id": "ueg_command_crawler",
+      "position": [-30.0, -18.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 35.0],
+      "scale": 0.4,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "crawler_se_03",
+      "asset_id": "ueg_command_crawler",
+      "position": [30.0, -18.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 145.0],
+      "scale": 0.4,
       "zone_id": "zone_perimeter_grid",
       "grounded": true
     }

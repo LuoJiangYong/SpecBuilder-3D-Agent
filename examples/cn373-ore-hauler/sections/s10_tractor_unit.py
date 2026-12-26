@@ -1,7 +1,8 @@
-"""Section 10: CN-373 6x6 Tractor Chassis, Asymmetric Split-Nose Cab & Lighting Stack."""
+"""Section 10: CN-373 6x6 Tractor Chassis, Front Steer Bogie, Split-Nose Cab, Engine Nacelle & Lighting Stack."""
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import bmesh  # type: ignore
@@ -25,78 +26,316 @@ def build_section(
     wsegs = int(detail["wheel_segs"])
     spokes = int(detail["spokes"])
     csegs = int(detail["cyl_segs"])
+    tlugs = int(detail["tire_lugs"])
+    hbolts = int(detail["hub_bolts"])
+    is_hero = bool(detail["is_hero"])
     objs: list[Any] = []
 
-    # 1. tractor_chassis_axles (0=cab_dark_armor, 1=tire_rubber, 2=crimson_turbine_rim, 3=dump_ochre_yellow, 4=rail_marker_red)
+    # -------------------------------------------------------------------------
+    # 1. tractor_chassis_axles
+    # Slots: 0=cab_dark_armor, 1=tire_rubber, 2=crimson_turbine_rim,
+    #        3=dump_ochre_yellow, 4=rail_marker_red, 5=gunmetal_undercarriage, 6=hydraulic_chrome
+    # -------------------------------------------------------------------------
     bm = bmesh.new()
-    # Twin longitudinal main frame rails + deck (Z = 0.78..1.672, X = 1.12..9.04)
+    # Twin longitudinal heavy I-beam frame rails:
+    # Rear/mid zone (X=1.12..5.96, Z=0.88..1.48) + high-clearance front zone over steer axle (X=5.96..8.76, Z=1.06..1.48)
     for sy in (-0.82, 0.82):
-        kit.add_box(bm, (5.08, sy, 1.18), (7.92, 0.44, 0.76), mat_idx=0)
-    # Upper flatbed deck strictly topped at Z = 1.672
-    kit.add_box(bm, (5.08, 0.0, 1.566), (7.94, 3.16, 0.212), mat_idx=0)
-    # Side armored fuel/equipment pods between Axle 1 (7.35) & Axle 2 (3.65)
+        # Rear/mid web + upper/lower I-beam flanges
+        kit.add_box(bm, (3.54, sy, 1.18), (4.84, 0.20, 0.56), mat_idx=5)
+        kit.add_box(bm, (3.54, sy, 1.44), (4.84, 0.38, 0.08), mat_idx=0)
+        kit.add_box(bm, (3.54, sy, 0.92), (4.84, 0.38, 0.08), mat_idx=5)
+        # Front arched I-beam section strictly Z >= 1.06 (clear of front steer axle beam Z <= 0.96 & wheels |Y'| >= 1.22)
+        kit.add_box(bm, (7.36, sy, 1.27), (2.82, 0.20, 0.38), mat_idx=5)
+        kit.add_box(bm, (7.36, sy, 1.44), (2.82, 0.36, 0.08), mat_idx=0)
+        kit.add_box(bm, (7.36, sy, 1.10), (2.82, 0.36, 0.08), mat_idx=5)
+
+    # Transverse heavy crossmembers (avoiding the kingpin turret at X=7.35, r=0.28)
+    for cx in (1.28, 2.80, 4.45, 5.88, 8.48):
+        kit.add_box(bm, (cx, 0.0, 1.32), (0.22, 1.36, 0.26), mat_idx=5)
+
+    # Front chassis kingpin bolster crossmember: exact bottom Z = 1.460 (+0.008 m above steer kingpin Z = 1.452)
+    kit.add_box(bm, (7.35, 0.0, 1.566), (0.76, 1.28, 0.212), mat_idx=5)
+
+    # Upper armored flatbed deck: front cab/nacelle zone strictly topped at Z = 1.672 (X = 3.60..8.96),
+    # rear fifth-wheel zone stepped down to Z = 1.664 (X = 1.12..3.62, slightly narrower Y=3.08 -> zero shared edges)
+    kit.add_box(bm, (6.28, 0.0, 1.576), (5.36, 3.12, 0.192), mat_idx=0)
+    kit.add_box(bm, (2.37, 0.0, 1.572), (2.50, 3.08, 0.184), mat_idx=0)
+
+    # Front wheel-arch armored fenders strictly above steered wheel tops (Z = 1.50..1.668, |Y| = 1.57..2.15, no coplanar overlap w/ deck)
+    for sy in (-1.86, 1.86):
+        kit.add_box(bm, (7.35, sy, 1.584), (2.58, 0.58, 0.168), mat_idx=0)
+        kit.add_box(bm, (7.35, sy + (0.295 if sy > 0 else -0.295), 1.584), (2.42, 0.036, 0.065), mat_idx=4)
+
+    # Side armored fuel/equipment pods between Axle 1 (steered X_min=6.085) & Axle 2 (tire X_max=4.37)
+    # Strictly X = 4.48..5.94 -> >= 0.11 m clear on both ends!
     for sy in (-1.78, 1.78):
-        kit.add_box(bm, (5.52, sy, 1.12), (2.05, 0.62, 0.86), mat_idx=0)
-        kit.add_box(bm, (5.52, sy + (0.315 if sy > 0 else -0.315), 1.24), (1.88, 0.04, 0.22), mat_idx=3)
-    # Rear tandem fenders & continuous red LED clearance strips (X >= 1.14 clear of trailer X=1.05)
-    for sy in (-1.82, 1.82):
-        kit.add_box(bm, (2.92, sy, 1.56), (3.56, 0.66, 0.16), mat_idx=0)
-        kit.add_box(bm, (2.92, sy + (0.34 if sy > 0 else -0.34), 1.56), (3.40, 0.04, 0.08), mat_idx=4)
-    # Front bumper bar + recovery winch drum (X_max <= 9.08)
-    kit.add_box(bm, (8.90, 0.0, 1.12), (0.28, 4.18, 0.56), mat_idx=0)
-    kit.add_cylinder_pts(bm, (8.88, -0.45, 1.14), (8.88, 0.45, 1.14), 0.19, 0.19, segments=csegs, mat_idx=3)
-    # 3 Axles / 6 Heavy Mining Wheels (grounded at Z = 0.0!)
-    for ax in (7.35, 3.65, 1.95):
-        kit.add_cylinder_pts(bm, (ax, -1.65, 0.72), (ax, 1.65, 0.72), 0.18, 0.18, segments=csegs, mat_idx=0)
+        kit.add_box(bm, (5.21, sy, 1.14), (1.44, 0.60, 0.78), mat_idx=0)
+        kit.add_box(bm, (5.21, sy + (0.31 if sy > 0 else -0.31), 1.26), (1.30, 0.036, 0.20), mat_idx=3)
+        kit.add_box(bm, (5.21, sy + (0.31 if sy > 0 else -0.31), 0.94), (1.28, 0.036, 0.065), mat_idx=4)
+
+    # Rear tandem armored fenders & red LED side-rail skirts (X = 1.14..4.42, |Y| = 1.57..2.15)
+    for sy in (-1.86, 1.86):
+        kit.add_box(bm, (2.78, sy, 1.584), (3.28, 0.58, 0.168), mat_idx=0)
+        kit.add_box(bm, (2.78, sy + (0.295 if sy > 0 else -0.295), 1.584), (3.12, 0.04, 0.075), mat_idx=4)
+        # Tandem walking-beam suspension equalizer bars between Axle 2 (3.65) and Axle 3 (1.95)
+        kit.add_box(bm, (2.80, sy * 0.64, 0.76), (1.88, 0.14, 0.16), mat_idx=5)
+
+    # Fifth-wheel saddle reinforced pad (top strictly Z = 1.672, proud above rear deck Z = 1.664)
+    kit.add_cylinder_pts(bm, (2.80, 0.0, 1.58), (2.80, 0.0, 1.672), 0.76, 0.72, segments=csegs, mat_idx=5)
+
+    # Front heavy armored dozer bumper (X = 8.74..9.10, strictly ahead of steered front wheel X_max = 8.615)
+    kit.add_box(bm, (8.92, 0.0, 1.18), (0.36, 4.24, 0.58), mat_idx=0)
+    # Lower angled dozer bash-plate skid (|Y| <= 1.18, X = 8.70..9.08, Z = 0.64..0.92)
+    kit.add_prism_xz(
+        bm,
+        [(8.72, 0.66), (8.94, 0.66), (9.08, 0.90), (8.72, 0.90)],
+        -1.18,
+        1.18,
+        mat_idx=5,
+    )
+    # Ochre-yellow hazard trim strip on bumper brow
+    kit.add_box(bm, (9.085, 0.0, 1.42), (0.03, 4.10, 0.10), mat_idx=3)
+    # Central recessed recovery winch drum & chrome fairlead rollers
+    kit.add_cylinder_pts(bm, (8.96, -0.44, 1.16), (8.96, 0.44, 1.16), 0.17, 0.17, segments=csegs, mat_idx=3)
+    kit.add_cylinder_pts(bm, (9.09, -0.46, 1.16), (9.09, 0.46, 1.16), 0.035, 0.035, segments=8, mat_idx=6)
+    # Dual heavy forged tow shackles on front bumper (X <= 9.13)
+    for ty in (-1.02, 1.02):
+        kit.add_box(bm, (9.06, ty, 1.06), (0.14, 0.16, 0.20), mat_idx=2)
+        kit.add_cylinder_pts(bm, (9.08, ty - 0.11, 1.02), (9.08, ty + 0.11, 1.02), 0.038, 0.038, segments=8, mat_idx=6)
+
+    # Rear Tandem Drive Axles (Axle 2 at X=3.65, Axle 3 at X=1.95; grounded at Z=0.0)
+    for ax in (3.65, 1.95):
+        kit.add_cylinder_pts(bm, (ax, -1.62, 0.72), (ax, 1.62, 0.72), 0.165, 0.165, segments=csegs, mat_idx=5)
+        kit.add_cylinder_pts(bm, (ax - 0.18, 0.0, 0.72), (ax + 0.18, 0.0, 0.72), 0.25, 0.25, segments=csegs, mat_idx=5)
         for wy in (-1.76, 1.76):
             kit.add_mining_wheel(
-                bm, x=ax, y_center=wy, z_center=0.72, radius=0.72, width=0.56,
-                tire_mat=1, rim_mat=2, hub_mat=0, segments=wsegs, spokes=spokes
+                bm,
+                x=ax,
+                y_center=wy,
+                z_center=0.72,
+                radius=0.72,
+                width=0.56,
+                tire_mat=1,
+                rim_mat=2,
+                hub_mat=0,
+                segments=wsegs,
+                spokes=spokes,
+                tire_lugs=tlugs,
+                hub_bolts=hbolts,
             )
-    objs.append(kit.finalize_part(bm, part_spec=parts["tractor_chassis_axles"], section_id=sid, collection=collection, materials=materials))
 
-    # 2. split_nose_cab_body (0=cab_dark_armor, 1=dump_ochre_yellow, 2=cab_armored_glass, 3=hydraulic_chrome, 4=crimson_turbine_rim)
-    bm = bmesh.new()
-    # Starboard (Y < 0) full-height faceted armored crew cab (X = 4.95..9.05, Y = -2.10..-0.28, Z = 1.68..4.46)
-    kit.add_box(bm, (7.00, -1.19, 3.07), (4.06, 1.80, 2.78), mat_idx=0)
-    # Recessed armored windshield + guard bars
-    kit.add_box(bm, (9.05, -1.19, 3.55), (0.08, 1.56, 0.84), mat_idx=2)
-    for bz in (3.30, 3.80):
-        kit.add_box(bm, (9.12, -1.19, bz), (0.04, 1.62, 0.05), mat_idx=0)
-    # Yellow/red UEG hazard side stripe along starboard cab
-    kit.add_box(bm, (7.00, -2.115, 2.95), (3.85, 0.04, 0.56), mat_idx=1)
-    kit.add_box(bm, (7.00, -2.115, 2.58), (3.85, 0.04, 0.14), mat_idx=4)
-    kit.add_box(bm, (7.00, -1.19, 4.435), (3.92, 1.74, 0.03), mat_idx=1)
-    # Central recessed boarding canyon floor & vertical orange-yellow front boarding ladder (Y in [-0.26, +0.34])
-    kit.add_box(bm, (6.50, 0.04, 1.86), (3.10, 0.54, 0.36), mat_idx=0)
-    for ly in (-0.16, 0.22):
-        kit.add_box(bm, (8.65, ly, 3.05), (0.08, 0.06, 2.50), mat_idx=1)
-    for rz in range(7):
-        kit.add_box(bm, (8.65, 0.03, 1.98 + rz * 0.34), (0.06, 0.30, 0.05), mat_idx=1)
-    # Port (Y > 0) offset armored engine & power nacelle (X = 5.10..8.85, Y = 0.36..2.08, Z = 1.68..3.95)
-    kit.add_box(bm, (6.95, 1.22, 2.81), (3.70, 1.70, 2.26), mat_idx=0)
-    kit.add_box(bm, (8.85, 1.22, 2.75), (0.08, 1.44, 1.56), mat_idx=3)  # Front louver grille
-    kit.add_box(bm, (6.95, 2.095, 2.85), (3.55, 0.04, 0.48), mat_idx=1)
-    # Tall vertical exhaust stack behind port engine pod
-    kit.add_cylinder_pts(bm, (5.25, 1.65, 3.96), (5.25, 1.65, 4.54), 0.16, 0.16, segments=csegs, mat_idx=3)
-    # Rear inverted-U heavy roll-bar gantry & twin cryo tanks behind cab (X = 3.85..4.92)
-    kit.add_box(bm, (4.55, -1.78, 2.95), (0.36, 0.32, 2.54), mat_idx=0)
-    kit.add_box(bm, (4.55, 1.78, 2.95), (0.36, 0.32, 2.54), mat_idx=0)
-    kit.add_box(bm, (4.55, 0.0, 4.38), (0.42, 3.88, 0.30), mat_idx=0)
-    for ty in (-0.85, 0.85):
-        kit.add_cylinder_pts(bm, (4.12, ty, 1.70), (4.12, ty, 3.35), 0.34, 0.34, segments=csegs, mat_idx=3)
-    objs.append(kit.finalize_part(bm, part_spec=parts["split_nose_cab_body"], section_id=sid, collection=collection, materials=materials))
+    objs.append(
+        kit.finalize_part(
+            bm, part_spec=parts["tractor_chassis_axles"], section_id=sid, collection=collection, materials=materials
+        )
+    )
 
-    # 3. tractor_lighting_stack (0=headlight_cold_white, 1=cab_cyan_beacon, 2=cab_dark_armor)
+    # -------------------------------------------------------------------------
+    # 2. front_steer_axle_bogie (NEW — Articulation #2 front_axle_steering +/-16 deg around [7.35, 0, 0.72])
+    # Slots: 0=gunmetal_undercarriage, 1=tire_rubber, 2=crimson_turbine_rim, 3=cab_dark_armor, 4=hydraulic_chrome
+    # -------------------------------------------------------------------------
     bm = bmesh.new()
-    # Roof brow cool-white work floodlights (strictly Z = 4.468..4.78, +0.008 m above cab roof Z = 4.460)
-    kit.add_box(bm, (8.88, -1.19, 4.53), (0.28, 1.58, 0.124), mat_idx=2)
-    for ly in (-1.68, -1.35, -1.03, -0.70):
-        kit.add_box(bm, (9.04, ly, 4.56), (0.06, 0.22, 0.11), mat_idx=0)
-    # Vivid cyan-blue LED corner beacons on roof eaves
-    for bx, by in ((8.86, -2.02), (8.86, -0.36), (7.40, -2.02)):
-        kit.add_box(bm, (bx, by, 4.54), (0.18, 0.14, 0.14), mat_idx=2)
-        kit.add_box(bm, (bx, by, 4.68), (0.14, 0.12, 0.12), mat_idx=1)
-    objs.append(kit.finalize_part(bm, part_spec=parts["tractor_lighting_stack"], section_id=sid, collection=collection, materials=materials))
+    ax = 7.35
+    # Heavy cast-steel front steer axle beam (Z = 0.56..0.88, strictly below front frame rails Z >= 1.06)
+    kit.add_cylinder_pts(bm, (ax, -1.52, 0.72), (ax, 1.52, 0.72), 0.16, 0.16, segments=csegs, mat_idx=0)
+    # Front drive differential housing
+    kit.add_cylinder_pts(bm, (ax - 0.18, 0.0, 0.72), (ax + 0.18, 0.0, 0.72), 0.24, 0.24, segments=csegs, mat_idx=0)
+    # Steering knuckle housings & chrome tie-rod actuator bar behind axle beam
+    for sy in (-1.36, 1.36):
+        kit.add_box(bm, (ax, sy, 0.74), (0.34, 0.22, 0.34), mat_idx=3)
+    kit.add_cylinder_pts(bm, (ax - 0.26, -1.32, 0.64), (ax - 0.26, 1.32, 0.64), 0.042, 0.042, segments=8, mat_idx=4)
+    kit.add_cylinder_pts(bm, (ax + 0.22, -1.10, 0.78), (ax + 0.22, 1.10, 0.78), 0.055, 0.055, segments=8, mat_idx=0)
+    # Vertical center kingpin turret & upper collar strictly topped at Z = 1.452 (-0.008 m under chassis bolster Z = 1.460)
+    # Centered on rotation axis (7.35, 0.0) with r <= 0.34 so +/-16 deg rotation stays completely clear of rails |Y| >= 0.62
+    kit.add_cylinder_pts(bm, (ax, 0.0, 0.86), (ax, 0.0, 1.38), 0.24, 0.22, segments=csegs, mat_idx=0)
+    kit.add_cylinder_pts(bm, (ax, 0.0, 1.38), (ax, 0.0, 1.452), 0.34, 0.34, segments=csegs, mat_idx=4)
+    # Axle 1 dual deep-dish 10-spoke crimson turbine wheels (grounded at Z = 0.0, top Z = 1.44)
+    for wy in (-1.76, 1.76):
+        kit.add_mining_wheel(
+            bm,
+            x=ax,
+            y_center=wy,
+            z_center=0.72,
+            radius=0.72,
+            width=0.56,
+            tire_mat=1,
+            rim_mat=2,
+            hub_mat=3,
+            segments=wsegs,
+            spokes=spokes,
+            tire_lugs=tlugs,
+            hub_bolts=hbolts,
+        )
+
+    objs.append(
+        kit.finalize_part(
+            bm, part_spec=parts["front_steer_axle_bogie"], section_id=sid, collection=collection, materials=materials
+        )
+    )
+
+    # -------------------------------------------------------------------------
+    # 3. split_nose_cab_body (Starboard Crew Cab + Central Boarding Canyon w/ Ochre-Orange Ladder + Rear Gantry)
+    # Slots: 0=cab_dark_armor, 1=dump_ochre_yellow, 2=cab_armored_glass, 3=hydraulic_chrome,
+    #        4=crimson_turbine_rim, 5=boarding_ladder_orange, 6=gunmetal_undercarriage
+    # -------------------------------------------------------------------------
+    bm = bmesh.new()
+    # Starboard (Y = -2.08..-0.28) multi-faceted armored crew cab shell resting at Z = 1.680, roof deck at Z = 4.432
+    # (proud roof mounting rail + ochre ID plate sit at Z = 4.432..4.460 with ZERO coplanar overlap!)
+    cab_profile = [
+        (4.96, 1.680),
+        (9.08, 1.680),
+        (9.12, 3.05),
+        (8.94, 4.18),
+        (8.84, 4.432),
+        (4.96, 4.432),
+    ]
+    kit.add_prism_xz(bm, cab_profile, -2.08, -0.28, mat_idx=0)
+    # Front roof mounting rail topped strictly at Z = 4.460 (X = 8.48..8.96) so roof lightbar mates at exact 0.008 m (Z = 4.468)
+    kit.add_box(bm, (8.72, -1.18, 4.442), (0.48, 1.78, 0.036), mat_idx=6)
+    # Rear roof top ochre-yellow identification armor plate (X = 5.14..8.28, Z = 4.426..4.458, cleanly separated from front rail!)
+    kit.add_box(bm, (6.71, -1.18, 4.442), (3.14, 1.46, 0.032), mat_idx=1)
+    # Side roof rail armor strips for cyan corner beacons (Z_top = 4.460)
+    kit.add_box(bm, (7.38, -2.00, 4.442), (0.28, 0.14, 0.036), mat_idx=6)
+    # Protruding armored sun visor brow over windshield
+    kit.add_prism_xz(
+        bm,
+        [(8.74, 4.18), (9.16, 4.12), (9.18, 4.24), (8.76, 4.38)],
+        -2.04,
+        -0.32,
+        mat_idx=0,
+    )
+    # Recessed sloped armored windshield glass + central steel mullion + horizontal blast guard bars
+    win_angle = math.radians(-10.0)
+    kit.add_box(bm, (9.03, -1.18, 3.60), (0.09, 1.54, 0.86), rot_y=win_angle, mat_idx=2)
+    kit.add_box(bm, (9.08, -1.18, 3.60), (0.06, 0.08, 0.90), rot_y=win_angle, mat_idx=0)
+    for bz in (3.32, 3.84):
+        kit.add_box(bm, (9.11, -1.18, bz), (0.045, 1.62, 0.048), rot_y=win_angle, mat_idx=6)
+    # Starboard side armored viewport window + recessed door frame
+    kit.add_box(bm, (7.72, -2.095, 3.60), (1.35, 0.045, 0.72), mat_idx=2)
+    kit.add_box(bm, (6.05, -2.095, 3.60), (1.10, 0.045, 0.56), mat_idx=2)
+    # UEG ochre-yellow + crimson hazard side stripes along starboard cab
+    kit.add_box(bm, (7.02, -2.10, 2.86), (3.94, 0.045, 0.54), mat_idx=1)
+    kit.add_box(bm, (7.02, -2.10, 2.50), (3.94, 0.045, 0.14), mat_idx=4)
+    # Starboard exterior chrome grab rails & heavy wing-mirror arm
+    for gx in (6.82, 8.62):
+        kit.add_cylinder_pts(bm, (gx, -2.14, 2.25), (gx, -2.14, 3.45), 0.024, 0.024, segments=8, mat_idx=3)
+    kit.add_box(bm, (8.72, -2.15, 3.72), (0.12, 0.08, 0.44), mat_idx=0)
+
+    # Central deep vertical boarding canyon (Y = -0.26..+0.24, strictly clear of port nacelle Y >= 0.28!)
+    kit.add_box(bm, (6.72, -0.02, 1.84), (3.50, 0.48, 0.32), mat_idx=6)
+    # Canyon rear bulkhead door & recessed catwalk steps
+    kit.add_box(bm, (5.10, -0.02, 3.05), (0.28, 0.48, 2.40), mat_idx=0)
+    # Unmistakable OCHRE-ORANGE vertical crew boarding ladder at front of boarding canyon
+    for ly in (-0.18, 0.16):
+        kit.add_box(bm, (8.62, ly, 3.10), (0.075, 0.055, 2.56), mat_idx=5)
+    for rz in range(8):
+        kit.add_box(bm, (8.62, -0.01, 1.96 + rz * 0.32), (0.055, 0.32, 0.048), mat_idx=5)
+    # Top safety boarding handrail arch
+    kit.add_box(bm, (8.40, -0.18, 4.34), (0.48, 0.045, 0.045), mat_idx=5)
+    kit.add_box(bm, (8.40, 0.16, 4.34), (0.48, 0.045, 0.045), mat_idx=5)
+
+    # Rear heavy inverted-U roll-bar safety gantry frame behind cab (X = 3.82..4.88, clear of port nacelle X >= 4.96!)
+    for gy in (-1.84, 1.84):
+        kit.add_box(bm, (4.54, gy, 3.06), (0.38, 0.30, 2.76), mat_idx=0)
+        kit.add_box(bm, (4.54, gy + (0.16 if gy > 0 else -0.16), 3.10), (0.18, 0.04, 2.20), mat_idx=1)
+    kit.add_box(bm, (4.54, 0.0, 4.38), (0.42, 3.98, 0.28), mat_idx=0)
+    kit.add_box(bm, (4.54, 0.0, 4.53), (0.34, 3.60, 0.05), mat_idx=1)
+    # Twin rear vertical pressurized cryo/air vessels + protective rack behind gantry
+    for ty in (-0.96, 0.96):
+        kit.add_cylinder_pts(bm, (4.06, ty, 1.70), (4.06, ty, 3.55), 0.32, 0.32, segments=csegs, mat_idx=3)
+        for band_z in (2.15, 2.65, 3.15):
+            kit.add_cylinder_pts(bm, (4.06, ty, band_z - 0.04), (4.06, ty, band_z + 0.04), 0.34, 0.34, segments=csegs, mat_idx=0)
+    if is_hero:
+        # Extra protective gantry mesh cross-bracing & cab step rungs
+        for bz in (2.35, 3.25, 3.95):
+            kit.add_box(bm, (4.54, 0.0, bz), (0.14, 3.35, 0.10), mat_idx=6)
+
+    objs.append(
+        kit.finalize_part(
+            bm, part_spec=parts["split_nose_cab_body"], section_id=sid, collection=collection, materials=materials
+        )
+    )
+
+    # -------------------------------------------------------------------------
+    # 4. cab_engine_nacelle_radiator (NEW — Port Offset Diesel-Fusion Engine Pod + Louvers + Twin Exhaust Stacks)
+    # Slots: 0=cab_dark_armor, 1=gunmetal_undercarriage, 2=hydraulic_chrome, 3=dump_ochre_yellow, 4=crimson_turbine_rim
+    # Strictly X = 4.96..8.94, Y = 0.30..2.15, Z = 1.680..4.64 (0.008 m above chassis deck Z = 1.672)
+    # -------------------------------------------------------------------------
+    bm = bmesh.new()
+    # Main faceted port engine hood body resting at exact Z = 1.680
+    hood_profile = [
+        (5.04, 1.680),
+        (8.88, 1.680),
+        (8.92, 2.95),
+        (8.62, 3.74),
+        (7.70, 3.94),
+        (5.04, 3.94),
+    ]
+    kit.add_prism_xz(bm, hood_profile, 0.32, 2.08, mat_idx=0)
+    # Recessed dark radiator intake core behind front slats
+    kit.add_box(bm, (8.82, 1.20, 2.68), (0.14, 1.48, 1.62), mat_idx=1)
+    # 7 Angled front radiator intake louver slats (signature armored intake grille!)
+    louver_tilt = math.radians(18.0)
+    for li in range(7):
+        lz = 1.98 + li * 0.24
+        lx = 8.885 if lz <= 3.00 else (8.885 - (lz - 3.00) * 0.30)
+        kit.add_box(bm, (lx, 1.20, lz), (0.09, 1.46, 0.06), rot_y=louver_tilt, mat_idx=2)
+    # Vertical side radiator grille frame rails
+    for ry in (0.44, 1.96):
+        kit.add_box(bm, (8.86, ry, 2.70), (0.12, 0.08, 1.68), mat_idx=1)
+    # Port exterior ochre-yellow & crimson hazard accent stripes + recessed engine service louvers
+    kit.add_box(bm, (6.96, 2.10, 2.84), (3.62, 0.045, 0.50), mat_idx=3)
+    kit.add_box(bm, (6.96, 2.10, 2.50), (3.62, 0.045, 0.13), mat_idx=4)
+    for si in range(5):
+        kit.add_box(bm, (6.15 + si * 0.42, 2.11, 3.38), (0.28, 0.04, 0.34), mat_idx=1)
+    # Upper deck armored cooling hatch & dual heavy cylindrical air cleaner canisters w/ snorkels
+    kit.add_box(bm, (6.90, 1.20, 3.98), (2.40, 1.32, 0.10), mat_idx=1)
+    for ay in (0.68, 1.72):
+        kit.add_cylinder_pts(bm, (5.85, ay, 4.10), (7.35, ay, 4.10), 0.19, 0.19, segments=csegs, mat_idx=1)
+        kit.add_cylinder_pts(bm, (7.33, ay, 4.10), (7.52, ay, 4.10), 0.184, 0.12, segments=csegs, mat_idx=2)
+        kit.add_cylinder_pts(bm, (5.85, ay, 3.92), (5.85, ay, 4.10), 0.12, 0.12, segments=8, mat_idx=0)
+    # Twin vertical chrome-shielded exhaust stacks behind port engine hood (X = 5.26, Y = 1.36 & 1.84, Z = 2.15..4.62)
+    for ey in (1.36, 1.84):
+        # Lower muffler drum
+        kit.add_cylinder_pts(bm, (5.26, ey, 2.18), (5.26, ey, 3.45), 0.17, 0.17, segments=csegs, mat_idx=1)
+        # Upper polished chrome exhaust riser + perforated heat-shield collar
+        kit.add_cylinder_pts(bm, (5.26, ey, 3.43), (5.26, ey, 4.50), 0.122, 0.122, segments=csegs, mat_idx=2)
+        kit.add_cylinder_pts(bm, (5.26, ey, 3.58), (5.26, ey, 4.26), 0.155, 0.155, segments=csegs, mat_idx=2)
+        # Angled exhaust rain-deflector tip (kept inside X >= 4.96 and Z <= 4.64)
+        kit.add_cylinder_pts(bm, (5.26, ey, 4.46), (5.08, ey, 4.55), 0.112, 0.100, segments=csegs, mat_idx=2)
+        if is_hero:
+            for cz in (3.72, 3.95, 4.18):
+                kit.add_cylinder_pts(bm, (5.26, ey, cz - 0.025), (5.26, ey, cz + 0.025), 0.165, 0.165, segments=csegs, mat_idx=0)
+
+    objs.append(
+        kit.finalize_part(
+            bm, part_spec=parts["cab_engine_nacelle_radiator"], section_id=sid, collection=collection, materials=materials
+        )
+    )
+
+    # -------------------------------------------------------------------------
+    # 5. tractor_lighting_stack (Front Bumper Quad Floodlights + Roof Lightbar + Twin Cyan Corner Beacons)
+    # Slots: 0=headlight_cold_white, 1=cab_cyan_beacon, 2=cab_dark_armor
+    # -------------------------------------------------------------------------
+    bm = bmesh.new()
+    # Roof lightbar mounting chassis strictly at Z = 4.468 (+0.008 m above cab roof Z = 4.460)
+    kit.add_box(bm, (8.82, -1.18, 4.534), (0.28, 1.56, 0.132), mat_idx=2)
+    # 4 Roof cold-white LED work floodlights
+    for ly in (-1.68, -1.35, -1.01, -0.68):
+        kit.add_box(bm, (8.98, ly, 4.55), (0.07, 0.22, 0.11), mat_idx=0)
+    # Signature twin cyan-blue LED corner cab beacons on roof eaves (+ side marker beacon)
+    for bx, by in ((8.82, -2.02), (8.82, -0.34), (7.38, -2.02)):
+        kit.add_box(bm, (bx, by, 4.542), (0.18, 0.15, 0.148), mat_idx=2)
+        kit.add_box(bm, (bx, by, 4.68), (0.14, 0.12, 0.13), mat_idx=1)
+    # Front bumper quad cold-white LED floodlight pods (X = 9.108..9.24, +0.008 m ahead of bumper face X = 9.100)
+    for fy in (-1.80, -1.44, 1.44, 1.80):
+        kit.add_box(bm, (9.158, fy, 1.18), (0.10, 0.28, 0.22), mat_idx=2)
+        kit.add_box(bm, (9.222, fy, 1.18), (0.035, 0.22, 0.16), mat_idx=0)
+
+    objs.append(
+        kit.finalize_part(
+            bm, part_spec=parts["tractor_lighting_stack"], section_id=sid, collection=collection, materials=materials
+        )
+    )
 
     return objs

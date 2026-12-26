@@ -25,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ENGINE_DIR = REPO_ROOT / "examples" / "planetary-engine"
 HAULER_DIR = REPO_ROOT / "examples" / "cn373-ore-hauler"
 PYLON_DIR = REPO_ROOT / "examples" / "permafrost-relay-pylon"
+CRAWLER_DIR = REPO_ROOT / "examples" / "ueg-command-crawler"
 BASE_SCENE_FILE = REPO_ROOT / "examples" / "planetary-engine-base" / "scene.json"
 
 S1_SCRIPTS = REPO_ROOT / "skills" / "procedural-3d-build" / "scripts"
@@ -58,17 +59,17 @@ class TestPlanetaryEngineContracts(unittest.TestCase):
         issues, stats = validate_parts_data(data)
         self.assertEqual(issues, [], msg=issues)
         self.assertEqual(stats["sections"], 4)
-        self.assertEqual(stats["parts"], 23)
-        self.assertEqual(len(data.get("interfaces", [])), 10)
-        self.assertEqual(len(data.get("articulations", [])), 2)
+        self.assertEqual(stats["parts"], 26)
+        self.assertEqual(len(data.get("interfaces", [])), 12)
+        self.assertEqual(len(data.get("articulations", [])), 4)
 
     def test_cn373_ore_hauler_passes_l1_and_load_path(self) -> None:
         data = json.loads((HAULER_DIR / "parts.json").read_text(encoding="utf-8"))
         issues, stats = validate_parts_data(data)
         self.assertEqual(issues, [], msg=issues)
         self.assertEqual(stats["sections"], 3)
-        self.assertEqual(stats["parts"], 8)
-        self.assertEqual(len(data.get("articulations", [])), 1)
+        self.assertEqual(stats["parts"], 12)
+        self.assertEqual(len(data.get("articulations", [])), 3)
 
     def test_permafrost_relay_pylon_passes_l1_and_load_path(self) -> None:
         data = json.loads((PYLON_DIR / "parts.json").read_text(encoding="utf-8"))
@@ -77,12 +78,20 @@ class TestPlanetaryEngineContracts(unittest.TestCase):
         self.assertEqual(stats["sections"], 2)
         self.assertEqual(stats["parts"], 4)
 
+    def test_ueg_command_crawler_passes_l1_and_load_path(self) -> None:
+        data = json.loads((CRAWLER_DIR / "parts.json").read_text(encoding="utf-8"))
+        issues, stats = validate_parts_data(data)
+        self.assertEqual(issues, [], msg=issues)
+        self.assertEqual(stats["sections"], 3)
+        self.assertEqual(stats["parts"], 8)
+        self.assertEqual(len(data.get("articulations", [])), 2)
+
     def test_planetary_engine_base_scene_passes_l1_scene_gate(self) -> None:
         data = json.loads(BASE_SCENE_FILE.read_text(encoding="utf-8"))
         issues, stats = validate_scene_data(data)
         self.assertEqual(issues, [], msg=issues)
-        self.assertEqual(stats["unique_assets"], 3)
-        self.assertEqual(stats["instances"], 13)
+        self.assertEqual(stats["unique_assets"], 4)
+        self.assertEqual(stats["instances"], 16)
         self.assertEqual(stats["corridors"], 2)
 
     def test_sulawesi03_deterministic_bundle_pack_has_zero_path_leaks(self) -> None:
@@ -115,15 +124,15 @@ class TestPlanetaryEngineHeadlessBlenderE2E(unittest.TestCase):
             blender_bin=BLENDER_BIN,
         )
         self.assertTrue(rep["ok"], msg=json.dumps(rep.get("issues", []), indent=2))
-        self.assertEqual(rep["stats"]["parts_checked"], 23)
+        self.assertEqual(rep["stats"]["parts_checked"], 26)
         self.assertEqual(rep["stats"]["floating_parts_count"], 0)
-        self.assertEqual(len(rep["articulations"]), 2)
+        self.assertEqual(len(rep["articulations"]), 4)
         for art in rep["articulations"]:
             for st in art["states_checked"]:
                 self.assertEqual(st["collisions"], [], msg=f"Articulation collision in {art['id']}: {st}")
 
     def test_companion_assets_l2_and_base_scene_instancing(self) -> None:
-        for proj_dir, expected_parts in ((HAULER_DIR, 8), (PYLON_DIR, 4)):
+        for proj_dir, expected_parts in ((HAULER_DIR, 12), (PYLON_DIR, 4), (CRAWLER_DIR, 8)):
             rep = l2_mod.run_l2_check(
                 proj_dir,
                 seed=42,
@@ -145,13 +154,13 @@ class TestPlanetaryEngineHeadlessBlenderE2E(unittest.TestCase):
                 blender_bin=BLENDER_BIN,
             )
             self.assertTrue(s_rep["ok"], msg=json.dumps(s_rep, indent=2))
-            self.assertEqual(s_rep["unique_assets_built"], 3)
-            self.assertEqual(s_rep["instances_placed"], 13)
-            self.assertEqual(s_rep["unique_mesh_datablocks"], 35)
-            self.assertEqual(s_rep["total_mesh_objects"], 95)
-            self.assertGreaterEqual(s_rep["instancing_reuse_ratio"], 2.7)
+            self.assertEqual(s_rep["unique_assets_built"], 4)
+            self.assertEqual(s_rep["instances_placed"], 16)
+            self.assertEqual(s_rep["unique_mesh_datablocks"], 50)
+            self.assertEqual(s_rep["total_mesh_objects"], 146)
+            self.assertGreaterEqual(s_rep["instancing_reuse_ratio"], 2.9)
             gltf, _ = vgb_mod.parse_glb(out_glb)
-            self.assertLessEqual(len(gltf.get("meshes", [])), 35)
+            self.assertLessEqual(len(gltf.get("meshes", [])), 50)
 
 
 if __name__ == "__main__":

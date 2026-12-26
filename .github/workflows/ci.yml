@@ -29,6 +29,7 @@ jobs:
           python contracts/validators/validate_parts.py examples/planetary-engine/parts.json
           python contracts/validators/validate_parts.py examples/cn373-ore-hauler/parts.json
           python contracts/validators/validate_parts.py examples/permafrost-relay-pylon/parts.json
+          python contracts/validators/validate_parts.py examples/ueg-command-crawler/parts.json
           python contracts/validators/validate_scene.py examples/automated-factory-cell/scene.json
           python contracts/validators/validate_scene.py examples/planetary-engine-base/scene.json
 
