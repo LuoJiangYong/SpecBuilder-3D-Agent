@@ -1,6 +1,6 @@
 # Interactive Three.js Viewer v3.1 & Planetary Engine Flagship Showcase
 
-[← Back to English README](../../README.md) · [← 返回中文 README](../../README.zh-CN.md) · [Jet Engine v4.4 Gallery](GALLERY.md) · [Viewer Preset Spec (`viewer-presets.md`)](../../skills/asset-realtime-delivery/references/viewer-presets.md)
+[← Back to English README](../../README.md) · [← 返回中文 README](../../README.zh-CN.md) · **[🌐 Launch Live Interactive Viewer (GitHub Pages)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · [Jet Engine v4.4 Gallery](GALLERY.md) · [Viewer Preset Spec (`viewer-presets.md`)](../../skills/asset-realtime-delivery/references/viewer-presets.md)
 
 > **Zero-Build, Contract-Driven Real-Time WebGL Engineering Console** ([`examples/threejs-viewer/index.html`](../../examples/threejs-viewer/index.html)) — built with **4+1 switchable industrial layout presets**, **6-chapter Multi-Angle Auto-Tour**, **5-asset instant switcher**, **2-way 2D SVG schematic sync**, **3D→2D leader-line callouts**, **Ghost-Wire technical shading**, **soft PCF ground contact shadows**, and **exact Blender watertight mass/CG/kinematic telemetry**.
 
@@ -11,44 +11,44 @@
 Switch presets instantly via the top bar or `?preset=sand|monograph|lab|kinematics|night`:
 
 ### Preset 1 · `sand` — Warm Sand Technical Monograph（浅米色工程志 · 默认）
-*Warm parchment sand `#EDE6D6` studio backdrop, borderless top-left editorial spec sheet, soft ground contact shadow, right 2-way synced 7-fold 84-nozzle 2D SVG plan, real physics telemetry strip (`1,978.5 t · 77.69° tip · 4/4 CLEAR`), and 3-column architectural elevation & waveform band.*
+*Warm parchment sand `#EDE6D6` studio backdrop, borderless top-left editorial spec sheet, soft ground contact shadow, right 2-way synced 7-fold 84-nozzle 2D SVG plan, real physics telemetry strip (`1,978.5 t · 77.69° tip · 4/4 CLEAR`), and 3-column architectural elevation & waveform band.* · **[▶ Launch Live in Browser](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)**
 
-![Preset 1 Sand — Warm Sand Technical Monograph](img/viewer_v3_01_sand.jpg)
+[![Preset 1 Sand — Warm Sand Technical Monograph](img/viewer_v3_01_sand.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)
 
 ---
 
 ### Preset 2 · `monograph` — Cool Alabaster Studio Monograph（冷白技术图鉴）
-*Crisp alabaster `#ECEEF0` studio stage, bold vermilion hero KPI (`150.0 TW · HEAVY-ION THRUST`), and **7 real-time 3D→2D leader-line callouts** projecting directly onto the rotating assembly with automatic vertical decluttering.*
+*Crisp alabaster `#ECEEF0` studio stage, bold vermilion hero KPI (`150.0 TW · HEAVY-ION THRUST`), and **7 real-time 3D→2D leader-line callouts** projecting directly onto the rotating assembly with automatic vertical decluttering.* · **[▶ Launch Live in Browser](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=sulawesi03)**
 
-![Preset 2 Monograph — Cool Alabaster + 3D Leader-Line Callouts](img/viewer_v3_02_monograph.jpg)
+[![Preset 2 Monograph — Cool Alabaster + 3D Leader-Line Callouts](img/viewer_v3_02_monograph.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=sulawesi03)
 
 ---
 
 ### Preset 3 · `lab` — Blueprint CAD Workbench（科研蓝图工作台）
-*Technical drafting paper `#F2F4F7`, corner reticle brackets (`┌ ┐ └ ┘`), inline LED `INTEGRITY 100%` bar, live triangle budget donut gauge (`75%`), compass rose, and default **`GHOST` technical wireframe mode** (outer crater shell rendered as crisp translucent wireframe revealing the solid colored internal core).*
+*Technical drafting paper `#F2F4F7`, corner reticle brackets (`┌ ┐ └ ┘`), inline LED `INTEGRITY 100%` bar, live triangle budget donut gauge (`75%`), compass rose, and default **`GHOST` technical wireframe mode** (outer crater shell rendered as crisp translucent wireframe revealing the solid colored internal core).* · **[▶ Launch Live in Browser](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=lab&asset=sulawesi03)**
 
-![Preset 3 Lab CAD — Blueprint Workbench + Ghost-Wire Mode](img/viewer_v3_03_lab_cad.jpg)
+[![Preset 3 Lab CAD — Blueprint Workbench + Ghost-Wire Mode](img/viewer_v3_03_lab_cad.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=lab&asset=sulawesi03)
 
 ---
 
 ### Preset 4 · `kinematics` — Articulation & Teardown Console（米白运动学控制台）
-*Warm putty off-white `#F4F2EE`, red ground contact projection ring, live interactive command log console, precision articulation sliders, and smooth **semantic exploded teardown (`40%`)** exposing all 4 sections and 26 parts.*
+*Warm putty off-white `#F4F2EE`, red ground contact projection ring, live interactive command log console, precision articulation sliders, and smooth **semantic exploded teardown (`40%`)** exposing all 4 sections and 26 parts.* · **[▶ Launch Live in Browser](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=kinematics&asset=sulawesi03&explode=40)**
 
-![Preset 4 Kinematics — Live 40% Exploded Teardown & Command Log](img/viewer_v3_04_kinematics.jpg)
+[![Preset 4 Kinematics — Live 40% Exploded Teardown & Command Log](img/viewer_v3_04_kinematics.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=kinematics&asset=sulawesi03&explode=40)
 
 ---
 
 ### Preset 5 · `night` + Heavy-Ion Plasma Ignition（极夜重离子点火演出态）
-*High-contrast arctic night sky `#060B14`, moody metallic armor rim lighting, drifting snow particles, and a live WebGL additive **Heavy-Ion Fusion Plasma Column** rising straight from the 84-nozzle crown.*
+*High-contrast arctic night sky `#060B14`, moody metallic armor rim lighting, drifting snow particles, and a live WebGL additive **Heavy-Ion Fusion Plasma Column** rising straight from the 84-nozzle crown.* · **[▶ Launch Live in Browser](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=night&asset=sulawesi03&ignition=1)**
 
-![Preset 5 Night + Heavy-Ion Plasma Ignition](img/viewer_v3_05_night_ignition.jpg)
+[![Preset 5 Night + Heavy-Ion Plasma Ignition](img/viewer_v3_05_night_ignition.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=night&asset=sulawesi03&ignition=1)
 
 ---
 
 ### Multi-Angle Cinematic Auto-Tour（6 章节多角度自动漫游）
-*One-click `AUTO TOUR` (or `?tour=1`) smoothly interpolates camera position, look-at target, callouts, exploded teardown, and kinematic joints across 6 curated chapters with a live progress pill and instant manual handoff on drag.*
+*One-click `AUTO TOUR` (or `?tour=1`) smoothly interpolates camera position, look-at target, callouts, exploded teardown, and kinematic joints across 6 curated chapters with a live progress pill and instant manual handoff on drag.* · **[▶ Launch Auto-Tour Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03&tour=1)**
 
-![Multi-Angle Cinematic Auto-Tour Banner](img/viewer_v3_06_auto_tour.jpg)
+[![Multi-Angle Cinematic Auto-Tour Banner](img/viewer_v3_06_auto_tour.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03&tour=1)
 
 ---
 
@@ -58,8 +58,8 @@ Switch directly between all **4 independent parametric assets (50 semantic parts
 
 | CN-373 Heavy Ore Hauler v2 (`12 parts · 3/3 joints CLEAR`) | UEG Arctic Command & Ice-Core Crawler (`8 parts · 2/2 joints CLEAR`) |
 | :---: | :---: |
-| ![CN-373 Live Viewer](img/viewer_v3_07_cn373.jpg) | ![UEG Command Crawler Live Viewer](img/viewer_v3_08_crawler.jpg) |
-| *7-axle 14-wheel crimson turbine rims · asymmetric split-nose catamaran cab · ochre boarding ladder · 6-bay dump bed (`0–36°`), front steering (`±16°`), swinging tailgate (`0–40°`) · `319.6 t` (`45.34°` tip)* | *Quad articulated permafrost tracks · V-wedge ice plow · armored 3-pane command bridge · dual-dish orbital lidar turret (`±150°`) · rear X-braced cryo-core drill mast (`0–45°`) · `225.1 t` (`45.69°` tip)* |
+| [![CN-373 Live Viewer](img/viewer_v3_07_cn373.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=cn373) | [![UEG Command Crawler Live Viewer](img/viewer_v3_08_crawler.jpg)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=crawler) |
+| **[▶ Launch CN-373 Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=cn373)** · 7-axle 14-wheel crimson rims · 6-bay dump bed (`0–36°`), steer (`±16°`), tailgate (`0–40°`) · `319.6 t` | **[▶ Launch Crawler Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=crawler)** · Quad tracks · V-wedge ice plow · lidar turret (`±150°`) · cryo drill (`0–45°`) · `225.1 t` |
 
 ---
 

@@ -4,7 +4,7 @@
 
 **基于第一性原理的契约驱动、代码即资产、算力与交付正交的硬表面 3D 工程化多智能体套件**
 
-[English](README.md) · **简体中文** · [交互页 v3.1（4+1 版式）与行星发动机画廊](docs/showcase/VIEWER_GALLERY.md) · [涡扇发动机视觉画廊](docs/showcase/GALLERY.md) · [真机实测基准](docs/showcase/README.md) · [治理宪法 (`AGENTS.md`)](AGENTS.md)
+[English](README.md) · **简体中文** · **[🌐 在线实时 3D 交互体验（GitHub Pages）](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · [交互页 4+1 版式画廊](docs/showcase/VIEWER_GALLERY.md) · [涡扇发动机画廊](docs/showcase/GALLERY.md) · [真机实测基准](docs/showcase/README.md) · [治理宪法 (`AGENTS.md`)](AGENTS.md)
 
 [![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)](scripts/run_tests.py)
@@ -33,22 +33,22 @@
 
 > **全新上线**：零构建 Three.js 实时工程交互验收页（[`examples/threejs-viewer/index.html`](examples/threejs-viewer/index.html)）全面驱动 **《苏拉威西 03 行星发动机》多资产套件**（**4 类独立参数化资产 / 50 语义部件 / 9 组实测防碰关节 / 16 实例冰原基地场景 `2.92×` 零拷贝复用**）。内置 **4+1 套一键切换工业版式**、**6 章节多角度自动漫游（Auto Tour）**、**2D 矢量工程图双向联动**、**3D→2D 细引线标注**、**Ghost-Wire 外壳透视线框**、**PCF 地面接触柔影** 与 **Blender 水密刚体物理/关节净空遥测**。
 
-**🖱️ [点击任意版式预览图，直达完整 4+1 版式与多资产高清画廊（`docs/showcase/VIEWER_GALLERY.md`） →](docs/showcase/VIEWER_GALLERY.md)**
+**🌐 点击下方任意版式图片，即可直接打开 GitHub Pages 浏览器实时 3D 操控体验** · **[🎬 一键自动漫游](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03&tour=1)** · **[🖼️ 静态高清画廊与三视图蓝图 →](docs/showcase/VIEWER_GALLERY.md)**
 
 | 1. `sand` — 浅米色工程志（默认） | 2. `monograph` — 冷白技术图鉴 + 3D 引线标注 |
 | :---: | :---: |
-| [<img src="docs/showcase/img/viewer_v3_01_sand.jpg" alt="版式 1 浅米色工程志" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-1--sand--warm-sand-technical-monograph浅米色工程志--默认) | [<img src="docs/showcase/img/viewer_v3_02_monograph.jpg" alt="版式 2 冷白技术图鉴" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-2--monograph--cool-alabaster-studio-monograph冷白技术图鉴) |
-| 浅米色 `#EDE6D6` 沙盘底 · 7 折 84 喷口 2D 双向图 · 实时物理遥测（`4/4 CLEAR`） | 冷白棚拍 `#ECEEF0` · 朱红 `150.0 TW` KPI · 7 组防撞 3D→2D 细引线标注 |
+| [<img src="docs/showcase/img/viewer_v3_01_sand.jpg" alt="点击进入浅米色工程志实时交互" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03) | [<img src="docs/showcase/img/viewer_v3_02_monograph.jpg" alt="点击进入冷白技术图鉴实时交互" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=sulawesi03) |
+| **[▶ 在线打开 `sand` 交互](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · 浅米色 `#EDE6D6` · 7 折 84 喷口 2D 双向图 · 实时物理（`4/4 CLEAR`） | **[▶ 在线打开 `monograph` 交互](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=sulawesi03)** · 冷白棚拍 `#ECEEF0` · `150.0 TW` KPI · 7 组 3D→2D 引线 |
 
 | 3. `lab` — 科研蓝图工作台 + Ghost-Wire | 4. `kinematics` — 运动学控制台 + 40% 实时爆炸拆解 |
 | :---: | :---: |
-| [<img src="docs/showcase/img/viewer_v3_03_lab_cad.jpg" alt="版式 3 科研蓝图工作台" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-3--lab--blueprint-cad-workbench科研蓝图工作台) | [<img src="docs/showcase/img/viewer_v3_04_kinematics.jpg" alt="版式 4 米白运动学控制台" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-4--kinematics--articulation--teardown-console米白运动学控制台) |
-| 制图方格底 · 角标准星 · 环形预算仪表盘 · 外壳半透明线框 + 内核彩色实体 | 暖米白底 · 地面投影定位环 · 实时操作日志流 · 多关节与语义爆炸联动 |
+| [<img src="docs/showcase/img/viewer_v3_03_lab_cad.jpg" alt="点击进入科研蓝图工作台实时交互" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=lab&asset=sulawesi03) | [<img src="docs/showcase/img/viewer_v3_04_kinematics.jpg" alt="点击进入运动学控制台实时交互" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=kinematics&asset=sulawesi03&explode=40) |
+| **[▶ 在线打开 `lab` 交互](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=lab&asset=sulawesi03)** · 制图方格 · 角标准星 · 环形预算仪表 · 外壳线框透视 | **[▶ 在线打开 `kinematics` 交互](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=kinematics&asset=sulawesi03&explode=40)** · 暖米白底 · 地面定位环 · 操作日志 · 40% 爆炸态 |
 
 | 演出态 · `night` 极夜重离子等离子点火 | 5 资产一键切换 · CN-373（12 部件）与极地指挥车（8 部件） |
 | :---: | :---: |
-| [<img src="docs/showcase/img/viewer_v3_05_night_ignition.jpg" alt="极夜重离子点火演出态" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-5--night--heavy-ion-plasma-ignition极夜重离子点火演出态) | [<img src="docs/showcase/img/viewer_v3_07_cn373.jpg" alt="CN-373 重型运矿车实时交互" width="410"/>](docs/showcase/VIEWER_GALLERY.md#2-multi-asset-live-webgl-previews-built-in-asset-switcher) |
-| 极夜星空 + WebGL 重离子蓝白等离子光柱 + **6 章节多角度 `Auto Tour`** | 顶栏下拉框一键无缝切换 4 类单资产与 16 实例基地场景 |
+| [<img src="docs/showcase/img/viewer_v3_05_night_ignition.jpg" alt="点击进入极夜重离子点火实时交互" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=night&asset=sulawesi03&ignition=1) | [<img src="docs/showcase/img/viewer_v3_07_cn373.jpg" alt="点击进入 CN-373 重型运矿车实时交互" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=cn373) |
+| **[▶ 在线打开极夜点火](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=night&asset=sulawesi03&ignition=1)** · **[▶ 自动漫游](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03&tour=1)** | **[▶ CN-373（12P）](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=cn373)** · **[▶ 极地指挥车（8P）](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=crawler)** · **[▶ 基地大场景（16）](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=base_scene)** · **[▶ 涡扇发动机](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=jet_engine)** |
 
 ---
 

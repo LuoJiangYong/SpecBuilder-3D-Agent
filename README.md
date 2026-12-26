@@ -4,7 +4,7 @@
 
 **Contract-First, Asset-as-Code, Compute- & Delivery-Orthogonal Multi-Agent Engineering Suite for Hard-Surface 3D**
 
-**English** · [简体中文](README.zh-CN.md) · [Interactive Viewer v3.1 & Planetary Engine Gallery](docs/showcase/VIEWER_GALLERY.md) · [Jet Engine Visual Gallery](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
+**English** · [简体中文](README.zh-CN.md) · **[🌐 Live Interactive 3D Viewer (GitHub Pages)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · [Viewer v3.1 Gallery](docs/showcase/VIEWER_GALLERY.md) · [Jet Engine Gallery](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
 
 [![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)](scripts/run_tests.py)
@@ -33,22 +33,22 @@
 
 > **NEW**: Zero-build Three.js engineering console ([`examples/threejs-viewer/index.html`](examples/threejs-viewer/index.html)) powering the **Sulawesi 03 Planetary Engine Multi-Asset Suite** (**4 independent parametric assets / 50 semantic parts / 9 verified articulations / 16-instance permafrost base scene with `2.92×` zero-copy reuse**). Features **4+1 switchable layout presets**, **6-chapter Multi-Angle Auto-Tour**, **2-way 2D SVG schematic sync**, **3D→2D leader-line callouts**, **Ghost-Wire shading**, **real PCF ground shadows**, and **exact Blender watertight rigid-body & BVH joint-clearance telemetry**.
 
-**🖱️ [Click any preview below to open the Complete 4+1 Layout Preset & Multi-Asset Showcase (`docs/showcase/VIEWER_GALLERY.md`) →](docs/showcase/VIEWER_GALLERY.md)**
+**🌐 Click any preview below to launch the Live Real-Time 3D WebGL Viewer directly in your browser (GitHub Pages)** · **[🎬 Auto-Tour Mode](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03&tour=1)** · **[🖼️ Static Gallery & CAD Blueprints →](docs/showcase/VIEWER_GALLERY.md)**
 
 | 1. `sand` — Warm Sand Technical Monograph (Default) | 2. `monograph` — Cool Alabaster + 3D Leader Callouts |
 | :---: | :---: |
-| [<img src="docs/showcase/img/viewer_v3_01_sand.jpg" alt="Preset 1 Sand — Sulawesi 03 Warm Sand Monograph" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-1--sand--warm-sand-technical-monograph浅米色工程志--默认) | [<img src="docs/showcase/img/viewer_v3_02_monograph.jpg" alt="Preset 2 Monograph — 3D Leader-Line Callouts" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-2--monograph--cool-alabaster-studio-monograph冷白技术图鉴) |
-| Warm beige `#EDE6D6` · 2-way 7-fold 84-nozzle SVG · real physics telemetry (`4/4 CLEAR`) | Alabaster `#ECEEF0` · vermilion `150.0 TW` KPI · 7 live 3D→2D leader callouts |
+| [<img src="docs/showcase/img/viewer_v3_01_sand.jpg" alt="Launch Preset 1 Sand Live in Browser" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03) | [<img src="docs/showcase/img/viewer_v3_02_monograph.jpg" alt="Launch Preset 2 Monograph Live in Browser" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=sulawesi03) |
+| **[▶ Launch `sand` Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · Warm `#EDE6D6` · 2-way 7-fold SVG · real physics (`4/4 CLEAR`) | **[▶ Launch `monograph` Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=sulawesi03)** · Alabaster `#ECEEF0` · `150.0 TW` KPI · 7 live 3D→2D callouts |
 
 | 3. `lab` — Blueprint CAD Workbench + Ghost-Wire | 4. `kinematics` — Live 40% Exploded Teardown & Log |
 | :---: | :---: |
-| [<img src="docs/showcase/img/viewer_v3_03_lab_cad.jpg" alt="Preset 3 Lab CAD — Ghost-Wire Workbench" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-3--lab--blueprint-cad-workbench科研蓝图工作台) | [<img src="docs/showcase/img/viewer_v3_04_kinematics.jpg" alt="Preset 4 Kinematics — 40% Exploded Teardown" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-4--kinematics--articulation--teardown-console米白运动学控制台) |
-| Drafting grid · corner reticles · budget donut gauge · translucent wireframe shell + solid core | Putty off-white · floor contact reticle · live command log · articulated teardown |
+| [<img src="docs/showcase/img/viewer_v3_03_lab_cad.jpg" alt="Launch Preset 3 Lab CAD Live in Browser" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=lab&asset=sulawesi03) | [<img src="docs/showcase/img/viewer_v3_04_kinematics.jpg" alt="Launch Preset 4 Kinematics Live in Browser" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=kinematics&asset=sulawesi03&explode=40) |
+| **[▶ Launch `lab` Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=lab&asset=sulawesi03)** · Drafting grid · corner reticles · donut gauge · Ghost-Wire shell | **[▶ Launch `kinematics` Live](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=kinematics&asset=sulawesi03&explode=40)** · Putty off-white · floor reticle · live command log · 40% exploded |
 
 | Bonus · `night` + Heavy-Ion Plasma Ignition | Multi-Asset Switcher · CN-373 (`12P`) & Command Crawler (`8P`) |
 | :---: | :---: |
-| [<img src="docs/showcase/img/viewer_v3_05_night_ignition.jpg" alt="Preset 5 Night + Heavy-Ion Plasma Ignition" width="410"/>](docs/showcase/VIEWER_GALLERY.md#preset-5--night--heavy-ion-plasma-ignition极夜重离子点火演出态) | [<img src="docs/showcase/img/viewer_v3_07_cn373.jpg" alt="CN-373 Heavy Ore Hauler Live in Viewer v3.1" width="410"/>](docs/showcase/VIEWER_GALLERY.md#2-multi-asset-live-webgl-previews-built-in-asset-switcher) |
-| Arctic night sky + live WebGL plasma ignition column + **6-chapter `Auto Tour`** | Built-in dropdown switches seamlessly across all 4 assets + 16-instance base scene |
+| [<img src="docs/showcase/img/viewer_v3_05_night_ignition.jpg" alt="Launch Night Plasma Ignition Live in Browser" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=night&asset=sulawesi03&ignition=1) | [<img src="docs/showcase/img/viewer_v3_07_cn373.jpg" alt="Launch CN-373 Ore Hauler Live in Browser" width="410"/>](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=cn373) |
+| **[▶ Launch `night` Ignition](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=night&asset=sulawesi03&ignition=1)** · **[▶ Auto-Tour](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03&tour=1)** | **[▶ CN-373 (`12P`)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=cn373)** · **[▶ Crawler (`8P`)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=crawler)** · **[▶ Base Scene (`16`)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=base_scene)** · **[▶ Jet Engine](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=monograph&asset=jet_engine)** |
 
 ---
 

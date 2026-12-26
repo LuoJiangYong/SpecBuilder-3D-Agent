@@ -810,6 +810,7 @@
           <option value="pylon">03 · RELAY PYLON (4P)</option>
           <option value="crawler">04 · COMMAND CRAWLER (8P)</option>
           <option value="base_scene">05 · BASE SCENE (16 INST)</option>
+          <option value="jet_engine">06 · JET ENGINE v4.4 (10P)</option>
         </select>
         <div class="preset-strip" id="preset-strip" title="Switch UI Layout Preset">
           <button data-preset="sand" class="active">Sand</button>
@@ -2156,6 +2157,12 @@
             document.getElementById('hud-subtitle').textContent = 'PERMAFROST HIGH-VOLTAGE & SEARCHLIGHT TOWER';
             document.getElementById('hero-kpi-num').textContent = '500 kV';
             document.getElementById('hero-kpi-unit').textContent = 'CRYO GRID RELAY';
+          } else if (low.includes('jet') || currentRoot.getObjectByName('nozzle_petals_ring')) {
+            currentAssetKind = 'jet_engine';
+            document.getElementById('hud-title').textContent = 'JET ENGINE v4.4';
+            document.getElementById('hud-subtitle').textContent = 'OPEN-SPINE AFTERBURNING TURBOFAN · BAKED PBR';
+            document.getElementById('hero-kpi-num').textContent = '155 kN';
+            document.getElementById('hero-kpi-unit').textContent = 'AFTERBURNER THRUST · 36 FLAPS';
           } else if (low.includes('crawler') || currentRoot.getObjectByName('orbital_lidar_turret')) {
             currentAssetKind = 'crawler';
             document.getElementById('hud-title').textContent = 'UEG COMMAND CRAWLER';
@@ -2453,20 +2460,61 @@
     document.getElementById('btn-tour-stop').addEventListener('click', stopTour);
     controls.addEventListener('start', () => { if (tourActive) stopTour(); });
 
-    // Built-in showcase asset switcher (works seamlessly in both repo root and 05_web_glb/)
+    // Built-in showcase asset switcher (works seamlessly across GitHub Pages, local 05_web_glb/, and repo root)
     const ASSET_CATALOG = {
-      sulawesi03: { glb: 'sulawesi03_planetary_engine.glb', parts: 'planetary_engine_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_planetary_engine.glb', altParts: '/examples/planetary-engine/parts.json' },
-      cn373: { glb: 'cn373_ore_hauler.glb', parts: 'cn373_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/cn373_ore_hauler.glb', altParts: '/examples/cn373-ore-hauler/parts.json' },
-      pylon: { glb: 'permafrost_relay_pylon.glb', parts: 'pylon_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/permafrost_relay_pylon.glb', altParts: '/examples/permafrost-relay-pylon/parts.json' },
-      crawler: { glb: 'ueg_command_crawler.glb', parts: 'crawler_parts.json', altGlb: '/output/planetary-engine-demo/05_web_glb/ueg_command_crawler.glb', altParts: '/examples/ueg-command-crawler/parts.json' },
-      base_scene: { glb: 'sulawesi03_base_scene.glb', parts: '', altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_base_scene.glb', altParts: '' },
+      sulawesi03: {
+        pagesGlb: 'models/sulawesi03_planetary_engine.glb', pagesParts: 'contracts/planetary_engine_parts.json',
+        glb: 'sulawesi03_planetary_engine.glb', parts: 'planetary_engine_parts.json',
+        altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_planetary_engine.glb', altParts: '/examples/planetary-engine/parts.json',
+      },
+      cn373: {
+        pagesGlb: 'models/cn373_ore_hauler.glb', pagesParts: 'contracts/cn373_parts.json',
+        glb: 'cn373_ore_hauler.glb', parts: 'cn373_parts.json',
+        altGlb: '/output/planetary-engine-demo/05_web_glb/cn373_ore_hauler.glb', altParts: '/examples/cn373-ore-hauler/parts.json',
+      },
+      pylon: {
+        pagesGlb: 'models/permafrost_relay_pylon.glb', pagesParts: 'contracts/pylon_parts.json',
+        glb: 'permafrost_relay_pylon.glb', parts: 'pylon_parts.json',
+        altGlb: '/output/planetary-engine-demo/05_web_glb/permafrost_relay_pylon.glb', altParts: '/examples/permafrost-relay-pylon/parts.json',
+      },
+      crawler: {
+        pagesGlb: 'models/ueg_command_crawler.glb', pagesParts: 'contracts/crawler_parts.json',
+        glb: 'ueg_command_crawler.glb', parts: 'crawler_parts.json',
+        altGlb: '/output/planetary-engine-demo/05_web_glb/ueg_command_crawler.glb', altParts: '/examples/ueg-command-crawler/parts.json',
+      },
+      base_scene: {
+        pagesGlb: 'models/sulawesi03_base_scene.glb', pagesParts: '',
+        glb: 'sulawesi03_base_scene.glb', parts: '',
+        altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_base_scene.glb', altParts: '',
+      },
+      jet_engine: {
+        pagesGlb: 'models/jet_engine_v4_baked.glb', pagesParts: 'contracts/jet_engine_parts.json',
+        glb: 'jet_engine_v4_baked.glb', parts: 'jet_engine_parts.json',
+        altGlb: '/output/jet-engine-demo/05_web_glb/jet_engine_v4_baked.glb', altParts: '/examples/jet-engine/parts.json',
+      },
     };
+
+    const IS_PAGES_HOST = window.location.hostname.endsWith('github.io') || (!window.location.pathname.includes('05_web_glb') && !window.location.pathname.includes('examples/threejs-viewer'));
+
+    function resolveAssetUrls(key) {
+      const item = ASSET_CATALOG[key];
+      if (!item) return null;
+      if (IS_PAGES_HOST) return { glb: item.pagesGlb, parts: item.pagesParts };
+      if (window.location.pathname.includes('05_web_glb')) return { glb: item.glb, parts: item.parts };
+      return { glb: item.altGlb, parts: item.altParts };
+    }
 
     let physicsBundle = null;
     function updatePhysicsStrip(projectKey) {
       if (!physicsBundle) return;
       const entry = physicsBundle[projectKey] || Object.values(physicsBundle).find((v) => v && v.project_id && projectKey.includes(v.project_id.slice(0, 5)));
-      if (!entry || !entry.assembly_mass_properties) return;
+      if (!entry || !entry.assembly_mass_properties) {
+        document.getElementById('ph-mass').textContent = '—';
+        document.getElementById('ph-tip').textContent = '—';
+        document.getElementById('ph-cg').textContent = '—';
+        document.getElementById('ph-joints').textContent = '—';
+        return;
+      }
       const mp = entry.assembly_mass_properties;
       const massT = mp.mass_effective_model_kg >= 1000
         ? `${(mp.mass_effective_model_kg / 1000).toFixed(1)} t`
@@ -2481,16 +2529,13 @@
 
     document.getElementById('asset-switcher').addEventListener('change', async (ev) => {
       const key = ev.target.value;
-      if (!key || !ASSET_CATALOG[key]) return;
+      const resolved = resolveAssetUrls(key);
+      if (!resolved) return;
       stopTour();
-      const item = ASSET_CATALOG[key];
-      const inDemoWeb = window.location.pathname.includes('05_web_glb');
-      const glbUrl = inDemoWeb ? item.glb : item.altGlb;
-      const partsUrl = inDemoWeb ? item.parts : item.altParts;
-      if (partsUrl) {
-        fetch(partsUrl).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
+      if (resolved.parts) {
+        fetch(resolved.parts).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
       }
-      loadGlbUrl(glbUrl, glbUrl.split('/').pop());
+      loadGlbUrl(resolved.glb, resolved.glb.split('/').pop());
       updatePhysicsStrip(key);
     });
 
@@ -2566,27 +2611,47 @@
     animate();
 
     // =========================================================================
-    // 13. BOOTSTRAP FROM URL QUERY PARAMS (?preset=...&model=...&parts=...&physics=...&tour=1)
+    // 13. BOOTSTRAP FROM URL QUERY PARAMS (?preset=...&asset=...&model=...&parts=...&explode=...&ignition=1&tour=1)
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const initPreset = params.get('preset') || 'sand';
     applyPreset(initPreset, true);
 
-    const physicsParam = params.get('physics') || (window.location.pathname.includes('05_web_glb') ? `physics_summary.json?v=${Date.now()}` : '');
+    const explodeParam = params.get('explode');
+    if (explodeParam !== null && !Number.isNaN(Number(explodeParam))) {
+      const ep = Math.max(0, Math.min(100, Number(explodeParam)));
+      explodeSlider.value = String(ep);
+      explodeVal.textContent = `${ep}%`;
+    }
+    if (params.get('ignition') === '1') {
+      document.getElementById('btn-ignition').click();
+    }
+
+    const defaultPhysics = IS_PAGES_HOST
+      ? `data/physics_summary.json?v=${Date.now()}`
+      : (window.location.pathname.includes('05_web_glb') ? `physics_summary.json?v=${Date.now()}` : '');
+    const physicsParam = params.get('physics') || defaultPhysics;
+
+    const assetParam = params.get('asset') || (IS_PAGES_HOST && !params.get('model') ? 'sulawesi03' : '');
+    const resolvedInit = assetParam ? resolveAssetUrls(assetParam) : null;
+    const modelParam = params.get('model') || (resolvedInit ? resolvedInit.glb : '');
+    const partsParam = params.get('parts') || (resolvedInit ? resolvedInit.parts : '');
+
+    if (assetParam && document.getElementById('asset-switcher').querySelector(`option[value="${assetParam}"]`)) {
+      document.getElementById('asset-switcher').value = assetParam;
+    }
     if (physicsParam) {
       fetch(physicsParam).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (d) {
           physicsBundle = d;
-          updatePhysicsStrip(currentAssetKind === 'planetary_engine' ? 'sulawesi03' : currentAssetKind);
+          const k = assetParam || (currentAssetKind === 'planetary_engine' ? 'sulawesi03' : currentAssetKind);
+          updatePhysicsStrip(k);
         }
       }).catch(() => {});
     }
-
-    const partsParam = params.get('parts');
     if (partsParam) {
-      fetch(partsParam).then((r) => r.json()).then(applyPartsContract).catch(() => {});
+      fetch(partsParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
     }
-    const modelParam = params.get('model');
     if (modelParam) {
       loadGlbUrl(modelParam, modelParam.split('/').pop());
     }
