@@ -1,0 +1,803 @@
+{
+  "schema_version": "1.1.0",
+  "project_id": "planetary_engine_sulawesi03",
+  "asset_class": "mechanical_assembly",
+  "domain_profile": "heavy_machinery",
+  "units": "meters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "global_bounds": {
+    "shape": "aabb",
+    "min": [-15.2, -15.2, 0.0],
+    "max": [15.2, 15.2, 9.6]
+  },
+  "assumptions": [
+    "Locked to official The Wandering Earth Sulawesi 03 Equatorial Torque Engine plates via 3 multi-angle analysts (WE2-ENG026 R01/R02/R04/R05/R07/R09, WE2-ENG021 R02/R03/R06, WE2-ENG012 R02/R04, WE2-ENG025 R01/R02, WE2-ENG008 R01/R02).",
+    "Engineering scale 1:1000 in meters (1.0 m = 1,000 m real): 30.0 m outer crater dam diameter x 9.400 m crenellated bronze crown height, locking D:H = 3.19:1 (Sulawesi 03 film-final 3.20 +/- 0.15 : 1).",
+    "Exact vertical tier stratification (H = 9.400 m): crater rim Z=[0.0, 0.922] (pit slab Z=[0.0, 0.140], dam rim R=[13.528, 15.000] plus phi_0 crane bastion R=[13.000, 13.528] spanning +/-4.5 deg), central shaft R=3.55 Z=[0.148, 4.652], 7 arched legs Z=[0.868, 4.652] (parabolic soffit apex 2.65-2.95 m, seated on leg_anchor_footings socket shelf at Z=0.860), heptagonal_shoulder_deck Z=[4.660, 5.052] (vertices on phi_k R=7.300, flats perp to theta_k apothem=6.577 m), seven_intake_hoods Z=[4.660, 5.512] (R>=6.585 below Z=5.052, R>=6.328 above Z=5.060), lower_reactor_drum Z=[5.060, 6.580] R=6.320 (flared ochre conical skirt), seven_stabilizer_gantry_arms Z=[5.520, 6.880] R<=7.650, upper_reactor_collar Z=[6.588, 7.620] R=5.520 (wider terrace supporting crown exoskeleton), core_coolant_ring_pipes recessed in R=[5.080, 5.420] (360-deg rings strictly in Z=[6.888, 7.520], 7 inter-arm accumulators on phi_k in Z=[5.540, 6.880]), thruster_outer_crown_wall Z=[7.628, 9.400] (R_outer=4.680->4.500 6-deg taper, R_inner=4.220, internal plenum floor Z=[7.628, 7.652], internal deflector ledge Z=8.952), crown_exoskeleton_brackets R<=5.100 Z=[7.632, 9.180] (7 ochre truss cages on theta_k + 7 silver hydraulic A-frames on phi_k), seven_radial_divider_fins on theta_k R=[0.908, 4.212] Z=[7.660, 8.940], aerospike_sector_clusters centered on phi_k R=[0.950, 4.180] Z=[7.660, 8.680] (7x12=84 sub-nozzles), central_ignition_core R<=0.900 Z=[7.660, 8.940], and recessed rotary vector_deflector_louvers inside upper throat R=[3.920, 4.212] Z=[8.960, 9.340].",
+    "Locked piecewise-linear dorsal conveyor spine datum Z_spine(R) shared by Section 10 and Section 40 along each leg axis theta_k: upper haunch (20.0 deg) for R in [6.50, 8.80] has Z_spine(R) = 4.650 - (R - 6.50) * tan(20 deg) (knee at R=8.80, Z=3.8129); lower flank (31.0 deg) for R in [8.80, 12.85] has Z_spine(R) = 3.8129 - (R - 8.80) * tan(31 deg) (end at R=12.85, Z=1.3794). Exact 49-point tri-color leg optical beacons (7/leg) mount at Z_mount = Z_spine(R) + 0.008 m at stations: 2x warm-amber (R=7.35, lat=+/-0.55, Z=4.349), 2x cold-white (R=9.40, lat=+/-0.52, Z=3.460), 1x signal-red centerline (R=10.60, lat=0.0, Z=2.739), 2x cold-white (R=11.85, lat=+/-0.58, Z=1.988).",
+    "All physical mating surfaces maintain exact 0.008 m flat standoff clearance (interface tolerance=0.004 m -> L2 max_allowed_gap=0.010 m; positive clearance guaranteed). Dual detail tiers: standard (90,000 tris) and hero (360,000 tris); shot_mode staging excluded from L2 checks."
+  ],
+  "conflict_resolutions": [
+    {
+      "id": "cr_aspect_ratio_320",
+      "views_in_conflict": ["WE2-ENG021_R03_3.75to1", "WE2-ENG026_R01_R05_3.20to1"],
+      "decision": "Lock Sulawesi 03 film-final ratio D_crater=30.0 m : H_crown=9.400 m (3.19:1), with central shaft D=7.10 m (24% of leg span).",
+      "rationale": "Matches official Sulawesi 03 1:110000 master (30 cm x 10 cm) and Angle Group A lock (3.20 +/- 0.15 : 1)."
+    },
+    {
+      "id": "cr_crown_interior_aerospike",
+      "views_in_conflict": ["WE2-ENG026_R02_blue_diffuser", "WE2-ENG012_R02_R04_84nozzle_aerospike"],
+      "decision": "Build full 3D WE2-ENG012 internal geometry (7 concave divider walls on theta_k + 84 tiered sub-nozzles on phi_k bays + asymmetric central ignition pit) illuminated by Sulawesi 03 ice-blue plasma glow, and recess rotary vector_deflector_louvers inside the upper throat (Z=[8.960, 9.340]) strictly below the Z=9.400 crenellated battlements.",
+      "rationale": "Preserves exact 14-panel crenellated crown silhouette on all official plates while providing real 3D interior depth and articulated torque vectoring."
+    },
+    {
+      "id": "cr_interleaved_7fold_sectors",
+      "views_in_conflict": ["WE2-ENG025_leg_layout", "WE2-ENG012_crown_phase"],
+      "decision": "Assign 7 arched legs, anchor footings, yellow X-intake hoods, stabilizer clamp arms, ochre crown truss cages, and 7 internal concave divider walls to primary axes theta_k = 2*pi*k/7; assign 7 keystone bridge modules, 7 subsurface elevator bunkers, 7 valley service bridges, 7 silver hydraulic crown A-frame buttresses, 7 aerospike nozzle sector bays, and inter-arm coolant accumulators to bisector axes phi_k = theta_k + pi/7.",
+      "rationale": "Matches WE2-ENG012 exact alternating 7+7 crown phase lock (ochre trusses on divider axes, silver A-frames on bay centerlines) and eliminates angular collisions."
+    },
+    {
+      "id": "cr_low_profile_rim_crane",
+      "views_in_conflict": ["WE2-ENG026_R01_pure_7fold", "WE2-ENG003_surface_gantries"],
+      "decision": "Retain one low-profile rim maintenance slewing crane (Z_max=2.150 m, <=23% H) mounted on an explicit phi_0 crater-rim bastion shelf (R=13.80 m, Z=0.922 m) instead of a tall tower crane.",
+      "rationale": "Preserves clean 7-fold Sulawesi 03 mountain silhouette from elevation while providing heavy-machinery articulated slewing maintenance tooling per domain profile."
+    }
+  ],
+  "materials": [
+    {
+      "id": "armor_gunmetal",
+      "name": "Weathered Soviet-Industrial Armor Steel",
+      "finish": "worn_industrial_metal",
+      "base_color_hex": "#3B4148",
+      "metallic": 0.36,
+      "roughness": 0.50
+    },
+    {
+      "id": "permafrost_concrete",
+      "name": "Reinforced Permafrost Anchor Concrete",
+      "finish": "matte_rough_concrete",
+      "base_color_hex": "#4A5058",
+      "metallic": 0.08,
+      "roughness": 0.80
+    },
+    {
+      "id": "dark_chassis_steel",
+      "name": "Deep Structural Frame Forged Steel",
+      "finish": "dark_structural_metal",
+      "base_color_hex": "#24292F",
+      "metallic": 0.78,
+      "roughness": 0.44
+    },
+    {
+      "id": "safety_ochre_yellow",
+      "name": "UEG Caterpillar Ochre Industrial Hazard Enamel",
+      "finish": "painted_industrial_clearcoat",
+      "base_color_hex": "#C88A16",
+      "metallic": 0.22,
+      "roughness": 0.48,
+      "coat_weight": 0.25
+    },
+    {
+      "id": "hydraulic_titanium",
+      "name": "Brushed Silver Steel & Photo-Etch Lattice Hardware",
+      "finish": "brushed_titanium",
+      "base_color_hex": "#B4BCC4",
+      "metallic": 0.90,
+      "roughness": 0.20
+    },
+    {
+      "id": "crown_bronze_alloy",
+      "name": "Heat-Shielded Bronze-Steel Crown Blast Armor",
+      "finish": "scorched_crown_metal",
+      "base_color_hex": "#52463A",
+      "metallic": 0.84,
+      "roughness": 0.34
+    },
+    {
+      "id": "sage_divider_cap",
+      "name": "Weathered Sage-Olive Aerospike Divider Cap",
+      "finish": "worn_industrial_metal",
+      "base_color_hex": "#4D5C4E",
+      "metallic": 0.48,
+      "roughness": 0.52
+    },
+    {
+      "id": "scorched_nozzle_liner",
+      "name": "Ablative Thermal-Barrier Nozzle Ceramic",
+      "finish": "scorched_heat_metal",
+      "base_color_hex": "#332D29",
+      "metallic": 0.78,
+      "roughness": 0.38
+    },
+    {
+      "id": "ember_nozzle_throat",
+      "name": "Sub-Nozzle Glowing Ember-Red Throat Liner",
+      "finish": "emissive_beacon",
+      "base_color_hex": "#7F1D1D",
+      "metallic": 0.0,
+      "roughness": 0.22,
+      "emission_color_hex": "#B91C1C",
+      "emission_strength": 5.5
+    },
+    {
+      "id": "plasma_core_blue",
+      "name": "Heavy-Ion Fusion Cobalt-to-Ice-Blue Plasma Core",
+      "finish": "emissive_plasma",
+      "base_color_hex": "#1E88FF",
+      "metallic": 0.0,
+      "roughness": 0.10,
+      "emission_color_hex": "#28A2FF",
+      "emission_strength": 36.0
+    },
+    {
+      "id": "warm_amber_beacon",
+      "name": "Upper Leg Warm-Amber Fiber Optical Port",
+      "finish": "emissive_beacon",
+      "base_color_hex": "#EA580C",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "emission_color_hex": "#FF6A00",
+      "emission_strength": 32.0
+    },
+    {
+      "id": "floodlight_cold_white",
+      "name": "Mid/Lower Leg Cold-White Fiber Optical Port",
+      "finish": "emissive_beacon",
+      "base_color_hex": "#E8F8FF",
+      "metallic": 0.0,
+      "roughness": 0.10,
+      "emission_color_hex": "#D0F0FF",
+      "emission_strength": 32.0
+    },
+    {
+      "id": "aviation_beacon_red",
+      "name": "Leg Centerline Signal-Red Optical Strobe",
+      "finish": "emissive_beacon",
+      "base_color_hex": "#E60000",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "emission_color_hex": "#FF1A1A",
+      "emission_strength": 32.0
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "iface_plinth_to_core",
+      "position": [0.0, 0.0, 0.144],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "crater_perimeter_ring",
+      "mating_part_id": "central_core_pedestal",
+      "description": "Flat standoff: crater_perimeter_ring owns recessed pit slab top (Z=0.140); central_core_pedestal owns flat base flange (Z=0.148); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_plinth_to_footings",
+      "position": [12.35, 0.0, 0.144],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "crater_perimeter_ring",
+      "mating_part_id": "leg_anchor_footings",
+      "description": "Flat standoff: crater_perimeter_ring owns pit slab top (Z=0.140); leg_anchor_footings owns 7 footing base pads (Z=0.148, R<=13.520); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_plinth_to_crane",
+      "position": [12.433, 5.988, 0.926],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "crater_perimeter_ring",
+      "mating_part_id": "perimeter_crane_pedestal",
+      "description": "Flat standoff: crater_perimeter_ring owns phi_0 crater-rim crane bastion top (Z=0.922, R=[13.000,15.000]); perimeter_crane_pedestal owns base plate (Z=0.930); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_foundation_to_core",
+      "position": [0.0, 0.0, 4.656],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "flange",
+      "owner_part_id": "central_core_pedestal",
+      "mating_part_id": "heptagonal_shoulder_deck",
+      "description": "Flat standoff: central_core_pedestal owns top flange (Z=4.652); heptagonal_shoulder_deck owns flat underside (Z=4.660); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_legs_to_shoulder",
+      "position": [5.4, 0.0, 4.656],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "seven_arch_buttress_legs",
+      "mating_part_id": "heptagonal_shoulder_deck",
+      "description": "Flat standoff: seven_arch_buttress_legs owns 7 upper leg crown bearing decks (Z=4.652); heptagonal_shoulder_deck owns underside (Z=4.660); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_core_to_thruster",
+      "position": [0.0, 0.0, 7.624],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "flange",
+      "owner_part_id": "upper_reactor_collar",
+      "mating_part_id": "thruster_outer_crown_wall",
+      "description": "Flat standoff: upper_reactor_collar owns wide terrace top flange (Z=7.620, R<=5.520); thruster_outer_crown_wall owns base ring (Z=7.628, R<=4.680); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_thruster_to_deflector",
+      "position": [4.1, 0.0, 8.956],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "hinge_axis",
+      "owner_part_id": "thruster_outer_crown_wall",
+      "mating_part_id": "vector_deflector_louvers",
+      "description": "Internal rotary bearing seat: thruster_outer_crown_wall owns recessed inner throat ledge (Z=8.952, R=[4.050,4.220]); vector_deflector_louvers owns rotary louver ring base (Z=8.960, R=[3.920,4.212]); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_foundation_to_logistics",
+      "position": [9.2, 4.43, 0.144],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "crater_perimeter_ring",
+      "mating_part_id": "subsurface_elevator_hubs",
+      "description": "Flat standoff: crater_perimeter_ring owns recessed pit slab top (Z=0.140); subsurface_elevator_hubs owns 7 valley bunker pads (Z=0.148 on phi_k); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_crane_slew",
+      "position": [12.433, 5.988, 1.654],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "hinge_axis",
+      "owner_part_id": "perimeter_crane_pedestal",
+      "mating_part_id": "slewing_crane_boom",
+      "description": "Rotary slew seat: perimeter_crane_pedestal owns slew-ring flange (Z=1.650); slewing_crane_boom owns rotary turret base (Z=1.658); exact gap=0.008 m."
+    },
+    {
+      "id": "iface_spine_to_lighting",
+      "position": [8.8, 0.0, 3.817],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "leg_conveyor_spines",
+      "mating_part_id": "fiber_beacon_lighting_array",
+      "description": "Piecewise dorsal spine datum Z_spine(R): R in [6.50,8.80] Z=4.650-(R-6.50)*tan(20deg), R in [8.80,12.85] Z=3.8129-(R-8.80)*tan(31deg). leg_conveyor_spines owns dorsal pads at Z_spine(R); fiber_beacon_lighting_array mounts 7 pods/leg (49 total) at Z_spine(R)+0.008 m (stations R=7.35 lat=+/-0.55 amber, R=9.40 lat=+/-0.52 white, R=10.60 lat=0.0 red, R=11.85 lat=+/-0.58 white)."
+    }
+  ],
+  "articulations": [
+    {
+      "id": "thruster_azimuth_deflector",
+      "part_id": "vector_deflector_louvers",
+      "joint_type": "revolute",
+      "axis": [0.0, 0.0, 1.0],
+      "pivot": [0.0, 0.0, 8.96],
+      "min_value": -25.0,
+      "max_value": 25.0,
+      "check_states": [-20.0, 0.0, 20.0]
+    },
+    {
+      "id": "perimeter_crane_slewing",
+      "part_id": "slewing_crane_boom",
+      "joint_type": "revolute",
+      "axis": [0.0, 0.0, 1.0],
+      "pivot": [12.433, 5.988, 1.658],
+      "min_value": -180.0,
+      "max_value": 180.0,
+      "check_states": [-120.0, 0.0, 120.0]
+    }
+  ],
+  "sections": [
+    {
+      "id": "10_foundation_skirt",
+      "name": "30m Crater Plinth, Central Core Shaft & 7 Compound-Arch Buttress Legs",
+      "script_file": "sections/s10_foundation_skirt.py",
+      "envelope": {
+        "shape": "cylinder",
+        "axis": "Z",
+        "center": [0.0, 0.0, 2.33],
+        "radius": 15.1,
+        "length": 4.66
+      },
+      "parts": [
+        {
+          "id": "crater_perimeter_ring",
+          "name": "30m Circular Stepped Permafrost Crater Dam, Bastion & Pit Slab",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 0.461],
+            "radius": 15.02,
+            "length": 0.922
+          },
+          "material_id": "permafrost_concrete",
+          "material_slots": ["permafrost_concrete", "dark_chassis_steel", "armor_gunmetal"],
+          "depends_on": [],
+          "interface_refs": ["iface_plinth_to_core", "iface_plinth_to_footings", "iface_plinth_to_crane", "iface_foundation_to_logistics"],
+          "structural_role": "ground_base",
+          "triangle_budget": 4200,
+          "hero_triangle_budget": 14000
+        },
+        {
+          "id": "central_core_pedestal",
+          "name": "Coaxial Subterranean Heavy-Ion Core Shaft Column (24% D)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 2.4],
+            "radius": 3.55,
+            "length": 4.504
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "armor_gunmetal", "permafrost_concrete"],
+          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_core"],
+          "interface_refs": ["iface_plinth_to_core", "iface_foundation_to_core"],
+          "allowed_overlaps": ["crater_perimeter_ring"],
+          "structural_role": "frame",
+          "triangle_budget": 3400,
+          "hero_triangle_budget": 14000
+        },
+        {
+          "id": "leg_anchor_footings",
+          "name": "7 Flared Stepped Concrete-Steel Anchor Footings & Socket Shelves",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 0.85],
+            "radius": 13.52,
+            "length": 1.404
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "permafrost_concrete", "dark_chassis_steel"],
+          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_footings"],
+          "interface_refs": ["iface_plinth_to_footings"],
+          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 12.35 },
+          "structural_role": "frame",
+          "triangle_budget": 3600,
+          "hero_triangle_budget": 14000
+        },
+        {
+          "id": "seven_arch_buttress_legs",
+          "name": "7 Compound-Arch Buttress Legs with Open-Truss Flanks & Ochre Rails",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 2.76],
+            "radius": 13.32,
+            "length": 3.784
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "safety_ochre_yellow", "hydraulic_titanium"],
+          "depends_on": ["central_core_pedestal", "leg_anchor_footings"],
+          "interface_refs": ["iface_legs_to_shoulder"],
+          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal", "leg_anchor_footings"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 8.4 },
+          "structural_role": "frame",
+          "triangle_budget": 9500,
+          "hero_triangle_budget": 38000
+        },
+        {
+          "id": "inter_leg_truss_webs",
+          "name": "7 Sector Assemblies: 14 Silver Hydraulic Cylinders, Etched Bays & 7 Keystone Bridges",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 3.74],
+            "radius": 8.6,
+            "length": 1.82
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "hydraulic_titanium", "armor_gunmetal", "safety_ochre_yellow"],
+          "depends_on": ["seven_arch_buttress_legs"],
+          "interface_refs": [],
+          "allowed_overlaps": ["central_core_pedestal", "seven_arch_buttress_legs"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.8 },
+          "structural_role": "frame",
+          "triangle_budget": 4500,
+          "hero_triangle_budget": 18000
+        },
+        {
+          "id": "leg_conveyor_spines",
+          "name": "7 Dorsal Ribbed Conveyor Spines, Yellow Rails & Lower V-Chevron Ribs",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 2.86],
+            "radius": 12.85,
+            "length": 3.58
+          },
+          "material_id": "safety_ochre_yellow",
+          "material_slots": ["safety_ochre_yellow", "dark_chassis_steel", "armor_gunmetal"],
+          "depends_on": ["seven_arch_buttress_legs"],
+          "interface_refs": ["iface_spine_to_lighting"],
+          "allowed_overlaps": ["central_core_pedestal", "leg_anchor_footings", "seven_arch_buttress_legs", "inter_leg_truss_webs"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 8.5 },
+          "structural_role": "enclosure",
+          "triangle_budget": 4800,
+          "hero_triangle_budget": 18000
+        }
+      ]
+    },
+    {
+      "id": "20_reactor_core",
+      "name": "Heptagonal Shoulder Deck, 7 Yellow X-Intakes, Flared Fusion Drums & 7 Stabilizer Arms",
+      "script_file": "sections/s20_reactor_core.py",
+      "envelope": {
+        "shape": "cylinder",
+        "axis": "Z",
+        "center": [0.0, 0.0, 6.14],
+        "radius": 7.7,
+        "length": 2.96
+      },
+      "parts": [
+        {
+          "id": "heptagonal_shoulder_deck",
+          "name": "Monolithic 7-Fold Armored Shoulder Terrace (Vertices on phi_k, Flats on theta_k)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 4.856],
+            "radius": 7.3,
+            "length": 0.392
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "safety_ochre_yellow"],
+          "depends_on": ["central_core_pedestal", "seven_arch_buttress_legs", "iface_foundation_to_core", "iface_legs_to_shoulder"],
+          "interface_refs": ["iface_foundation_to_core", "iface_legs_to_shoulder"],
+          "structural_role": "frame",
+          "triangle_budget": 3200,
+          "hero_triangle_budget": 12000
+        },
+        {
+          "id": "seven_intake_hoods",
+          "name": "7 Centerline Trapezoidal Intake Hoods w/ Ochre X-Braces & Cheek Fairings",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 5.086],
+            "radius": 7.45,
+            "length": 0.852
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "safety_ochre_yellow", "dark_chassis_steel"],
+          "depends_on": ["heptagonal_shoulder_deck"],
+          "interface_refs": [],
+          "allowed_overlaps": ["heptagonal_shoulder_deck", "lower_reactor_drum"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.85 },
+          "structural_role": "enclosure",
+          "triangle_budget": 3600,
+          "hero_triangle_budget": 14000
+        },
+        {
+          "id": "lower_reactor_drum",
+          "name": "Flared Conical Collar, Ochre Band & Ribbed Reactor Drum (54-70% H)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 5.82],
+            "radius": 6.32,
+            "length": 1.52
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "armor_gunmetal", "safety_ochre_yellow"],
+          "depends_on": ["heptagonal_shoulder_deck"],
+          "interface_refs": [],
+          "allowed_overlaps": ["seven_intake_hoods"],
+          "structural_role": "enclosure",
+          "triangle_budget": 3800,
+          "hero_triangle_budget": 14000
+        },
+        {
+          "id": "upper_reactor_collar",
+          "name": "Wide Upper Louvered Radiator Collar Terrace & Thruster Flange (70-81% H)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 7.104],
+            "radius": 5.52,
+            "length": 1.032
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "safety_ochre_yellow", "hydraulic_titanium"],
+          "depends_on": ["lower_reactor_drum"],
+          "interface_refs": ["iface_core_to_thruster"],
+          "structural_role": "frame",
+          "triangle_budget": 3800,
+          "hero_triangle_budget": 15000
+        },
+        {
+          "id": "seven_stabilizer_gantry_arms",
+          "name": "7 Outward-Cantilevered Stabilizer Clamp Arms w/ Perforated Grid Heads",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 6.2],
+            "radius": 7.65,
+            "length": 1.36
+          },
+          "material_id": "armor_gunmetal",
+          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "hydraulic_titanium", "safety_ochre_yellow"],
+          "depends_on": ["lower_reactor_drum", "seven_intake_hoods"],
+          "interface_refs": [],
+          "allowed_overlaps": ["lower_reactor_drum", "upper_reactor_collar"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.5 },
+          "structural_role": "actuator",
+          "triangle_budget": 4800,
+          "hero_triangle_budget": 20000
+        },
+        {
+          "id": "core_coolant_ring_pipes",
+          "name": "Recessed Cryogenic Coolant Rings (Z>=6.888) & Inter-Arm phi_k Accumulators",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 6.53],
+            "radius": 5.42,
+            "length": 1.98
+          },
+          "material_id": "hydraulic_titanium",
+          "material_slots": ["hydraulic_titanium", "dark_chassis_steel", "safety_ochre_yellow"],
+          "depends_on": ["lower_reactor_drum", "upper_reactor_collar"],
+          "interface_refs": [],
+          "allowed_overlaps": ["lower_reactor_drum", "upper_reactor_collar", "seven_stabilizer_gantry_arms"],
+          "structural_role": "enclosure",
+          "triangle_budget": 3400,
+          "hero_triangle_budget": 14000
+        }
+      ]
+    },
+    {
+      "id": "30_plasma_thruster",
+      "name": "14-Panel Blast Crown, 7+7 Exoskeleton, 84-Nozzle Aerospike Matrix & Recessed Deflector",
+      "script_file": "sections/s30_plasma_thruster.py",
+      "envelope": {
+        "shape": "cylinder",
+        "axis": "Z",
+        "center": [0.0, 0.0, 8.516],
+        "radius": 5.16,
+        "length": 1.776
+      },
+      "parts": [
+        {
+          "id": "thruster_outer_crown_wall",
+          "name": "14-Panel Crenellated Bronze-Steel Blast Crown w/ Internal Floor & Ledge (81-100% H)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 8.514],
+            "radius": 4.68,
+            "length": 1.772
+          },
+          "material_id": "crown_bronze_alloy",
+          "material_slots": ["crown_bronze_alloy", "scorched_nozzle_liner", "dark_chassis_steel"],
+          "depends_on": ["upper_reactor_collar", "iface_core_to_thruster"],
+          "interface_refs": ["iface_core_to_thruster", "iface_thruster_to_deflector"],
+          "structural_role": "enclosure",
+          "triangle_budget": 4200,
+          "hero_triangle_budget": 18000
+        },
+        {
+          "id": "crown_exoskeleton_brackets",
+          "name": "7 Compound Pairs: 7 Ochre Arched Trusses (theta_k) + 7 Silver A-Frames (phi_k)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 8.406],
+            "radius": 5.1,
+            "length": 1.548
+          },
+          "material_id": "safety_ochre_yellow",
+          "material_slots": ["safety_ochre_yellow", "hydraulic_titanium", "crown_bronze_alloy", "dark_chassis_steel"],
+          "depends_on": ["thruster_outer_crown_wall"],
+          "interface_refs": [],
+          "allowed_overlaps": ["thruster_outer_crown_wall"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 4.82 },
+          "structural_role": "frame",
+          "triangle_budget": 4800,
+          "hero_triangle_budget": 20000
+        },
+        {
+          "id": "seven_radial_divider_fins",
+          "name": "7 Double-Sided Concave Parabolic Dividers on theta_k w/ Sage Caps & Gills",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 8.3],
+            "radius": 4.212,
+            "length": 1.28
+          },
+          "material_id": "scorched_nozzle_liner",
+          "material_slots": ["scorched_nozzle_liner", "sage_divider_cap", "hydraulic_titanium"],
+          "depends_on": ["thruster_outer_crown_wall"],
+          "interface_refs": [],
+          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 2.55 },
+          "structural_role": "frame",
+          "triangle_budget": 3200,
+          "hero_triangle_budget": 12000
+        },
+        {
+          "id": "aerospike_sector_clusters",
+          "name": "7 phi_k Trapezoidal Decks Carrying 7x12 = 84 Tiered Conical Sub-Nozzles",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 8.17],
+            "radius": 4.18,
+            "length": 1.02
+          },
+          "material_id": "scorched_nozzle_liner",
+          "material_slots": ["scorched_nozzle_liner", "ember_nozzle_throat", "plasma_core_blue", "hydraulic_titanium", "dark_chassis_steel"],
+          "depends_on": ["seven_radial_divider_fins"],
+          "interface_refs": [],
+          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets", "seven_radial_divider_fins"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 2.75 },
+          "structural_role": "actuator",
+          "triangle_budget": 5600,
+          "hero_triangle_budget": 24000
+        },
+        {
+          "id": "central_ignition_core",
+          "name": "Asymmetric Central Heavy-Ion Spark Ignition Pit, Bullseye Emitters & Parapet",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 8.3],
+            "radius": 0.9,
+            "length": 1.28
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "plasma_core_blue", "hydraulic_titanium", "warm_amber_beacon"],
+          "depends_on": ["seven_radial_divider_fins"],
+          "interface_refs": [],
+          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets", "seven_radial_divider_fins", "aerospike_sector_clusters"],
+          "structural_role": "actuator",
+          "triangle_budget": 2800,
+          "hero_triangle_budget": 12000
+        },
+        {
+          "id": "vector_deflector_louvers",
+          "name": "Recessed Internal Rotary 7-Sector Torque-Vector Throat Deflector Ring",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 9.15],
+            "radius": 4.212,
+            "length": 0.38
+          },
+          "material_id": "crown_bronze_alloy",
+          "material_slots": ["crown_bronze_alloy", "safety_ochre_yellow", "dark_chassis_steel"],
+          "depends_on": ["thruster_outer_crown_wall", "iface_thruster_to_deflector"],
+          "interface_refs": ["iface_thruster_to_deflector"],
+          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets"],
+          "pivot": [0.0, 0.0, 8.96],
+          "structural_role": "actuator",
+          "triangle_budget": 2800,
+          "hero_triangle_budget": 12000
+        }
+      ]
+    },
+    {
+      "id": "40_gantry_logistics",
+      "name": "Subsurface Elevator Hubs, Valley Bridges, Low-Profile Rim Crane & 49-Point Leg Beacons",
+      "script_file": "sections/s40_gantry_logistics.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-15.1, -15.1, 0.14],
+        "max": [15.1, 15.1, 4.6]
+      },
+      "parts": [
+        {
+          "id": "subsurface_elevator_hubs",
+          "name": "7 Inter-Leg Underground City Elevator Bunkers & Ore Depots",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 0.78],
+            "radius": 11.95,
+            "length": 1.264
+          },
+          "material_id": "permafrost_concrete",
+          "material_slots": ["permafrost_concrete", "armor_gunmetal", "safety_ochre_yellow"],
+          "depends_on": ["crater_perimeter_ring", "iface_foundation_to_logistics"],
+          "interface_refs": ["iface_foundation_to_logistics"],
+          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal", "leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 10.2 },
+          "structural_role": "enclosure",
+          "triangle_budget": 3400,
+          "hero_triangle_budget": 13000
+        },
+        {
+          "id": "radial_service_gantries",
+          "name": "7 Elevated Valley Access Bridges & Under-Arch Maintenance Decks",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 1.25],
+            "radius": 8.6,
+            "length": 2.204
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "armor_gunmetal", "safety_ochre_yellow"],
+          "depends_on": ["subsurface_elevator_hubs"],
+          "interface_refs": [],
+          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal", "leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines", "subsurface_elevator_hubs"],
+          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.6 },
+          "structural_role": "frame",
+          "triangle_budget": 3600,
+          "hero_triangle_budget": 14000
+        },
+        {
+          "id": "perimeter_crane_pedestal",
+          "name": "Low-Profile Crater-Rim Bastion Service Crane Pedestal",
+          "bounds": {
+            "shape": "aabb",
+            "min": [12.053, 5.608, 0.93],
+            "max": [12.813, 6.368, 1.65]
+          },
+          "material_id": "dark_chassis_steel",
+          "material_slots": ["dark_chassis_steel", "safety_ochre_yellow"],
+          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_crane"],
+          "interface_refs": ["iface_plinth_to_crane", "iface_crane_slew"],
+          "allowed_overlaps": ["leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines", "subsurface_elevator_hubs"],
+          "structural_role": "frame",
+          "triangle_budget": 1800,
+          "hero_triangle_budget": 7000
+        },
+        {
+          "id": "slewing_crane_boom",
+          "name": "360-Deg Low-Profile Rim Slewing Maintenance Crane Jib & Hoist",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [12.433, 5.988, 1.904],
+            "radius": 1.15,
+            "length": 0.492
+          },
+          "material_id": "safety_ochre_yellow",
+          "material_slots": ["safety_ochre_yellow", "dark_chassis_steel", "hydraulic_titanium"],
+          "depends_on": ["perimeter_crane_pedestal", "iface_crane_slew"],
+          "interface_refs": ["iface_crane_slew"],
+          "allowed_overlaps": ["seven_arch_buttress_legs", "leg_conveyor_spines"],
+          "pivot": [12.433, 5.988, 1.658],
+          "structural_role": "actuator",
+          "triangle_budget": 1800,
+          "hero_triangle_budget": 7000
+        },
+        {
+          "id": "fiber_beacon_lighting_array",
+          "name": "Exact 49-Point Tri-Color Leg Optical Beacons (7/Leg: 2 Amber, 4 White, 1 Red)",
+          "bounds": {
+            "shape": "cylinder",
+            "axis": "Z",
+            "center": [0.0, 0.0, 3.15],
+            "radius": 12.2,
+            "length": 2.86
+          },
+          "material_id": "floodlight_cold_white",
+          "material_slots": ["floodlight_cold_white", "warm_amber_beacon", "aviation_beacon_red", "dark_chassis_steel"],
+          "depends_on": ["leg_conveyor_spines", "iface_spine_to_lighting"],
+          "interface_refs": ["iface_spine_to_lighting"],
+          "allowed_overlaps": [
+            "central_core_pedestal",
+            "seven_arch_buttress_legs",
+            "inter_leg_truss_webs",
+            "leg_conveyor_spines",
+            "radial_service_gantries"
+          ],
+          "structural_role": "optics",
+          "triangle_budget": 2800,
+          "hero_triangle_budget": 10000
+        }
+      ]
+    }
+  ],
+  "quality_gates": {
+    "max_blind_rounds": 3,
+    "max_subagent_calls": 24,
+    "total_triangle_budget": 90000,
+    "hero_triangle_budget": 360000
+  }
+}

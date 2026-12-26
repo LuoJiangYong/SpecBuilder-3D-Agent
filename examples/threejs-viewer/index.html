@@ -3,86 +3,274 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpecBuilder-3D — Three.js Semantic Teardown Viewer</title>
+  <title>SpecBuilder-3D — UEG Heavy-Industrial Semantic Teardown Console</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --panel: #111a2c;
-      --border: #233554;
+      --bg: #060b14;
+      --panel: rgba(11, 18, 32, 0.90);
+      --card: rgba(17, 26, 44, 0.78);
+      --border: #1e3150;
+      --border-hi: #38bdf8;
       --text: #e2e8f0;
-      --muted: #94a3b8;
+      --muted: #8fa3bf;
       --accent: #38bdf8;
+      --ochre: #e0a526;
+      --danger: #ef4444;
+      --ok: #22c55e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       display: grid;
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 348px 1fr;
       height: 100vh;
       overflow: hidden;
     }
     aside {
       background: var(--panel);
       border-right: 1px solid var(--border);
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
       overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #274060 transparent;
+      z-index: 10;
     }
-    h1 { font-size: 15px; letter-spacing: 0.04em; color: var(--accent); text-transform: uppercase; }
-    .sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .brand-tag {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(224, 165, 38, 0.16);
+      color: var(--ochre);
+      border: 1px solid rgba(224, 165, 38, 0.45);
+    }
+    .sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; margin-top: 4px; }
     .card {
-      background: rgba(15, 23, 42, 0.7);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .card-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    label { font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    button, .file-btn {
-      background: #1d2d4a;
-      color: var(--text);
-      border: 1px solid #2e466e;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12px;
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .pill-ochre { color: var(--ochre); font-family: ui-monospace, Consolas, monospace; }
+    label.slider-row {
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cbd5e1;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
       cursor: pointer;
     }
-    button:hover, .file-btn:hover { border-color: var(--accent); color: #fff; }
-    button.active { background: #0284c7; border-color: var(--accent); }
-    #metrics { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: #bae6fd; line-height: 1.5; }
-    #tree { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
-    .sec-row { font-weight: 700; color: #7dd3fc; margin-top: 6px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    button, .file-btn {
+      background: #16243d;
+      color: var(--text);
+      border: 1px solid #284066;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    button:hover, .file-btn:hover { border-color: var(--accent); color: #fff; background: #1c3154; }
+    button.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 10px rgba(56, 189, 248, 0.25); }
+    button.ignition-on {
+      background: linear-gradient(135deg, #0369a1, #2563eb);
+      border-color: #7dd3fc;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+    }
+    button.ochre-btn { border-color: rgba(224, 165, 38, 0.55); color: #f6c95e; }
+    button.ochre-btn:hover { background: rgba(224, 165, 38, 0.18); border-color: var(--ochre); }
+    #metrics {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: #bae6fd;
+      line-height: 1.55;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 8px;
+    }
+    .metric-val { color: #f8fafc; font-weight: 700; }
+    #inspector-card {
+      background: rgba(12, 24, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      display: none;
+    }
+    #inspector-card.visible { display: block; }
+    #tree-search {
+      width: 100%;
+      background: #0b1322;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+    #tree {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .sec-row {
+      font-weight: 700;
+      color: var(--ochre);
+      margin-top: 6px;
+      padding: 3px 5px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      background: rgba(224, 165, 38, 0.08);
+    }
+    .sec-row:hover { background: rgba(224, 165, 38, 0.18); }
     .part-row {
-      padding: 4px 8px;
+      padding: 4px 7px;
       border-radius: 4px;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 6px;
       color: var(--text);
     }
     .part-row:hover { background: rgba(56, 189, 248, 0.14); }
     .part-row.selected { background: rgba(56, 189, 248, 0.28); border-left: 3px solid var(--accent); }
-    main { position: relative; width: 100%; height: 100%; }
-    #canvas-host { width: 100%; height: 100%; }
+    .part-row.hidden-node { opacity: 0.42; text-decoration: line-through; }
+    .eye-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0 3px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .eye-btn:hover { color: #fff; background: transparent; }
+
+    main { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    #canvas-host { width: 100%; height: 100%; cursor: grab; }
+    #canvas-host:active { cursor: grabbing; }
+
+    /* Top HUD Overlay */
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .hud-badge {
+      pointer-events: auto;
+      background: rgba(8, 15, 28, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hud-badge h2 {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #f8fafc;
+      text-transform: uppercase;
+    }
+    .hud-badge span {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px;
+      color: #7dd3fc;
+    }
+    .hud-presets {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 560px;
+    }
+    .hud-presets button {
+      background: rgba(11, 20, 36, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+    }
     #status {
       position: absolute;
       bottom: 14px;
       left: 16px;
-      background: rgba(11, 18, 32, 0.85);
+      background: rgba(8, 15, 28, 0.86);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 7px 12px;
       border-radius: 6px;
-      font-size: 12px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
       color: #cbd5e1;
+      pointer-events: none;
+    }
+    .hud-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      background: rgba(8, 15, 28, 0.72);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      color: var(--muted);
       pointer-events: none;
     }
   </style>
@@ -97,39 +285,89 @@
 </head>
 <body>
   <aside>
-    <div>
-      <h1>SpecBuilder-3D Viewer</h1>
-      <p class="sub">Zero-build Three.js verification shell with studio PMREM reflections &amp; semantic teardown driven by <code>parts.json</code> nodes.</p>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Load Deliverable (.glb)</div>
-      <div class="btn-row">
-        <label class="file-btn">Choose GLB<input id="file-input" type="file" accept=".glb,.gltf" hidden /></label>
-        <button id="btn-reset">Reset View</button>
+    <div class="brand-bar">
+      <div>
+        <div class="brand-title">SpecBuilder-3D Console</div>
+        <div class="sub">UEG Heavy-Industrial Semantic Teardown &amp; Kinematics</div>
       </div>
-      <div id="metrics">Waiting for .glb...</div>
+      <span class="brand-tag">v2.0 HUD</span>
     </div>
 
     <div class="card">
-      <div class="card-title">Exploded Teardown</div>
-      <label><span>Explosion Factor</span><span id="explode-val">0%</span></label>
-      <input id="explode-slider" type="range" min="0" max="100" value="0" />
+      <div class="card-head">
+        <span>Deliverable (.glb)</span>
+        <span id="asset-badge" class="pill-ochre">READY</span>
+      </div>
       <div class="btn-row">
+        <label class="file-btn" style="flex:1">Load Local GLB<input id="file-input" type="file" accept=".glb,.gltf" hidden /></label>
+        <button id="btn-reset">Reset</button>
+        <button id="btn-isolate" class="ochre-btn">Isolate</button>
+      </div>
+      <div id="metrics">
+        <span>Tris: <b class="metric-val">—</b></span>
+        <span>Draws: <b class="metric-val">—</b></span>
+        <span>Nodes: <b class="metric-val">—</b></span>
+        <span>Bounds: <b class="metric-val">—</b></span>
+      </div>
+    </div>
+
+    <div id="inspector-card"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <span>Engineering Teardown</span>
+        <span id="explode-val" class="pill-ochre">0%</span>
+      </div>
+      <input id="explode-slider" type="range" min="0" max="100" value="0" />
+      <div class="btn-grid-3">
+        <button id="btn-ignition" style="grid-column: span 3;">Heavy-Ion Plasma Ignition: OFF</button>
         <button id="btn-wire">Wireframe</button>
+        <button id="btn-xray">X-Ray</button>
         <button id="btn-orbit" class="active">Auto Orbit</button>
       </div>
     </div>
 
-    <div class="card" style="flex: 1;">
-      <div class="card-title">Semantic Node Tree</div>
+    <div class="card">
+      <div class="card-head">
+        <span>Live Kinematics &amp; Cutaway</span>
+        <span class="pill-ochre">ARTICULATED</span>
+      </div>
+      <label class="slider-row"><span>Crown Deflector Azimuth</span><span id="deflector-val">0°</span></label>
+      <input id="deflector-slider" type="range" min="-25" max="25" value="0" />
+      <label class="slider-row"><span>Rim Crane Slew / Dump Tilt</span><span id="crane-val">0°</span></label>
+      <input id="crane-slider" type="range" min="-180" max="180" value="0" />
+      <label class="slider-row"><span>Cross-Section Clip (Y-Plane)</span><span id="clip-val">OFF</span></label>
+      <input id="clip-slider" type="range" min="0" max="100" value="100" />
+    </div>
+
+    <div class="card" style="flex: 1; min-height: 180px;">
+      <div class="card-head">
+        <span>Semantic Node Tree</span>
+        <button id="btn-show-all" style="padding:2px 6px;font-size:10px;">Show All</button>
+      </div>
+      <input id="tree-search" type="text" placeholder="Filter section / part_id..." />
       <div id="tree"></div>
     </div>
   </aside>
 
   <main>
     <div id="canvas-host"></div>
+    <div class="hud-top">
+      <div class="hud-badge">
+        <h2 id="hud-title">SULAWESI 03 — PLANETARY ENGINE CONSOLE</h2>
+        <span id="hud-subtitle">1:1000 Scale (30.0 m = 30.0 km) · 7-Fold Aerospike Megastructure · Zero-Build WebGL</span>
+      </div>
+      <div class="hud-presets">
+        <button data-cam="hero">3/4 Hero</button>
+        <button data-cam="elevation">Elevation 3.2:1</button>
+        <button data-cam="crown">Top 84-Nozzle</button>
+        <button data-cam="shoulder">Shoulder Detail</button>
+        <button data-cam="vault">Arch Vault</button>
+        <button data-cam="top">Plan View</button>
+      </div>
+    </div>
     <div id="status">Ready — drop a .glb file or pass ?model=path/to/model.glb</div>
+    <div class="hud-hint">Click 3D mesh to inspect · Drag to orbit · Scroll to zoom · Right-drag to pan</div>
   </main>
 
   <script type="module">
@@ -141,62 +379,207 @@
     const host = document.getElementById('canvas-host');
     const statusEl = document.getElementById('status');
     const metricsEl = document.getElementById('metrics');
+    const inspectorEl = document.getElementById('inspector-card');
     const treeEl = document.getElementById('tree');
+    const treeSearch = document.getElementById('tree-search');
     const explodeSlider = document.getElementById('explode-slider');
     const explodeVal = document.getElementById('explode-val');
+    const deflectorSlider = document.getElementById('deflector-slider');
+    const deflectorVal = document.getElementById('deflector-val');
+    const craneSlider = document.getElementById('crane-slider');
+    const craneVal = document.getElementById('crane-val');
+    const clipSlider = document.getElementById('clip-slider');
+    const clipVal = document.getElementById('clip-val');
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
+    renderer.localClippingEnabled = true;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
+    const bgStudio = new THREE.Color(0x0b1220);
+    const bgIgnition = new THREE.Color(0x040812);
+    scene.background = bgStudio.clone();
 
-    // Bright soft studio PMREM prevents dark metal reflections ("black on black")
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(4, 5, 4);
+    keyLight.position.set(22, 32, 24);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.3);
-    rimLight.position.set(-4, 2, -3);
+
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.35);
+    rimLight.position.set(-24, 14, -18);
     scene.add(rimLight);
 
-    const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.02, 100);
-    camera.position.set(1.8, 1.1, 2.1);
+    const fillLight = new THREE.HemisphereLight(0xcbe2ff, 0x1e293b, 0.55);
+    scene.add(fillLight);
+
+    // Subtle engineering polar grid beneath grounded assets
+    const gridHelper = new THREE.PolarGridHelper(22, 14, 6, 64, 0x1e3a5f, 0x132540);
+    gridHelper.position.y = -0.02;
+    scene.add(gridHelper);
+
+    const camera = new THREE.PerspectiveCamera(40, host.clientWidth / host.clientHeight, 0.05, 500);
+    camera.position.set(22, 15, 26);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 1.1;
+    controls.autoRotateSpeed = 0.85;
 
-    // Explicit engineering teardown vectors (never sort nested sections by centroid!)
+    // Cross-section clipping plane (glTF is Y-up, so slicing along X/Z world plane slices straight through core!)
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1000);
+    let activeClip = false;
+
+    // Procedural Heavy-Ion Fusion Plasma Beam & Arctic Snowfx group (toggled by Ignition button)
+    const ignitionGroup = new THREE.Group();
+    ignitionGroup.visible = false;
+    scene.add(ignitionGroup);
+
+    const beamCoreGeo = new THREE.CylinderGeometry(3.8, 2.7, 58, 32, 1, true);
+    beamCoreGeo.translate(0, 29, 0);
+    const beamCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xdff6ff,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const beamCore = new THREE.Mesh(beamCoreGeo, beamCoreMat);
+    ignitionGroup.add(beamCore);
+
+    const beamHaloGeo = new THREE.CylinderGeometry(6.2, 3.8, 52, 32, 1, true);
+    beamHaloGeo.translate(0, 26, 0);
+    const beamHaloMat = new THREE.MeshBasicMaterial({
+      color: 0x1e90ff,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const beamHalo = new THREE.Mesh(beamHaloGeo, beamHaloMat);
+    ignitionGroup.add(beamHalo);
+
+    const plasmaLight = new THREE.PointLight(0x38bdf8, 0, 65, 1.4);
+    plasmaLight.position.set(0, 11.5, 0);
+    ignitionGroup.add(plasmaLight);
+
+    // Arctic drifting snow particle field
+    const snowCount = 900;
+    const snowPos = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 64;
+      snowPos[i * 3 + 1] = Math.random() * 34;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 64;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({ color: 0xcbe8ff, size: 0.14, transparent: true, opacity: 0.65 });
+    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    ignitionGroup.add(snowPoints);
+
+    // Explicit engineering teardown vectors (glTF Y-up coordinates: Blender +Z -> glTF +Y)
     const EXPLODE_VECTORS = {
+      // Sulawesi 03 Planetary Engine (23 parts + 4 sections)
+      crater_perimeter_ring: new THREE.Vector3(0, -1.8, 0),
+      central_core_pedestal: new THREE.Vector3(0, -0.6, 0),
+      leg_anchor_footings: new THREE.Vector3(0, -1.0, 0),
+      seven_arch_buttress_legs: new THREE.Vector3(0, 0.3, 0),
+      inter_leg_truss_webs: new THREE.Vector3(0, 1.4, 0),
+      leg_conveyor_spines: new THREE.Vector3(0, 2.2, 0),
+      heptagonal_shoulder_deck: new THREE.Vector3(0, 3.0, 0),
+      seven_intake_hoods: new THREE.Vector3(0, 3.8, 0),
+      lower_reactor_drum: new THREE.Vector3(0, 4.6, 0),
+      seven_stabilizer_gantry_arms: new THREE.Vector3(0, 5.5, 0),
+      core_coolant_ring_pipes: new THREE.Vector3(0, 6.2, 0),
+      upper_reactor_collar: new THREE.Vector3(0, 7.0, 0),
+      thruster_outer_crown_wall: new THREE.Vector3(0, 8.6, 0),
+      crown_exoskeleton_brackets: new THREE.Vector3(0, 9.6, 0),
+      seven_radial_divider_fins: new THREE.Vector3(0, 10.6, 0),
+      aerospike_sector_clusters: new THREE.Vector3(0, 11.8, 0),
+      central_ignition_core: new THREE.Vector3(0, 12.8, 0),
+      vector_deflector_louvers: new THREE.Vector3(0, 14.0, 0),
+      subsurface_elevator_hubs: new THREE.Vector3(0, -0.5, 0),
+      radial_service_gantries: new THREE.Vector3(0, 0.9, 0),
+      perimeter_crane_pedestal: new THREE.Vector3(1.8, 0.8, 0.8),
+      slewing_crane_boom: new THREE.Vector3(1.8, 2.5, 0.8),
+      fiber_beacon_lighting_array: new THREE.Vector3(0, 3.2, 0),
+      // CN-373 Heavy Ore Hauler (8 parts)
+      tractor_chassis_axles: new THREE.Vector3(1.5, -0.5, 0),
+      split_nose_cab_body: new THREE.Vector3(2.0, 1.8, 0),
+      tractor_lighting_stack: new THREE.Vector3(2.2, 3.0, 0),
+      fifth_wheel_coupler: new THREE.Vector3(0.4, 0.6, 0),
+      trailer_bogie_chassis: new THREE.Vector3(-1.2, -0.6, 0),
+      ore_dump_hopper_bed: new THREE.Vector3(-1.4, 2.4, 0),
+      twin_hydraulic_lift_rams: new THREE.Vector3(-0.4, 1.4, 0),
+      trailer_rear_tailgate: new THREE.Vector3(-2.6, 0.0, 0),
+      // Jet Engine backward compatibility
       intake_cone: new THREE.Vector3(-0.65, 0, 0),
       compressor_stage: new THREE.Vector3(-0.22, 0, 0),
       combustor_core: new THREE.Vector3(0.18, 0, 0),
-      bypass_shroud: new THREE.Vector3(0, 0, 0),
       upper_mount_pylon: new THREE.Vector3(0, 0.42, 0),
       lower_keel_beam: new THREE.Vector3(0, -0.42, 0),
       fuel_manifold_port: new THREE.Vector3(0, 0, -0.42),
       bleed_duct_starboard: new THREE.Vector3(0, 0, 0.42),
       exhaust_diffuser: new THREE.Vector3(0.45, 0, 0),
       nozzle_petals_ring: new THREE.Vector3(0.85, 0, 0),
-      '10_core': new THREE.Vector3(-0.15, 0, 0),
-      '20_frame': new THREE.Vector3(0, 0.15, 0),
-      '30_tubes': new THREE.Vector3(0, 0, 0.25),
-      '40_nozzle': new THREE.Vector3(0.55, 0, 0),
     };
 
     let currentRoot = null;
+    let modelCenter = new THREE.Vector3();
+    let modelSize = new THREE.Vector3(30, 10, 30);
+    let modelRadius = 16;
     const basePositions = new Map();
+    const baseRotations = new Map();
+    const originalMaterials = new Map();
     const originalEmissives = new Map();
     let selectedName = null;
+    let isolatedMode = false;
     let wireframeOn = false;
+    let xrayOn = false;
+    let ignitionOn = false;
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function getMeshTriCount(obj) {
+      let t = 0;
+      obj.traverse((o) => {
+        if (o.isMesh && o.geometry) {
+          t += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
+        }
+      });
+      return Math.round(t);
+    }
+
+    function updateInspector(target) {
+      if (!target) {
+        inspectorEl.classList.remove('visible');
+        return;
+      }
+      const box = new THREE.Box3().setFromObject(target);
+      const sz = box.getSize(new THREE.Vector3());
+      const tris = getMeshTriCount(target);
+      const parentName = target.parent && target.parent !== currentRoot ? target.parent.name : 'root';
+      const isEngine = modelSize.x > 20 && modelSize.z > 20;
+      const realDim = isEngine
+        ? `${(sz.x * 1.0).toFixed(2)} km × ${(sz.z * 1.0).toFixed(2)} km × ${(sz.y * 1.0).toFixed(2)} km`
+        : `${sz.x.toFixed(2)} m × ${sz.z.toFixed(2)} m × ${sz.y.toFixed(2)} m`;
+      inspectorEl.innerHTML =
+        `<div style="color:#38bdf8;font-weight:700;margin-bottom:3px;">NODE: ${target.name}</div>` +
+        `Section : <span style="color:#e0a526">${parentName}</span><br>` +
+        `Tris    : ${tris.toLocaleString()}<br>` +
+        `Model   : ${sz.x.toFixed(2)} × ${sz.z.toFixed(2)} × ${sz.y.toFixed(2)} m<br>` +
+        `Proto   : ${realDim}`;
+      inspectorEl.classList.add('visible');
+    }
 
     function clearSelection() {
       if (!currentRoot) return;
@@ -206,7 +589,13 @@
         }
       });
       selectedName = null;
+      if (isolatedMode) {
+        isolatedMode = false;
+        document.getElementById('btn-isolate').classList.remove('active');
+        currentRoot.traverse((o) => { if (o.isMesh) o.visible = true; });
+      }
       document.querySelectorAll('.part-row').forEach((el) => el.classList.remove('selected'));
+      updateInspector(null);
     }
 
     function selectNode(name) {
@@ -220,7 +609,11 @@
           obj.material.emissive.setHex(0x0ea5e9);
         }
       });
-      document.querySelectorAll(`.part-row[data-name="${name}"]`).forEach((el) => el.classList.add('selected'));
+      document.querySelectorAll(`.part-row[data-name="${name}"]`).forEach((el) => {
+        el.classList.add('selected');
+        el.scrollIntoView({ block: 'nearest' });
+      });
+      updateInspector(target);
       statusEl.textContent = `Selected semantic node: ${name}`;
     }
 
@@ -235,39 +628,77 @@
       });
     }
 
+    function applyKinematics() {
+      if (!currentRoot) return;
+      const defDeg = Number(deflectorSlider.value);
+      const craneDeg = Number(craneSlider.value);
+      deflectorVal.textContent = `${defDeg}°`;
+      craneVal.textContent = `${craneDeg}°`;
+
+      const deflector = currentRoot.getObjectByName('vector_deflector_louvers');
+      if (deflector && baseRotations.has(deflector.uuid)) {
+        const b = baseRotations.get(deflector.uuid);
+        deflector.rotation.set(b.x, b.y + THREE.MathUtils.degToRad(defDeg), b.z);
+      }
+      const crane = currentRoot.getObjectByName('slewing_crane_boom');
+      if (crane && baseRotations.has(crane.uuid)) {
+        const b = baseRotations.get(crane.uuid);
+        crane.rotation.set(b.x, b.y + THREE.MathUtils.degToRad(craneDeg), b.z);
+      }
+      const dumpBed = currentRoot.getObjectByName('ore_dump_hopper_bed');
+      if (dumpBed && baseRotations.has(dumpBed.uuid)) {
+        const tilt = Math.max(0, Math.min(36, (craneDeg + 180) * 0.1));
+        const b = baseRotations.get(dumpBed.uuid);
+        dumpBed.rotation.set(b.x, b.y, b.z + THREE.MathUtils.degToRad(tilt));
+      }
+    }
+
+    function applyShadingModes() {
+      if (!currentRoot) return;
+      currentRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        obj.material.wireframe = wireframeOn;
+        obj.material.transparent = xrayOn;
+        obj.material.opacity = xrayOn ? 0.34 : 1.0;
+        obj.material.depthWrite = !xrayOn;
+        obj.material.clippingPlanes = activeClip ? [clipPlane] : [];
+        obj.material.needsUpdate = true;
+      });
+    }
+
     function buildTreeUI(root) {
       treeEl.innerHTML = '';
       let tris = 0;
       let drawCalls = 0;
       let nodeCount = 0;
-      const textures = new Set();
-
       root.traverse((obj) => {
         if (obj !== root) nodeCount += 1;
         if (obj.isMesh) {
           drawCalls += 1;
-          const geom = obj.geometry;
-          tris += geom.index ? geom.index.count / 3 : geom.attributes.position.count / 3;
-          const mat = obj.material;
-          if (mat) {
-            if (mat.emissive) originalEmissives.set(obj.uuid, mat.emissive.clone());
-            for (const k of ['map', 'roughnessMap', 'metalnessMap', 'normalMap']) {
-              if (mat[k]) textures.add(mat[k].uuid);
-            }
+          const g = obj.geometry;
+          tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          if (obj.material && obj.material.emissive && !originalEmissives.has(obj.uuid)) {
+            originalEmissives.set(obj.uuid, obj.material.emissive.clone());
           }
         }
       });
 
+      const box = new THREE.Box3().setFromObject(root);
+      modelCenter = box.getCenter(new THREE.Vector3());
+      modelSize = box.getSize(new THREE.Vector3());
+      modelRadius = Math.max(modelSize.length() * 0.5, 1.0);
+
       metricsEl.innerHTML =
-        `Triangles : ${Math.round(tris).toLocaleString()}<br>` +
-        `Draw Calls: ${drawCalls}<br>` +
-        `Nodes     : ${nodeCount}<br>` +
-        `Textures  : ${textures.size}`;
+        `<span>Tris: <b class="metric-val">${Math.round(tris).toLocaleString()}</b></span>` +
+        `<span>Draws: <b class="metric-val">${drawCalls}</b></span>` +
+        `<span>Nodes: <b class="metric-val">${nodeCount}</b></span>` +
+        `<span>Span: <b class="metric-val">${modelSize.x.toFixed(1)}×${modelSize.y.toFixed(1)}m</b></span>`;
 
       for (const child of root.children) {
         const secEl = document.createElement('div');
         secEl.className = 'sec-row';
-        secEl.textContent = `▸ ${child.name}`;
+        secEl.dataset.search = child.name.toLowerCase();
+        secEl.innerHTML = `<span>▸ ${child.name}</span><span style="font-size:10px;opacity:0.7">${child.children.length} parts</span>`;
         secEl.onclick = () => selectNode(child.name);
         treeEl.appendChild(secEl);
 
@@ -275,19 +706,52 @@
           const pEl = document.createElement('div');
           pEl.className = 'part-row';
           pEl.dataset.name = part.name;
-          pEl.innerHTML = `<span>${part.name}</span><span style="color:#64748b">mesh</span>`;
+          pEl.dataset.search = `${child.name} ${part.name}`.toLowerCase();
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = part.name;
+          labelSpan.style.overflow = 'hidden';
+          labelSpan.style.textOverflow = 'ellipsis';
+          const eye = document.createElement('button');
+          eye.className = 'eye-btn';
+          eye.textContent = '👁';
+          eye.title = 'Toggle visibility';
+          eye.onclick = (ev) => {
+            ev.stopPropagation();
+            part.visible = !part.visible;
+            pEl.classList.toggle('hidden-node', !part.visible);
+          };
+          pEl.appendChild(labelSpan);
+          pEl.appendChild(eye);
           pEl.onclick = () => selectNode(part.name);
           treeEl.appendChild(pEl);
         }
       }
     }
 
-    function frameObject(root) {
-      const box = new THREE.Box3().setFromObject(root);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3()).length();
-      controls.target.copy(center);
-      camera.position.copy(center).add(new THREE.Vector3(size * 0.72, size * 0.45, size * 0.85));
+    function setCameraPreset(preset) {
+      const c = modelCenter;
+      const r = modelRadius;
+      controls.autoRotate = false;
+      document.getElementById('btn-orbit').classList.remove('active');
+      if (preset === 'hero') {
+        controls.target.copy(c);
+        camera.position.set(c.x + r * 1.15, c.y + r * 0.68, c.z + r * 1.15);
+      } else if (preset === 'elevation') {
+        controls.target.set(c.x, c.y, c.z);
+        camera.position.set(c.x, c.y + r * 0.04, c.z + r * 1.75);
+      } else if (preset === 'crown') {
+        controls.target.set(c.x, c.y + modelSize.y * 0.42, c.z);
+        camera.position.set(c.x + r * 0.25, c.y + modelSize.y * 1.15, c.z + r * 0.42);
+      } else if (preset === 'shoulder') {
+        controls.target.set(c.x + modelSize.x * 0.20, c.y + modelSize.y * 0.10, c.z + modelSize.z * 0.12);
+        camera.position.set(c.x + r * 0.68, c.y + r * 0.44, c.z + r * 0.56);
+      } else if (preset === 'vault') {
+        controls.target.set(c.x, c.y - modelSize.y * 0.18, c.z);
+        camera.position.set(c.x + r * 0.35, c.y - modelSize.y * 0.24, c.z + r * 0.92);
+      } else if (preset === 'top') {
+        controls.target.copy(c);
+        camera.position.set(c.x, c.y + r * 2.15, c.z + 0.01);
+      }
       controls.update();
     }
 
@@ -299,19 +763,47 @@
         (gltf) => {
           if (currentRoot) scene.remove(currentRoot);
           basePositions.clear();
+          baseRotations.clear();
           originalEmissives.clear();
           currentRoot = gltf.scene;
           currentRoot.traverse((obj) => {
             basePositions.set(obj.uuid, obj.position.clone());
+            baseRotations.set(obj.uuid, obj.rotation.clone());
             if (obj.isMesh && obj.material) {
               obj.material = obj.material.clone();
-              obj.material.wireframe = wireframeOn;
+              originalMaterials.set(obj.uuid, obj.material);
             }
           });
           scene.add(currentRoot);
-          frameObject(currentRoot);
           buildTreeUI(currentRoot);
           applyExplosion(Number(explodeSlider.value) / 100);
+          applyKinematics();
+          applyShadingModes();
+
+          // Align plasma beam cleanly to crown mouth top
+          ignitionGroup.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.44, modelCenter.z);
+          const scaleFactor = Math.max(0.15, modelSize.x / 30.0);
+          beamCore.scale.setScalar(scaleFactor);
+          beamHalo.scale.setScalar(scaleFactor);
+          gridHelper.scale.setScalar(Math.max(0.25, modelRadius / 16.0));
+
+          setCameraPreset('hero');
+          controls.autoRotate = true;
+          document.getElementById('btn-orbit').classList.add('active');
+
+          const badge = label.toLowerCase().includes('cn373') ? 'CN-373' : label.toLowerCase().includes('base') ? 'BASE SCENE' : 'SULAWESI 03';
+          document.getElementById('asset-badge').textContent = badge;
+          if (badge === 'CN-373') {
+            document.getElementById('hud-title').textContent = 'CN-373 — HEAVY ARTICULATED ORE HAULER';
+            document.getElementById('hud-subtitle').textContent = '1:1 Metric Scale · 7-Axle 14-Wheel Chassis · 6-Bay Ribbed Dump Bed';
+          } else if (badge === 'BASE SCENE') {
+            document.getElementById('hud-title').textContent = 'SULAWESI 03 — PERMAFROST BASE COMPLEX';
+            document.getElementById('hud-subtitle').textContent = '13 Instanced Assets · Sulawesi 03 + 6x CN-373 Convoy + 6x Relay Pylons';
+          } else {
+            document.getElementById('hud-title').textContent = 'SULAWESI 03 — EQUATORIAL TORQUE ENGINE';
+            document.getElementById('hud-subtitle').textContent = '1:1000 Scale (30.0 m = 30.0 km) · 23 Semantic Parts · 84-Nozzle Aerospike Crown';
+          }
+
           statusEl.textContent = `Loaded: ${label}`;
           window.__SPECBUILDER_VIEWER_READY__ = { loaded: true, label };
         },
@@ -322,20 +814,73 @@
       );
     }
 
+    // Interactive 3D mesh click picking
+    let pointerDownPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!currentRoot) return;
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(currentRoot.children, true).filter((h) => h.object.visible);
+      if (hits.length > 0) {
+        let node = hits[0].object;
+        while (node.parent && node.parent !== currentRoot && !EXPLODE_VECTORS[node.name] && node.parent.parent !== currentRoot) {
+          node = node.parent;
+        }
+        selectNode(node.name);
+      } else {
+        clearSelection();
+      }
+    });
+
+    // Event bindings
     explodeSlider.addEventListener('input', () => {
       const pct = Number(explodeSlider.value);
       explodeVal.textContent = `${pct}%`;
       applyExplosion(pct / 100);
     });
+    deflectorSlider.addEventListener('input', applyKinematics);
+    craneSlider.addEventListener('input', applyKinematics);
+
+    clipSlider.addEventListener('input', () => {
+      const v = Number(clipSlider.value);
+      if (v >= 99) {
+        activeClip = false;
+        clipVal.textContent = 'OFF';
+      } else {
+        activeClip = true;
+        const zCut = modelCenter.z + ((v / 100) * 2 - 1) * (modelSize.z * 0.55);
+        clipPlane.constant = zCut;
+        clipVal.textContent = `${zCut.toFixed(1)} m`;
+      }
+      applyShadingModes();
+    });
+
+    document.getElementById('btn-ignition').addEventListener('click', (e) => {
+      ignitionOn = !ignitionOn;
+      ignitionGroup.visible = ignitionOn;
+      e.target.classList.toggle('ignition-on', ignitionOn);
+      e.target.textContent = ignitionOn ? 'Heavy-Ion Plasma Ignition: ACTIVE' : 'Heavy-Ion Plasma Ignition: OFF';
+      scene.background = ignitionOn ? bgIgnition.clone() : bgStudio.clone();
+      keyLight.intensity = ignitionOn ? 1.15 : 2.2;
+      plasmaLight.intensity = ignitionOn ? 240.0 : 0.0;
+    });
 
     document.getElementById('btn-wire').addEventListener('click', (e) => {
       wireframeOn = !wireframeOn;
       e.target.classList.toggle('active', wireframeOn);
-      if (currentRoot) {
-        currentRoot.traverse((obj) => {
-          if (obj.isMesh && obj.material) obj.material.wireframe = wireframeOn;
-        });
-      }
+      applyShadingModes();
+    });
+
+    document.getElementById('btn-xray').addEventListener('click', (e) => {
+      xrayOn = !xrayOn;
+      e.target.classList.toggle('active', xrayOn);
+      applyShadingModes();
     });
 
     document.getElementById('btn-orbit').addEventListener('click', (e) => {
@@ -343,12 +888,51 @@
       e.target.classList.toggle('active', controls.autoRotate);
     });
 
+    document.getElementById('btn-isolate').addEventListener('click', (e) => {
+      if (!currentRoot || !selectedName) return;
+      isolatedMode = !isolatedMode;
+      e.target.classList.toggle('active', isolatedMode);
+      const target = currentRoot.getObjectByName(selectedName);
+      if (!target) return;
+      const keep = new Set();
+      target.traverse((o) => keep.add(o.uuid));
+      currentRoot.traverse((o) => {
+        if (o.isMesh) o.visible = !isolatedMode || keep.has(o.uuid);
+      });
+    });
+
+    document.getElementById('btn-show-all').addEventListener('click', () => {
+      if (!currentRoot) return;
+      isolatedMode = false;
+      document.getElementById('btn-isolate').classList.remove('active');
+      currentRoot.traverse((o) => { o.visible = true; });
+      document.querySelectorAll('.part-row').forEach((el) => el.classList.remove('hidden-node'));
+    });
+
     document.getElementById('btn-reset').addEventListener('click', () => {
       explodeSlider.value = '0';
       explodeVal.textContent = '0%';
+      deflectorSlider.value = '0';
+      craneSlider.value = '0';
+      clipSlider.value = '100';
+      clipVal.textContent = 'OFF';
+      activeClip = false;
       applyExplosion(0);
+      applyKinematics();
+      applyShadingModes();
       clearSelection();
-      if (currentRoot) frameObject(currentRoot);
+      if (currentRoot) setCameraPreset('hero');
+    });
+
+    document.querySelectorAll('.hud-presets button').forEach((btn) => {
+      btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+    });
+
+    treeSearch.addEventListener('input', () => {
+      const q = treeSearch.value.trim().toLowerCase();
+      treeEl.querySelectorAll('.part-row, .sec-row').forEach((el) => {
+        el.style.display = !q || el.dataset.search.includes(q) ? '' : 'none';
+      });
     });
 
     document.getElementById('file-input').addEventListener('change', (e) => {
@@ -368,8 +952,22 @@
       loadGlbUrl(params.get('model'), params.get('model'));
     }
 
+    const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      if (ignitionOn) {
+        const pulse = 1.0 + 0.08 * Math.sin(t * 14.0) + 0.04 * Math.cos(t * 23.0);
+        beamCoreMat.opacity = 0.72 * pulse;
+        beamHaloMat.opacity = 0.30 * pulse;
+        plasmaLight.intensity = 240.0 * pulse;
+        const pos = snowGeo.attributes.position.array;
+        for (let i = 0; i < snowCount; i++) {
+          pos[i * 3 + 1] -= 0.05;
+          if (pos[i * 3 + 1] < 0) pos[i * 3 + 1] = 34;
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+      }
       controls.update();
       renderer.render(scene, camera);
     }

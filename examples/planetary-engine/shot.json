@@ -1,0 +1,38 @@
+{
+  "fps": 24,
+  "frames": 120,
+  "width": 1920,
+  "height": 1080,
+  "description": "Deterministic 5-second 24fps cinematic orbital ignition reel for Sulawesi 03 Equatorial Torque Engine (low permafrost elevation -> shoulder micro-structure sweep -> 7-sector 84-nozzle plasma ignition -> epic blue-white beam pullback).",
+  "curves": {
+    "plasma_intensity": [[0.0, 0.0], [1.6, 0.12], [2.4, 0.85], [3.0, 1.0], [5.0, 1.0]],
+    "deflector_deg": [[0.0, 0.0], [1.8, 12.0], [3.5, -12.0], [5.0, 0.0]],
+    "crane_slew_deg": [[0.0, -35.0], [5.0, 45.0]]
+  },
+  "shots": [
+    {
+      "id": "shot_1_elevation_reveal",
+      "frame_start": 1,
+      "frame_end": 40,
+      "cam_waypoints": [[26.0, -28.0, 5.2], [22.0, -26.0, 8.8]],
+      "target_waypoints": [[0.0, 0.0, 4.2], [0.0, 0.0, 4.8]],
+      "lens_mm": [48.0, 42.0]
+    },
+    {
+      "id": "shot_2_crown_aerospike_dive",
+      "frame_start": 41,
+      "frame_end": 80,
+      "cam_waypoints": [[11.5, -12.5, 16.5], [7.5, -8.5, 18.0]],
+      "target_waypoints": [[0.0, 0.0, 8.2], [0.0, 0.0, 8.5]],
+      "lens_mm": [45.0, 38.0]
+    },
+    {
+      "id": "shot_3_plasma_ignition_epic",
+      "frame_start": 81,
+      "frame_end": 120,
+      "cam_waypoints": [[28.0, -32.0, 14.0], [36.0, -40.0, 22.0]],
+      "target_waypoints": [[0.0, 0.0, 8.0], [0.0, 0.0, 14.0]],
+      "lens_mm": [35.0, 28.0]
+    }
+  ]
+}

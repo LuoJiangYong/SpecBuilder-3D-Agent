@@ -1,0 +1,230 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "sulawesi03_permafrost_base_v1",
+  "domain_profile": "industrial_scene",
+  "units": "meters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "scene_bounds": {
+    "shape": "aabb",
+    "min": [-42.0, -34.0, 0.0],
+    "max": [42.0, 34.0, 16.0]
+  },
+  "ground_z": 0.0,
+  "asset_catalog": [
+    {
+      "asset_id": "sulawesi03_planetary_engine",
+      "source_type": "project_dir",
+      "path": "../planetary-engine",
+      "local_bounds": {
+        "shape": "aabb",
+        "min": [-15.2, -15.2, 0.0],
+        "max": [15.2, 15.2, 9.6]
+      }
+    },
+    {
+      "asset_id": "cn373_ore_hauler",
+      "source_type": "project_dir",
+      "path": "../cn373-ore-hauler",
+      "local_bounds": {
+        "shape": "aabb",
+        "min": [-11.8, -2.4, 0.0],
+        "max": [9.4, 2.4, 8.2]
+      }
+    },
+    {
+      "asset_id": "permafrost_relay_pylon",
+      "source_type": "project_dir",
+      "path": "../permafrost-relay-pylon",
+      "local_bounds": {
+        "shape": "aabb",
+        "min": [-2.6, -2.6, 0.0],
+        "max": [2.6, 2.6, 14.6]
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": "zone_engine_core",
+      "name": "Sulawesi 03 Equatorial Torque Engine Crater Pad",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-16.0, -16.0, 0.0],
+        "max": [16.0, 16.0, 12.0]
+      }
+    },
+    {
+      "id": "zone_west_convoy",
+      "name": "West Ore Haulage Staging Apron",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-40.0, -24.0, 0.0],
+        "max": [-17.0, 24.0, 8.0]
+      }
+    },
+    {
+      "id": "zone_east_convoy",
+      "name": "East Ore Haulage Staging Apron",
+      "bounds": {
+        "shape": "aabb",
+        "min": [17.0, -24.0, 0.0],
+        "max": [40.0, 24.0, 8.0]
+      }
+    },
+    {
+      "id": "zone_perimeter_grid",
+      "name": "Perimeter High-Voltage Power & Searchlight Grid",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-38.0, -25.0, 0.0],
+        "max": [38.0, 25.0, 15.0]
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "corridor_north_haul_lane",
+      "name": "North Emergency Rescue & Ore Haulage Safety Corridor",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-40.0, 26.0, 0.0],
+        "max": [40.0, 32.0, 8.0]
+      }
+    },
+    {
+      "id": "corridor_south_haul_lane",
+      "name": "South Underground City Logistics Safety Corridor",
+      "bounds": {
+        "shape": "aabb",
+        "min": [-40.0, -32.0, 0.0],
+        "max": [40.0, -26.0, 8.0]
+      }
+    }
+  ],
+  "placements": [
+    {
+      "instance_id": "sulawesi03_main_01",
+      "asset_id": "sulawesi03_planetary_engine",
+      "position": [0.0, 0.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 1.0,
+      "zone_id": "zone_engine_core",
+      "grounded": true
+    },
+    {
+      "instance_id": "cn373_west_01",
+      "asset_id": "cn373_ore_hauler",
+      "position": [-24.0, 8.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 0.25,
+      "zone_id": "zone_west_convoy",
+      "grounded": true
+    },
+    {
+      "instance_id": "cn373_west_02",
+      "asset_id": "cn373_ore_hauler",
+      "position": [-24.0, 0.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 0.25,
+      "zone_id": "zone_west_convoy",
+      "grounded": true
+    },
+    {
+      "instance_id": "cn373_west_03",
+      "asset_id": "cn373_ore_hauler",
+      "position": [-24.0, -8.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 0.25,
+      "zone_id": "zone_west_convoy",
+      "grounded": true
+    },
+    {
+      "instance_id": "cn373_east_04",
+      "asset_id": "cn373_ore_hauler",
+      "position": [24.0, 8.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 180.0],
+      "scale": 0.25,
+      "zone_id": "zone_east_convoy",
+      "grounded": true
+    },
+    {
+      "instance_id": "cn373_east_05",
+      "asset_id": "cn373_ore_hauler",
+      "position": [24.0, 0.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 180.0],
+      "scale": 0.25,
+      "zone_id": "zone_east_convoy",
+      "grounded": true
+    },
+    {
+      "instance_id": "cn373_east_06",
+      "asset_id": "cn373_ore_hauler",
+      "position": [24.0, -8.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 180.0],
+      "scale": 0.25,
+      "zone_id": "zone_east_convoy",
+      "grounded": true
+    },
+    {
+      "instance_id": "relay_pylon_nw_01",
+      "asset_id": "permafrost_relay_pylon",
+      "position": [-20.0, 20.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, -45.0],
+      "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "relay_pylon_ne_02",
+      "asset_id": "permafrost_relay_pylon",
+      "position": [20.0, 20.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, -135.0],
+      "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "relay_pylon_sw_03",
+      "asset_id": "permafrost_relay_pylon",
+      "position": [-20.0, -20.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 45.0],
+      "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "relay_pylon_se_04",
+      "asset_id": "permafrost_relay_pylon",
+      "position": [20.0, -20.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 135.0],
+      "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "relay_pylon_w_05",
+      "asset_id": "permafrost_relay_pylon",
+      "position": [-34.0, 0.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 0.0],
+      "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    },
+    {
+      "instance_id": "relay_pylon_e_06",
+      "asset_id": "permafrost_relay_pylon",
+      "position": [34.0, 0.0, 0.0],
+      "rotation_euler_deg": [0.0, 0.0, 180.0],
+      "scale": 0.5,
+      "zone_id": "zone_perimeter_grid",
+      "grounded": true
+    }
+  ],
+  "budgets": {
+    "max_instances": 64,
+    "max_unique_assets": 16
+  }
+}

@@ -12,7 +12,11 @@
 | [`examples/smartphone-flagship/`](smartphone-flagship/parts.json) | **消费电子（手机）样机**（`parts.schema v1.1.0` + `domain_profile: consumer_electronics`，毫米制）：空心超椭圆钛合金中框、清漆背板、发光 OLED 面板、透射玻璃盖板（`KHR_materials_transmission`）、阶梯镜头岛与三摄蓝宝石阵列，含维修掀开 `pivot` 与 `articulations` | ✅ 源码入仓 |
 | [`examples/industrial-robot-arm/`](industrial-robot-arm/parts.json) | **重工业机械（重载机械臂）样机**（`domain_profile: heavy_machinery`，米制）：通过 L1 载荷连通链强检（`ground_base` → 转台 → 大臂 → 前臂 → 夹爪）与 L2 `--check-articulations` 多角度肩关节扫掠零碰撞校验 | ✅ 源码入仓 |
 | [`examples/automated-factory-cell/scene.json`](automated-factory-cell/scene.json) | **多资产工业大场景装配示例**（`scene.schema.json v1.0.0`）：复用 4 台重载机械臂 + 1 台涡扇发动机，校验安全物流通道净空与接地，在无头 Blender 中实现 30 对象共享 15 个 Mesh 数据块的零拷贝实例化 GLB 导出 | ✅ 契约入仓 |
-| [`examples/threejs-viewer/index.html`](threejs-viewer/index.html) | 零构建 Three.js 交互式语义拆解验收页（柔和棚拍 PMREM + 显式矢量爆炸滑块 + 语义树高亮 + 线框切换） | ✅ 源码入仓 |
+| [`examples/planetary-engine/`](planetary-engine/parts.json) | **《流浪地球》苏拉威西 03 转向行星发动机（Planetary Engine）旗舰标杆工程**（`parts.schema v1.1.0` + `domain_profile: heavy_machinery`，1:1000 工程缩比米制）：4 Section / 23 语义部件（30m 环形冻土基座、7 组复合拱形开放桁架腿与 14 根液压避震杆+14 蚀刻网格槽、7+7 交替皇冠外骨骼、7×12=84 阶梯喷口与非对称中心点火井、49 点三色光纤阵列），含 2 组关节防碰校验与 `shot_mode` 等离子光柱演出 | ✅ 源码入仓（打包仅 `71.2 KB`） |
+| [`examples/cn373-ore-hauler/`](cn373-ore-hauler/parts.json) | **CN-373 重型运矿车**配套资产（`domain_profile: heavy_machinery`）：3 Section / 8 部件，7 轴 14 轮（1+2 牵引车 + 鞍座 + 1+3 挂车）、分体双鼻驾驶室、6 格黄黑矿斗与双液压举升油缸（`0–36°` 关节防碰校验） | ✅ 源码入仓（打包仅 `14.0 KB`） |
+| [`examples/permafrost-relay-pylon/`](permafrost-relay-pylon/parts.json) | **冻土高压供电与探照中继铁塔**配套资产（`domain_profile: heavy_machinery`）：2 Section / 4 部件，阶梯混凝土基座、X 桁架塔身、双层瓷瓶横担与双探照灯+红航空警示灯 | ✅ 源码入仓（打包仅 `7.9 KB`） |
+| [`examples/planetary-engine-base/scene.json`](planetary-engine-base/scene.json) | **苏拉威西 03 冻土基地多资产大场景**（`scene.schema.json v1.0.0`）：1 座行星发动机 + 6 台 CN-373 运矿车 + 6 座探照中继塔 = 13 实例、2 条运矿主干道安全净空，无头 Blender 35 独特网格数据块实例化复用至 95 对象（`2.71×` 复用率） | ✅ 契约入仓 |
+| [`examples/threejs-viewer/index.html`](threejs-viewer/index.html) | 零构建 Three.js v2.0 工业级交互式语义拆解验收页（支持行星发动机 23 部件 / CN-373 / 涡扇发动机自适应爆炸向量、实时关节滑块、Y 轴实时剖切、3D 射线拾取与 1:1000 真实公里读数、实时 WebGL 重离子等离子点火光柱与暴雪粒子） | ✅ 源码入仓 |
 | [`examples/reproduce_jet_engine_demo.py`](reproduce_jet_engine_demo.py) | 一键全链路复现脚本：把蓝图、L1/L2 报告、多视角预览、盲审拼板、代码包、分片渲染帧、Cycles 烘焙 `.glb` 与交互页输出至 `output/jet-engine-demo/` | ✅ 脚本入仓 |
 | `output/jet-engine-demo/` | 运行脚本或云端渲染后生成的完整本地归档（含 `.zip`/`.glb`/`.mp4`/渲染帧，已被 `.gitignore` 屏蔽不污染 Git） | ❌ 本地生成 / Release 托管 |
 

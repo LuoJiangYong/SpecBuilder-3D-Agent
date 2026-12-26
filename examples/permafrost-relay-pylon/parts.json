@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.1.0",
+  "project_id": "permafrost_relay_pylon",
+  "asset_class": "mechanical_assembly",
+  "domain_profile": "heavy_machinery",
+  "units": "meters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "global_bounds": {
+    "shape": "aabb",
+    "min": [-2.6, -2.6, 0.0],
+    "max": [2.6, 2.6, 14.6]
+  },
+  "assumptions": [
+    "Soviet-industrial permafrost high-voltage power transmission & industrial searchlight relay pylon designed as a reusable companion asset for the Sulawesi 03 Planetary Engine base.",
+    "Grounded at Z=0.0 m; all stacked structural interfaces maintain exact 0.008 m flat standoff clearance (>0.0 for zero L2 BVH overlap, <=0.020 m for zero floating parts)."
+  ],
+  "materials": [
+    {
+      "id": "pylon_concrete",
+      "name": "Reinforced Permafrost Anchor Concrete",
+      "finish": "matte_rough_concrete",
+      "base_color_hex": "#525860",
+      "metallic": 0.06,
+      "roughness": 0.84
+    },
+    {
+      "id": "pylon_dark_steel",
+      "name": "Weathered Galvanized Lattice Steel",
+      "finish": "dark_structural_metal",
+      "base_color_hex": "#30363E",
+      "metallic": 0.80,
+      "roughness": 0.46
+    },
+    {
+      "id": "pylon_hazard_ochre",
+      "name": "UEG High-Voltage Hazard Ochre Cap",
+      "finish": "painted_industrial_clearcoat",
+      "base_color_hex": "#C88A16",
+      "metallic": 0.20,
+      "roughness": 0.48
+    },
+    {
+      "id": "ceramic_insulator",
+      "name": "Glazed High-Voltage Ceramic Insulator",
+      "finish": "gloss_ceramic",
+      "base_color_hex": "#7C93A6",
+      "metallic": 0.10,
+      "roughness": 0.22,
+      "coat_weight": 0.70
+    },
+    {
+      "id": "pylon_floodlight_white",
+      "name": "High-Intensity Base Perimeter Floodlight",
+      "finish": "emissive_beacon",
+      "base_color_hex": "#E8F8FF",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "emission_color_hex": "#D0F0FF",
+      "emission_strength": 28.0
+    },
+    {
+      "id": "pylon_strobe_red",
+      "name": "High-Altitude Aviation Warning Strobe",
+      "finish": "emissive_beacon",
+      "base_color_hex": "#FF1A1A",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "emission_color_hex": "#FF1A1A",
+      "emission_strength": 24.0
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "iface_pad_to_mast",
+      "position": [0.0, 0.0, 1.404],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "anchor_concrete_pad",
+      "mating_part_id": "lattice_tower_mast",
+      "description": "Concrete anchor pad top (Z=1.400) supporting lattice_tower_mast base plates (Z=1.408); gap=0.008 m."
+    },
+    {
+      "id": "iface_mast_to_arms",
+      "position": [0.0, 0.0, 11.804],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "flange",
+      "owner_part_id": "lattice_tower_mast",
+      "mating_part_id": "insulator_crossarms",
+      "description": "Tower mast crown collar (Z=11.800) supporting insulator_crossarms frame (Z=11.808); gap=0.008 m."
+    },
+    {
+      "id": "iface_arms_to_crown",
+      "position": [0.0, 0.0, 13.804],
+      "normal": [0.0, 0.0, 1.0],
+      "tolerance": 0.004,
+      "interface_type": "structural_mount",
+      "owner_part_id": "insulator_crossarms",
+      "mating_part_id": "searchlight_beacon_crown",
+      "description": "Crossarm top saddle (Z=13.800) supporting searchlight_beacon_crown base (Z=13.808); gap=0.008 m."
+    }
+  ],
+  "sections": [
+    {
+      "id": "10_pylon_base",
+      "name": "Permafrost Concrete Anchor Plinth & 4-Leg Steel Lattice Mast",
+      "script_file": "sections/s10_pylon_base.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-2.45, -2.45, 0.0],
+        "max": [2.45, 2.45, 11.82]
+      },
+      "parts": [
+        {
+          "id": "anchor_concrete_pad",
+          "name": "Beveled Permafrost Anchor Foundation Plinth & Transformer Bunker",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-2.4, -2.4, 0.0],
+            "max": [2.4, 2.4, 1.4]
+          },
+          "material_id": "pylon_concrete",
+          "material_slots": ["pylon_concrete", "pylon_dark_steel", "pylon_hazard_ochre"],
+          "depends_on": [],
+          "interface_refs": ["iface_pad_to_mast"],
+          "structural_role": "ground_base",
+          "triangle_budget": 1400,
+          "hero_triangle_budget": 4200
+        },
+        {
+          "id": "lattice_tower_mast",
+          "name": "Tapered 4-Leg X-Braced Steel Lattice Mast & Mid Service Platform",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-1.85, -1.85, 1.408],
+            "max": [1.85, 1.85, 11.8]
+          },
+          "material_id": "pylon_dark_steel",
+          "material_slots": ["pylon_dark_steel", "pylon_hazard_ochre"],
+          "depends_on": ["anchor_concrete_pad", "iface_pad_to_mast"],
+          "interface_refs": ["iface_pad_to_mast", "iface_mast_to_arms"],
+          "structural_role": "frame",
+          "triangle_budget": 3200,
+          "hero_triangle_budget": 9600
+        }
+      ]
+    },
+    {
+      "id": "20_pylon_head",
+      "name": "High-Voltage Insulator Crossarms & Searchlight/Aviation Beacon Crown",
+      "script_file": "sections/s20_pylon_head.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [-2.55, -2.55, 11.805],
+        "max": [2.55, 2.55, 14.55]
+      },
+      "parts": [
+        {
+          "id": "insulator_crossarms",
+          "name": "Twin Cantilevered High-Voltage Crossarms & Glazed Ceramic Insulator Strings",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-2.5, -1.6, 11.808],
+            "max": [2.5, 1.6, 13.8]
+          },
+          "material_id": "pylon_dark_steel",
+          "material_slots": ["pylon_dark_steel", "ceramic_insulator", "pylon_hazard_ochre"],
+          "depends_on": ["lattice_tower_mast", "iface_mast_to_arms"],
+          "interface_refs": ["iface_mast_to_arms", "iface_arms_to_crown"],
+          "structural_role": "frame",
+          "triangle_budget": 2200,
+          "hero_triangle_budget": 6800
+        },
+        {
+          "id": "searchlight_beacon_crown",
+          "name": "Dual Perimeter Industrial Floodlight Pods & Top Aviation Strobe Mast",
+          "bounds": {
+            "shape": "aabb",
+            "min": [-1.2, -1.2, 13.808],
+            "max": [1.2, 1.2, 14.52]
+          },
+          "material_id": "pylon_dark_steel",
+          "material_slots": ["pylon_dark_steel", "pylon_floodlight_white", "pylon_strobe_red"],
+          "depends_on": ["insulator_crossarms", "iface_arms_to_crown"],
+          "interface_refs": ["iface_arms_to_crown"],
+          "structural_role": "optics",
+          "triangle_budget": 1200,
+          "hero_triangle_budget": 3400
+        }
+      ]
+    }
+  ],
+  "quality_gates": {
+    "max_blind_rounds": 3,
+    "max_subagent_calls": 16,
+    "total_triangle_budget": 8000,
+    "hero_triangle_budget": 24000
+  }
+}
