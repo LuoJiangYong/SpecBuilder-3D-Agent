@@ -205,6 +205,36 @@ def _collect_scene_metrics(gltf: dict[str, Any], bin_bytes: bytes) -> dict[str, 
     }
 
 
+def _node_local_translation(node: dict[str, Any]) -> list[float]:
+    if "translation" in node and isinstance(node["translation"], list) and len(node["translation"]) == 3:
+        return [float(x) for x in node["translation"]]
+    if "matrix" in node and isinstance(node["matrix"], list) and len(node["matrix"]) == 16:
+        m = node["matrix"]
+        return [float(m[12]), float(m[13]), float(m[14])]
+    return [0.0, 0.0, 0.0]
+
+
+def _node_world_translation(node_idx: int, parent_of: dict[int, int], nodes: list[dict[str, Any]]) -> list[float]:
+    acc = [0.0, 0.0, 0.0]
+    cur: int | None = node_idx
+    seen: set[int] = set()
+    while cur is not None and cur not in seen and 0 <= cur < len(nodes):
+        seen.add(cur)
+        t = _node_local_translation(nodes[cur])
+        acc[0] += t[0]
+        acc[1] += t[1]
+        acc[2] += t[2]
+        cur = parent_of.get(cur)
+    return acc
+
+
+def _expected_gltf_pivot(pivot: list[float], up_axis: str) -> list[float]:
+    px, py, pz = float(pivot[0]), float(pivot[1]), float(pivot[2])
+    if up_axis == "+Z":
+        return [px, pz, -py]
+    return [px, py, pz]
+
+
 def _has_ancestor_named(node_idx: int, target_name: str, parent_of: dict[int, int], nodes: list[dict[str, Any]]) -> bool:
     cur = parent_of.get(node_idx)
     seen: set[int] = set()
@@ -351,6 +381,56 @@ def verify_glb_against_spec(
             }
         )
 
+    # Verify non-zero part pivots match exported glTF node translations (catches zeroed-pivot export regressions)
+    pivot_mismatches: list[dict[str, Any]] = []
+    pivots_checked = 0
+    if st["preserve_part_nodes"]:
+        up_axis = str(parts_data.get("coordinate_system", {}).get("up_axis", "+Z"))
+        for sec in parts_data.get("sections", []):
+            for part in sec.get("parts", []):
+                piv = part.get("pivot")
+                if not isinstance(piv, list) or len(piv) != 3:
+                    continue
+                if max(abs(float(x)) for x in piv) <= 1e-4:
+                    continue
+                pid = part["id"]
+                if pid not in name_map:
+                    continue
+                pivots_checked += 1
+                expected_gltf = _expected_gltf_pivot(piv, up_axis)
+                tol = max(5e-3, 1e-4 * max(abs(x) for x in expected_gltf))
+                matched = False
+                best_actual: list[float] | None = None
+                best_err = float("inf")
+                for nidx in name_map[pid]:
+                    actual = _node_world_translation(nidx, metrics["parent_of"], metrics["nodes"])
+                    err = max(abs(actual[k] - expected_gltf[k]) for k in range(3))
+                    if err < best_err:
+                        best_err = err
+                        best_actual = actual
+                    if err <= tol:
+                        matched = True
+                        break
+                if not matched:
+                    pivot_mismatches.append(
+                        {
+                            "part_id": pid,
+                            "declared_pivot": [round(float(x), 6) for x in piv],
+                            "expected_gltf_translation": [round(x, 6) for x in expected_gltf],
+                            "actual_gltf_translation": [round(x, 6) for x in (best_actual or [0.0, 0.0, 0.0])],
+                            "max_axis_error": round(best_err, 6),
+                        }
+                    )
+
+    if pivot_mismatches:
+        errors.append(
+            {
+                "code": "PIVOT_TRANSLATION_MISMATCH",
+                "mismatches": pivot_mismatches,
+                "message": f"{len(pivot_mismatches)} articulated/pivoted part node(s) have glTF translation mismatch vs parts.json pivot",
+            }
+        )
+
     return {
         "ok": len(errors) == 0,
         "delivery_id": spec_data["delivery_id"],
@@ -375,6 +455,8 @@ def verify_glb_against_spec(
             "completeness_ratio": round(completeness, 4),
             "missing_nodes": missing_nodes,
             "hierarchy_broken": hierarchy_broken,
+            "pivots_checked": pivots_checked,
+            "pivot_mismatches": pivot_mismatches,
         },
         "errors": errors,
     }

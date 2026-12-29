@@ -13,6 +13,8 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
+import os
 import sys
 import zipfile
 from pathlib import Path
@@ -69,6 +71,8 @@ def init_delivery_spec(
     target: str = "threejs_glb",
     preset: str = "desktop",
     max_triangles: int | None = None,
+    max_draw_calls: int | None = None,
+    auto_draw_call_headroom: bool = False,
     preserve_section_nodes: bool = True,
     preserve_part_nodes: bool = True,
     with_lods: bool = False,
@@ -80,7 +84,30 @@ def init_delivery_spec(
         return {"ok": False, "errors": [{"code": "SOURCE_NOT_FOUND", "path": str(source_path), "message": "Source file not found"}]}
 
     out_resolved = output_spec_file.resolve()
-    base_root = (workspace_root or out_resolved.parent).resolve()
+    pf_resolved: Path | None = None
+    if parts_spec_file is not None:
+        pf_resolved = parts_spec_file.resolve()
+        if not pf_resolved.is_file():
+            return {"ok": False, "errors": [{"code": "PARTS_SPEC_NOT_FOUND", "path": str(parts_spec_file), "message": "parts.json not found"}]}
+
+    if workspace_root is not None:
+        base_root = workspace_root.resolve()
+    else:
+        base_root = out_resolved.parent
+        paths_to_cover = [src_resolved, out_resolved] + ([pf_resolved] if pf_resolved is not None else [])
+        outside = False
+        for p in paths_to_cover:
+            try:
+                p.relative_to(base_root)
+            except ValueError:
+                outside = True
+                break
+        if outside:
+            try:
+                common = Path(os.path.commonpath([str(p) for p in paths_to_cover])).resolve()
+                base_root = common if common.is_dir() else common.parent
+            except ValueError:
+                base_root = out_resolved.parent
 
     try:
         src_rel = src_resolved.relative_to(base_root).as_posix()
@@ -100,10 +127,7 @@ def init_delivery_spec(
     parts_data: dict[str, Any] | None = None
     parts_rel = "parts.json"
 
-    if parts_spec_file is not None:
-        pf_resolved = parts_spec_file.resolve()
-        if not pf_resolved.is_file():
-            return {"ok": False, "errors": [{"code": "PARTS_SPEC_NOT_FOUND", "path": str(parts_spec_file), "message": "parts.json not found"}]}
+    if pf_resolved is not None:
         try:
             parts_rel = pf_resolved.relative_to(base_root).as_posix()
         except ValueError:
@@ -122,16 +146,57 @@ def init_delivery_spec(
         parts_data = _read_parts_from_bundle(src_resolved)
 
     required_nodes: list[str] = []
+    estimated_draw_calls = 0
     if parts_data is not None:
         if preserve_section_nodes:
             required_nodes.extend(sec["id"] for sec in parts_data.get("sections", []))
         if preserve_part_nodes:
             for sec in parts_data.get("sections", []):
-                required_nodes.extend(part["id"] for part in sec.get("parts", []))
+                for part in sec.get("parts", []):
+                    required_nodes.append(part["id"])
+                    slots = [part.get("material_id")] + list(part.get("material_slots") or [])
+                    estimated_draw_calls += max(1, len({m for m in slots if m}))
+        else:
+            for sec in parts_data.get("sections", []):
+                sec_mats: set[str] = set()
+                for part in sec.get("parts", []):
+                    if part.get("material_id"):
+                        sec_mats.add(part["material_id"])
+                    sec_mats.update(m for m in (part.get("material_slots") or []) if m)
+                estimated_draw_calls += max(1, len(sec_mats))
 
     budgets = dict(BUDGET_PRESETS[preset])
     if max_triangles is not None:
         budgets["max_triangles"] = int(max_triangles)
+    if max_draw_calls is not None:
+        budgets["max_draw_calls"] = int(max_draw_calls)
+
+    warnings: list[dict[str, Any]] = []
+    if estimated_draw_calls > int(budgets["max_draw_calls"]):
+        if auto_draw_call_headroom and max_draw_calls is None:
+            bumped = int(math.ceil(estimated_draw_calls * 1.15))
+            warnings.append(
+                {
+                    "code": "DRAW_CALL_BUDGET_AUTO_BUMPED",
+                    "preset_max_draw_calls": budgets["max_draw_calls"],
+                    "estimated_draw_calls": estimated_draw_calls,
+                    "bumped_max_draw_calls": bumped,
+                    "message": f"Estimated draw calls ({estimated_draw_calls}) exceeded '{preset}' preset ({budgets['max_draw_calls']}); auto-bumped max_draw_calls to {bumped}.",
+                }
+            )
+            budgets["max_draw_calls"] = bumped
+        else:
+            warnings.append(
+                {
+                    "code": "DRAW_CALL_ESTIMATE_EXCEEDS_PRESET",
+                    "preset_max_draw_calls": budgets["max_draw_calls"],
+                    "estimated_draw_calls": estimated_draw_calls,
+                    "message": (
+                        f"Estimated draw calls ({estimated_draw_calls}) exceed preset max_draw_calls ({budgets['max_draw_calls']}); "
+                        "pass --max-draw-calls, --auto-draw-call-headroom, or --no-part-nodes to stay within budget."
+                    ),
+                }
+            )
 
     spec_data: dict[str, Any] = {
         "schema_version": "1.0.0",
@@ -174,11 +239,15 @@ def init_delivery_spec(
     return {
         "ok": True,
         "output_spec_file": str(out_resolved),
+        "workspace_root": str(base_root),
         "delivery_id": delivery_id,
         "target": target,
         "preset": preset,
         "source_sha256": spec_data["source_ref"]["sha256"],
         "required_node_count": len(required_nodes),
+        "estimated_draw_calls": estimated_draw_calls,
+        "max_draw_calls": budgets["max_draw_calls"],
+        "warnings": warnings,
         "stats": stats,
         "errors": [],
     }
@@ -194,6 +263,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target", type=str, default="threejs_glb", choices=["threejs_glb", "unity_fbx", "unreal_fbx", "usdz"])
     parser.add_argument("--preset", type=str, default="desktop", choices=sorted(BUDGET_PRESETS.keys()))
     parser.add_argument("--max-triangles", type=int, default=None)
+    parser.add_argument("--max-draw-calls", type=int, default=None)
+    parser.add_argument("--auto-draw-call-headroom", action="store_true", help="Auto-bump max_draw_calls if estimated part slots exceed preset")
     parser.add_argument("--no-part-nodes", action="store_true", help="Set preserve_part_nodes=false (merge by section)")
     parser.add_argument("--with-lods", action="store_true", help="Include LOD0/LOD1 entries")
     parser.add_argument("--output-glb", type=str, default="out/model.glb")
@@ -209,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
         target=args.target,
         preset=args.preset,
         max_triangles=args.max_triangles,
+        max_draw_calls=args.max_draw_calls,
+        auto_draw_call_headroom=args.auto_draw_call_headroom,
         preserve_part_nodes=not args.no_part_nodes,
         with_lods=args.with_lods,
         output_glb_rel=args.output_glb,

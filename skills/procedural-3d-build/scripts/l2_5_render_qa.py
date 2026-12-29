@@ -74,9 +74,18 @@ def inspect_render_png(
     _, bbox, fg_count = overlay_mod.extract_silhouette(w, h, rgb, bg_threshold=bg_threshold)
     fg_ratio = fg_count / total_px
 
+    subject_aspect_ratio = 1.0
+    effective_min_coverage = min_subject_coverage
     clipped_edges: list[str] = []
     if bbox is not None:
         min_x, min_y, max_x, max_y = bbox
+        bw = max(1, max_x - min_x + 1)
+        bh = max(1, max_y - min_y + 1)
+        subject_aspect_ratio = max(bw / bh, bh / bw)
+        # Wide/tall orthographic subjects (e.g. 3.2:1 low-slung vehicles in square frames)
+        # naturally occupy smaller pixel area while filling width/height cleanly.
+        if subject_aspect_ratio >= 2.2:
+            effective_min_coverage = max(0.025, min_subject_coverage / (subject_aspect_ratio / 1.5))
         if min_x <= border_margin_px:
             clipped_edges.append("left")
         if max_x >= w - 1 - border_margin_px:
@@ -105,13 +114,18 @@ def inspect_render_png(
                 "message": f"Frame is overexposed ({blown_ratio * 100:.1f}% near-white pixels).",
             }
         )
-    if bbox is None or fg_ratio < min_subject_coverage:
+    if bbox is None or fg_ratio < effective_min_coverage:
         issues.append(
             {
                 "code": "SUBJECT_TOO_SMALL",
                 "subject_coverage": round(fg_ratio, 4),
                 "min_subject_coverage": min_subject_coverage,
-                "message": f"Foreground subject covers only {fg_ratio * 100:.2f}% of frame (< {min_subject_coverage * 100:.1f}%).",
+                "effective_min_subject_coverage": round(effective_min_coverage, 4),
+                "subject_aspect_ratio": round(subject_aspect_ratio, 3),
+                "message": (
+                    f"Foreground subject covers only {fg_ratio * 100:.2f}% of frame "
+                    f"(< effective {effective_min_coverage * 100:.2f}%, aspect={subject_aspect_ratio:.2f})."
+                ),
             }
         )
     if clipped_edges:
@@ -132,6 +146,8 @@ def inspect_render_png(
             "dark_pixel_ratio": round(dark_ratio, 4),
             "blown_pixel_ratio": round(blown_ratio, 4),
             "subject_coverage": round(fg_ratio, 4),
+            "subject_aspect_ratio": round(subject_aspect_ratio, 3),
+            "effective_min_subject_coverage": round(effective_min_coverage, 4),
             "subject_bbox": list(bbox) if bbox else None,
             "clipped_edges": clipped_edges,
         },

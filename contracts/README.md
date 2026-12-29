@@ -8,7 +8,8 @@
 
 | 契约 Schema | 版本 | 主要写入方 | 主要读取方 | 对应 L1 校验器 |
 | :--- | :--- | :--- | :--- | :--- |
-| `schemas/parts.schema.json` | `1.0.0` / `1.1.0` | `procedural-3d-build`（架构阶段） | `procedural-3d-build`（建造/校验）、`asset-realtime-delivery`（语义树与轴心保留） | `validators/validate_parts.py` |
+| `schemas/parts.schema.json` | `1.0.0` / `1.1.0` / `1.2.0` | `procedural-3d-build`（架构阶段） | `procedural-3d-build`（建造/参数求解/校验）、`asset-realtime-delivery`（语义树与轴心保留） | `validators/validate_parts.py` |
+| `schemas/engineering-review.schema.json` | `1.0.0` | 各独立领域评审员 / 聚合脚本 | `procedural-3d-build`（仲裁/参数反改补丁/状态机）、实时工作台（3D 空间标注） | `validators/validate_engineering_review.py` |
 | `schemas/build-bundle.schema.json` | `1.0.0` | `procedural-3d-build`（打包阶段） | `compute-render`、`asset-realtime-delivery` | `validators/validate_bundle.py` |
 | `schemas/render-job.schema.json` | `1.0.0` | `compute-render`（作业编排） | `compute-render`（分片与 Adapter 执行） | `validators/validate_render_job.py` |
 | `schemas/delivery-spec.schema.json` | `1.0.0` | `asset-realtime-delivery`（交付编排） | `asset-realtime-delivery`（导出与预算验收） | `validators/validate_delivery_spec.py` |
@@ -34,6 +35,7 @@
 
 ```bash
 python contracts/validators/validate_parts.py path/to/parts.json
+python contracts/validators/validate_engineering_review.py path/to/review.json --parts path/to/parts.json
 python contracts/validators/validate_bundle.py path/to/manifest.json --bundle-root path/to/bundle_dir
 python contracts/validators/validate_render_job.py path/to/render-job.json
 python contracts/validators/validate_delivery_spec.py path/to/delivery-spec.json

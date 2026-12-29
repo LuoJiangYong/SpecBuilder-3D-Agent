@@ -10,11 +10,20 @@ Pure Python 3.11+ standard library only.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import sys
 from collections import deque
 from pathlib import Path
 from typing import Any
+
+
+def _extract_expr_names(expr: str) -> set[str]:
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError:
+        return set()
+    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
 
 
 def _index_parts(data: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
@@ -36,13 +45,35 @@ def _index_parts(data: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
     return parts_map, sections_map, interfaces_map
 
 
+def _index_params_and_datums(data: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    params_map = {
+        p["id"]: p for p in data.get("parameters", []) if isinstance(p, dict) and "id" in p
+    }
+    datums_map = {
+        d["id"]: d for d in data.get("datums", []) if isinstance(d, dict) and "id" in d
+    }
+    return params_map, datums_map
+
+
 def diff_parts_specs(old_data: dict[str, Any], new_data: dict[str, Any]) -> dict[str, Any]:
-    """Compare two parts.json specs and detect changed parts, interfaces, and global fields."""
+    """Compare two parts.json specs and detect changed parts, interfaces, parameters, datums, and global fields."""
     global_fields = ("units", "coordinate_system", "global_bounds")
     global_changed = any(old_data.get(f) != new_data.get(f) for f in global_fields)
 
     old_parts, old_secs, old_ifaces = _index_parts(old_data)
     new_parts, new_secs, new_ifaces = _index_parts(new_data)
+    old_params, old_datums = _index_params_and_datums(old_data)
+    new_params, new_datums = _index_params_and_datums(new_data)
+
+    changed_params: set[str] = set()
+    for pid in set(old_params) | set(new_params):
+        if old_params.get(pid) != new_params.get(pid):
+            changed_params.add(pid)
+
+    changed_datums: set[str] = set()
+    for did in set(old_datums) | set(new_datums):
+        if old_datums.get(did) != new_datums.get(did):
+            changed_datums.add(did)
 
     changed_interfaces: set[str] = set()
     for iid in set(old_ifaces) | set(new_ifaces):
@@ -68,6 +99,8 @@ def diff_parts_specs(old_data: dict[str, Any], new_data: dict[str, Any]) -> dict
         "changed_parts": sorted(changed_parts),
         "removed_parts": sorted(removed_parts),
         "changed_interfaces": sorted(changed_interfaces),
+        "changed_params": sorted(changed_params),
+        "changed_datums": sorted(changed_datums),
         "global_changed": global_changed,
     }
 
@@ -78,14 +111,19 @@ def analyze_impact(
     changed_parts: list[str] | None = None,
     changed_interfaces: list[str] | None = None,
     changed_sections: list[str] | None = None,
+    changed_params: list[str] | None = None,
+    changed_datums: list[str] | None = None,
     global_changed: bool = False,
 ) -> dict[str, Any]:
-    """Compute minimal impacted parts, sections, topological rebuild order, and collision scope."""
+    """Compute minimal impacted parts, sections, drawing sheets, topological rebuild order, and collision scope."""
     parts_map, sections_map, interfaces_map = _index_parts(data)
+    params_map, datums_map = _index_params_and_datums(data)
 
     errors: list[dict[str, str]] = []
     seed_parts: set[str] = set()
     seed_interfaces: set[str] = set()
+    seed_params: set[str] = set()
+    seed_datums: set[str] = set()
 
     for pid in changed_parts or []:
         if pid not in parts_map:
@@ -106,6 +144,18 @@ def analyze_impact(
             for part in sections_map[sid].get("parts", []):
                 seed_parts.add(part["id"])
 
+    for param_id in changed_params or []:
+        if param_id not in params_map:
+            errors.append({"code": "UNKNOWN_PARAM_ID", "target": param_id, "message": f"Parameter '{param_id}' not found in parts.json"})
+        else:
+            seed_params.add(param_id)
+
+    for datum_id in changed_datums or []:
+        if datum_id not in datums_map:
+            errors.append({"code": "UNKNOWN_DATUM_ID", "target": datum_id, "message": f"Datum '{datum_id}' not found in parts.json"})
+        else:
+            seed_datums.add(datum_id)
+
     if errors:
         return {
             "ok": False,
@@ -113,13 +163,46 @@ def analyze_impact(
             "changed_inputs": {
                 "parts": sorted(seed_parts),
                 "interfaces": sorted(seed_interfaces),
+                "params": sorted(seed_params),
+                "datums": sorted(seed_datums),
                 "global_changed": global_changed,
             },
             "impacted_parts": [],
             "impacted_sections": [],
+            "impacted_drawing_sheets": [],
             "rebuild_order": [],
             "full_collision_recheck_required": False,
         }
+
+    # Propagate changed parameters -> affected datums -> affected parts (via param.affects_parts, part.param_refs, datum.affects_parts)
+    impacted_datums: set[str] = set(seed_datums)
+    for did, dmeta in datums_map.items():
+        expr = dmeta.get("expression")
+        if isinstance(expr, str) and (_extract_expr_names(expr) & seed_params):
+            impacted_datums.add(did)
+
+    param_triggered_parts: set[str] = set()
+    for param_id in seed_params:
+        for apid in params_map[param_id].get("affects_parts", []):
+            if apid in parts_map:
+                param_triggered_parts.add(apid)
+    for pid, pinfo in parts_map.items():
+        prefs = set(pinfo["part"].get("param_refs", []))
+        if prefs & seed_params:
+            param_triggered_parts.add(pid)
+    for did in impacted_datums:
+        for apid in datums_map[did].get("affects_parts", []):
+            if apid in parts_map:
+                param_triggered_parts.add(apid)
+
+    # Also detect if parameter-triggered parts own shared interfaces
+    param_touched_interfaces: set[str] = set()
+    for pid in param_triggered_parts:
+        for iref in parts_map[pid]["part"].get("interface_refs", []):
+            if iref in interfaces_map:
+                param_touched_interfaces.add(iref)
+
+    seed_parts |= param_triggered_parts
 
     # Build reverse dependency adjacency: dep -> [downstream parts]
     dependents: dict[str, list[str]] = {pid: [] for pid in parts_map}
@@ -208,6 +291,15 @@ def analyze_impact(
         for sid in impacted_sec_ids
     ]
 
+    # Impacted drawing sheets (orthographic overview + per-section detail sheets + cutaway if radial/profile changed)
+    impacted_drawing_sheets: list[str] = []
+    if impacted_sec_ids:
+        impacted_drawing_sheets.append("sheet_01_orthographic")
+        if impacted_datums or any(parts_map[pid]["part"].get("drawing_hints", {}).get("cutaway_hatch") for pid in impacted):
+            impacted_drawing_sheets.append("sheet_02_cutaway_datums")
+        for sid in impacted_sec_ids:
+            impacted_drawing_sheets.append(f"sheet_sec_{sid}")
+
     # Full collision recheck required only if global coordinates/bounds/units OR shared interfaces changed
     full_collision_recheck = bool(global_changed or len(seed_interfaces) > 0)
     reasons: list[str] = []
@@ -215,6 +307,10 @@ def analyze_impact(
         reasons.append("global coordinate_system, units, or global_bounds changed")
     if seed_interfaces:
         reasons.append(f"shared interfaces changed: {', '.join(sorted(seed_interfaces))}")
+    if seed_params:
+        reasons.append(f"parameters changed: {', '.join(sorted(seed_params))}")
+    if impacted_datums:
+        reasons.append(f"datums affected: {', '.join(sorted(impacted_datums))}")
     if not reasons:
         reasons.append("localized part change within existing interfaces; incremental subgraph rebuild suffices")
 
@@ -225,10 +321,15 @@ def analyze_impact(
         "changed_inputs": {
             "parts": sorted(seed_parts),
             "interfaces": sorted(seed_interfaces),
+            "params": sorted(seed_params),
+            "datums": sorted(impacted_datums),
             "global_changed": global_changed,
         },
         "impacted_parts": rebuild_order,
         "impacted_sections": impacted_sections,
+        "impacted_datums": sorted(impacted_datums),
+        "impacted_drawing_sheets": impacted_drawing_sheets,
+        "param_touched_interfaces": sorted(param_touched_interfaces),
         "rebuild_order": rebuild_order,
         "full_collision_recheck_required": full_collision_recheck,
         "recheck_rationale": "; ".join(reasons),
@@ -237,6 +338,7 @@ def analyze_impact(
             "impacted_part_count": len(rebuild_order),
             "total_sections": len(sections_map),
             "impacted_section_count": len(impacted_sections),
+            "impacted_drawing_sheet_count": len(impacted_drawing_sheets),
         },
     }
 
@@ -252,6 +354,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--changed-parts", type=str, default="", help="Comma-separated changed part IDs")
     parser.add_argument("--changed-interfaces", type=str, default="", help="Comma-separated changed interface IDs")
     parser.add_argument("--changed-sections", type=str, default="", help="Comma-separated changed section IDs")
+    parser.add_argument("--changed-params", type=str, default="", help="Comma-separated changed parameter IDs")
+    parser.add_argument("--changed-datums", type=str, default="", help="Comma-separated changed datum IDs")
+    parser.add_argument("--patch-file", type=Path, default=None, help="Optional design-patch or engineering-review JSON to extract changed targets")
     parser.add_argument("--global-changed", action="store_true", help="Flag global coordinate_system/units/bounds change")
     args = parser.parse_args(argv)
 
@@ -263,7 +368,25 @@ def main(argv: list[str] | None = None) -> int:
     c_parts = _parse_csv(args.changed_parts)
     c_ifaces = _parse_csv(args.changed_interfaces)
     c_secs = _parse_csv(args.changed_sections)
+    c_params = _parse_csv(args.changed_params)
+    c_datums = _parse_csv(args.changed_datums)
     g_changed = args.global_changed
+
+    if args.patch_file is not None:
+        if not args.patch_file.is_file():
+            print(json.dumps({"ok": False, "errors": [{"code": "FILE_NOT_FOUND", "target": str(args.patch_file), "message": "patch_file not found"}]}, indent=2))
+            return 1
+        raw_patch = json.loads(args.patch_file.read_text(encoding="utf-8"))
+        plist = raw_patch if isinstance(raw_patch, list) else (raw_patch.get("design_patches") or raw_patch.get("patches") or ([raw_patch] if "operation" in raw_patch else []))
+        for item in plist:
+            if not isinstance(item, dict):
+                continue
+            if item.get("operation") == "replace_datum" and item.get("target_param"):
+                c_datums.append(str(item["target_param"]))
+            elif item.get("target_param"):
+                c_params.append(str(item["target_param"]))
+            if item.get("target_part_id"):
+                c_parts.append(str(item["target_part_id"]))
 
     if args.old_parts is not None:
         if not args.old_parts.is_file():
@@ -273,13 +396,17 @@ def main(argv: list[str] | None = None) -> int:
         diff = diff_parts_specs(old_data, new_data)
         c_parts = sorted(set(c_parts) | set(diff["changed_parts"]))
         c_ifaces = sorted(set(c_ifaces) | set(diff["changed_interfaces"]))
+        c_params = sorted(set(c_params) | set(diff["changed_params"]))
+        c_datums = sorted(set(c_datums) | set(diff["changed_datums"]))
         g_changed = g_changed or diff["global_changed"] or bool(diff["removed_parts"])
 
     report = analyze_impact(
         new_data,
-        changed_parts=c_parts,
-        changed_interfaces=c_ifaces,
-        changed_sections=c_secs,
+        changed_parts=sorted(set(c_parts)),
+        changed_interfaces=sorted(set(c_ifaces)),
+        changed_sections=sorted(set(c_secs)),
+        changed_params=sorted(set(c_params)),
+        changed_datums=sorted(set(c_datums)),
         global_changed=g_changed,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))

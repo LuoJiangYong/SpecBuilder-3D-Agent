@@ -12,8 +12,10 @@ Checks:
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -51,7 +53,52 @@ else:
     )
 
 EPS = 1e-9
-ALLOWED_SCHEMA_VERSIONS = {"1.0.0", "1.1.0"}
+ALLOWED_SCHEMA_VERSIONS = {"1.0.0", "1.1.0", "1.2.0"}
+PARAM_ID_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]{0,63}$")
+ALLOWED_PARAM_TYPES = {"float", "int", "bool", "enum"}
+ALLOWED_UI_WIDGETS = {"slider", "number", "toggle", "select", "hidden"}
+ALLOWED_DATUM_KINDS = {"curve_1d", "plane", "axis", "radial_pattern", "point"}
+ALLOWED_OVERLAP_REASONS = {"concentric_hollow", "angular_interleave", "nested_cavity", "flange_abutment"}
+ALLOWED_MATE_TYPES = {"coaxial", "planar_mate", "bolt_circle", "revolute", "prismatic", "gear_mesh", "fixed_mount"}
+ALLOWED_DRAWING_PROFILES = {"revolve_rz", "extrude_xy", "extrude_xz", "box", "cylinder", "custom"}
+ALLOWED_SECTION_PLANES = {"XZ", "YZ", "XY", "none"}
+SAFE_EXPR_FUNCS = {
+    "abs", "min", "max", "round", "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+    "sqrt", "pow", "radians", "degrees", "floor", "ceil", "clamp", "lerp", "piecewise",
+}
+SAFE_EXPR_AST_NODES = (
+    ast.Expression,
+    ast.BinOp,
+    ast.UnaryOp,
+    ast.BoolOp,
+    ast.Compare,
+    ast.IfExp,
+    ast.Call,
+    ast.Name,
+    ast.Load,
+    ast.Constant,
+    ast.Tuple,
+    ast.List,
+    ast.Subscript,
+    ast.Add,
+    ast.Sub,
+    ast.Mult,
+    ast.Div,
+    ast.FloorDiv,
+    ast.Mod,
+    ast.Pow,
+    ast.UAdd,
+    ast.USub,
+    ast.Not,
+    ast.And,
+    ast.Or,
+    ast.Eq,
+    ast.NotEq,
+    ast.Lt,
+    ast.LtE,
+    ast.Gt,
+    ast.GtE,
+)
 ALLOWED_ASSET_CLASSES = {
     "hard_surface_parametric",
     "mechanical_assembly",
@@ -84,6 +131,44 @@ ALLOWED_STRUCTURAL_ROLES = {
     "fastener",
 }
 AXIS_TO_INDEX = {"X": 0, "Y": 1, "Z": 2}
+
+
+def _validate_safe_expression_ast(expr: str, path: str, issues: list[ValidationIssue]) -> None:
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError as exc:
+        issues.append(ValidationIssue("INVALID_DATUM_EXPRESSION", path, f"Expression syntax error: {exc.msg}"))
+        return
+    for node in ast.walk(tree):
+        if not isinstance(node, SAFE_EXPR_AST_NODES):
+            issues.append(
+                ValidationIssue(
+                    "UNSAFE_DATUM_EXPRESSION",
+                    path,
+                    f"Disallowed AST construct '{type(node).__name__}' in datum expression",
+                )
+            )
+            return
+        if isinstance(node, ast.Call):
+            if not isinstance(node.func, ast.Name) or node.func.id not in SAFE_EXPR_FUNCS:
+                fname = getattr(node.func, "id", type(node.func).__name__)
+                issues.append(
+                    ValidationIssue(
+                        "UNSAFE_DATUM_EXPRESSION",
+                        path,
+                        f"Disallowed function call '{fname}' in datum expression",
+                    )
+                )
+                return
+        if isinstance(node, ast.Name) and node.id.startswith("__"):
+            issues.append(
+                ValidationIssue(
+                    "UNSAFE_DATUM_EXPRESSION",
+                    path,
+                    f"Disallowed dunder identifier '{node.id}' in datum expression",
+                )
+            )
+            return
 
 
 def _validate_vec3(value: Any, path: str, issues: list[ValidationIssue]) -> list[float] | None:
@@ -289,7 +374,15 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
         "sections",
         "quality_gates",
     }
-    top_allowed = top_required | {"domain_profile", "assumptions", "conflict_resolutions", "interfaces", "articulations"}
+    top_allowed = top_required | {
+        "domain_profile",
+        "parameters",
+        "datums",
+        "assumptions",
+        "conflict_resolutions",
+        "interfaces",
+        "articulations",
+    }
     check_allowed_keys(data, top_allowed, top_required, "$", issues)
 
     if data.get("schema_version") not in ALLOWED_SCHEMA_VERSIONS:
@@ -337,6 +430,163 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
 
     global_bounds = _validate_bounds(data.get("global_bounds"), "$.global_bounds", issues, require_aabb=True)
 
+    # Parameters (v1.2+)
+    param_ids: set[str] = set()
+    param_part_refs: list[tuple[str, str]] = []
+    parameters = data.get("parameters", [])
+    if not isinstance(parameters, list):
+        issues.append(ValidationIssue("INVALID_TYPE", "$.parameters", "parameters must be an array"))
+    else:
+        for idx, param in enumerate(parameters):
+            ppath = f"$.parameters[{idx}]"
+            if not isinstance(param, dict):
+                issues.append(ValidationIssue("INVALID_TYPE", ppath, "Parameter entry must be an object"))
+                continue
+            check_allowed_keys(
+                param,
+                {
+                    "id",
+                    "value",
+                    "type",
+                    "unit",
+                    "min",
+                    "max",
+                    "step",
+                    "choices",
+                    "group",
+                    "locked",
+                    "description",
+                    "affects_parts",
+                    "ui_widget",
+                },
+                {"id", "value", "type"},
+                ppath,
+                issues,
+            )
+            pid_param = param.get("id")
+            if not isinstance(pid_param, str) or not PARAM_ID_RE.match(pid_param):
+                issues.append(ValidationIssue("INVALID_ID", f"{ppath}.id", "Invalid parameter id"))
+            elif pid_param in param_ids:
+                issues.append(ValidationIssue("DUPLICATE_ID", f"{ppath}.id", f"Duplicate parameter id '{pid_param}'"))
+            else:
+                param_ids.add(pid_param)
+
+            ptype = param.get("type")
+            pval = param.get("value")
+            if ptype not in ALLOWED_PARAM_TYPES:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.type", f"Parameter type must be one of {sorted(ALLOWED_PARAM_TYPES)}"))
+            else:
+                if ptype == "float" and not is_number(pval):
+                    issues.append(ValidationIssue("PARAM_TYPE_MISMATCH", f"{ppath}.value", "Expected numeric value for float parameter"))
+                elif ptype == "int" and not is_int(pval):
+                    issues.append(ValidationIssue("PARAM_TYPE_MISMATCH", f"{ppath}.value", "Expected integer value for int parameter"))
+                elif ptype == "bool" and not isinstance(pval, bool):
+                    issues.append(ValidationIssue("PARAM_TYPE_MISMATCH", f"{ppath}.value", "Expected boolean value for bool parameter"))
+                elif ptype == "enum" and not (isinstance(pval, str) or is_number(pval)):
+                    issues.append(ValidationIssue("PARAM_TYPE_MISMATCH", f"{ppath}.value", "Expected string or number for enum parameter"))
+
+            pmin = param.get("min")
+            pmax = param.get("max")
+            if pmin is not None and not is_number(pmin):
+                issues.append(ValidationIssue("INVALID_NUMBER", f"{ppath}.min", "Parameter min must be numeric"))
+                pmin = None
+            if pmax is not None and not is_number(pmax):
+                issues.append(ValidationIssue("INVALID_NUMBER", f"{ppath}.max", "Parameter max must be numeric"))
+                pmax = None
+            if pmin is not None and pmax is not None and float(pmin) > float(pmax):
+                issues.append(ValidationIssue("INVALID_RANGE", ppath, f"Parameter min ({pmin}) > max ({pmax})"))
+            if is_number(pval):
+                if pmin is not None and float(pval) < float(pmin) - EPS:
+                    issues.append(ValidationIssue("PARAM_OUT_OF_RANGE", f"{ppath}.value", f"Parameter value {pval} < min {pmin}"))
+                if pmax is not None and float(pval) > float(pmax) + EPS:
+                    issues.append(ValidationIssue("PARAM_OUT_OF_RANGE", f"{ppath}.value", f"Parameter value {pval} > max {pmax}"))
+            if "step" in param and (not is_number(param["step"]) or float(param["step"]) <= 0.0):
+                issues.append(ValidationIssue("INVALID_NUMBER", f"{ppath}.step", "Parameter step must be > 0"))
+            if "choices" in param:
+                ch = param["choices"]
+                if not isinstance(ch, list) or len(ch) == 0:
+                    issues.append(ValidationIssue("INVALID_LIST", f"{ppath}.choices", "choices must be a non-empty array"))
+                elif pval not in ch:
+                    issues.append(ValidationIssue("PARAM_OUT_OF_RANGE", f"{ppath}.value", f"Parameter value {pval!r} not in choices {ch!r}"))
+            if "locked" in param and not isinstance(param["locked"], bool):
+                issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.locked", "locked must be a boolean"))
+            if "ui_widget" in param and param["ui_widget"] not in ALLOWED_UI_WIDGETS:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.ui_widget", f"ui_widget must be one of {sorted(ALLOWED_UI_WIDGETS)}"))
+            aparts = param.get("affects_parts", [])
+            if not isinstance(aparts, list) or not all(isinstance(x, str) for x in aparts):
+                issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.affects_parts", "affects_parts must be an array of part IDs"))
+            else:
+                for aidx, apid in enumerate(aparts):
+                    param_part_refs.append((f"{ppath}.affects_parts[{aidx}]", apid))
+
+    # Datums (v1.2+)
+    datum_ids: set[str] = set()
+    datum_part_refs: list[tuple[str, str]] = []
+    datums = data.get("datums", [])
+    if not isinstance(datums, list):
+        issues.append(ValidationIssue("INVALID_TYPE", "$.datums", "datums must be an array"))
+    else:
+        for idx, dm in enumerate(datums):
+            dpath = f"$.datums[{idx}]"
+            if not isinstance(dm, dict):
+                issues.append(ValidationIssue("INVALID_TYPE", dpath, "Datum entry must be an object"))
+                continue
+            check_allowed_keys(
+                dm,
+                {"id", "kind", "expression", "breakpoints", "axis", "offset", "count", "offset_deg", "origin", "direction", "affects_parts", "description"},
+                {"id", "kind"},
+                dpath,
+                issues,
+            )
+            did = dm.get("id")
+            if not isinstance(did, str) or not PARAM_ID_RE.match(did):
+                issues.append(ValidationIssue("INVALID_ID", f"{dpath}.id", "Invalid datum id"))
+            elif did in datum_ids:
+                issues.append(ValidationIssue("DUPLICATE_ID", f"{dpath}.id", f"Duplicate datum id '{did}'"))
+            else:
+                datum_ids.add(did)
+            if dm.get("kind") not in ALLOWED_DATUM_KINDS:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{dpath}.kind", f"Datum kind must be one of {sorted(ALLOWED_DATUM_KINDS)}"))
+            if "expression" in dm:
+                if not isinstance(dm["expression"], str) or not dm["expression"].strip():
+                    issues.append(ValidationIssue("INVALID_TYPE", f"{dpath}.expression", "expression must be a non-empty string"))
+                else:
+                    _validate_safe_expression_ast(dm["expression"], f"{dpath}.expression", issues)
+            if "breakpoints" in dm:
+                bps = dm["breakpoints"]
+                if not isinstance(bps, list) or len(bps) < 2:
+                    issues.append(ValidationIssue("INVALID_DATUM_BREAKPOINTS", f"{dpath}.breakpoints", "breakpoints must have >= 2 [x, y] pairs"))
+                else:
+                    prev_x: float | None = None
+                    for bidx, pt in enumerate(bps):
+                        if not isinstance(pt, list) or len(pt) != 2 or not all(is_number(v) for v in pt):
+                            issues.append(ValidationIssue("INVALID_DATUM_BREAKPOINTS", f"{dpath}.breakpoints[{bidx}]", "Each breakpoint must be [x, y]"))
+                            break
+                        if prev_x is not None and float(pt[0]) <= prev_x + EPS:
+                            issues.append(ValidationIssue("INVALID_DATUM_BREAKPOINTS", f"{dpath}.breakpoints[{bidx}]", "Breakpoint x coordinates must be strictly increasing"))
+                            break
+                        prev_x = float(pt[0])
+            if "axis" in dm and dm["axis"] not in AXIS_TO_INDEX:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{dpath}.axis", "Datum axis must be X, Y, or Z"))
+            if "offset" in dm and not is_number(dm["offset"]):
+                issues.append(ValidationIssue("INVALID_NUMBER", f"{dpath}.offset", "Datum offset must be numeric"))
+            if "count" in dm and (not is_int(dm["count"]) or not (1 <= dm["count"] <= 10000)):
+                issues.append(ValidationIssue("OUT_OF_RANGE", f"{dpath}.count", "Datum count must be in [1, 10000]"))
+            if "offset_deg" in dm and not is_number(dm["offset_deg"]):
+                issues.append(ValidationIssue("INVALID_NUMBER", f"{dpath}.offset_deg", "Datum offset_deg must be numeric"))
+            if "origin" in dm:
+                _validate_vec3(dm["origin"], f"{dpath}.origin", issues)
+            if "direction" in dm:
+                ddir = _validate_vec3(dm["direction"], f"{dpath}.direction", issues)
+                if ddir is not None and math.sqrt(sum(v * v for v in ddir)) <= EPS:
+                    issues.append(ValidationIssue("ZERO_NORMAL", f"{dpath}.direction", "Datum direction cannot be zero"))
+            daparts = dm.get("affects_parts", [])
+            if not isinstance(daparts, list) or not all(isinstance(x, str) for x in daparts):
+                issues.append(ValidationIssue("INVALID_TYPE", f"{dpath}.affects_parts", "affects_parts must be an array of part IDs"))
+            else:
+                for aidx, apid in enumerate(daparts):
+                    datum_part_refs.append((f"{dpath}.affects_parts[{aidx}]", apid))
+
     # Materials
     material_ids: set[str] = set()
     materials = data.get("materials")
@@ -363,6 +613,11 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     "emission_color_hex",
                     "emission_strength",
                     "decal_slot",
+                    "density_kg_m3",
+                    "youngs_modulus_gpa",
+                    "poisson_ratio",
+                    "yield_strength_mpa",
+                    "thermal_conductivity_w_mk",
                 },
                 {"id", "name", "finish"},
                 mpath,
@@ -387,6 +642,13 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.emission_strength", "emission_strength must be >= 0"))
             if "decal_slot" in mat and (not isinstance(mat["decal_slot"], str) or not mat["decal_slot"].strip()):
                 issues.append(ValidationIssue("INVALID_TYPE", f"{mpath}.decal_slot", "decal_slot must be a non-empty string"))
+            for pos_phys in ("density_kg_m3", "youngs_modulus_gpa", "yield_strength_mpa"):
+                if pos_phys in mat and (not is_number(mat[pos_phys]) or float(mat[pos_phys]) <= 0.0):
+                    issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.{pos_phys}", f"{pos_phys} must be > 0"))
+            if "poisson_ratio" in mat and (not is_number(mat["poisson_ratio"]) or not (0.0 <= float(mat["poisson_ratio"]) < 0.5)):
+                issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.poisson_ratio", "poisson_ratio must be in [0, 0.5)"))
+            if "thermal_conductivity_w_mk" in mat and (not is_number(mat["thermal_conductivity_w_mk"]) or float(mat["thermal_conductivity_w_mk"]) < 0.0):
+                issues.append(ValidationIssue("OUT_OF_RANGE", f"{mpath}.thermal_conductivity_w_mk", "thermal_conductivity_w_mk must be >= 0"))
 
     # Interfaces
     interface_ids: set[str] = set()
@@ -402,7 +664,7 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 continue
             check_allowed_keys(
                 iface,
-                {"id", "position", "normal", "tolerance", "interface_type", "owner_part_id", "mating_part_id", "description"},
+                {"id", "position", "normal", "tolerance", "interface_type", "mate_type", "owner_part_id", "mating_part_id", "description"},
                 {"id", "position", "normal", "tolerance"},
                 ipath,
                 issues,
@@ -423,6 +685,8 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 issues.append(ValidationIssue("INVALID_NUMBER", f"{ipath}.tolerance", "tolerance must be >= 0"))
             if "interface_type" in iface and iface["interface_type"] not in ALLOWED_INTERFACE_TYPES:
                 issues.append(ValidationIssue("INVALID_ENUM", f"{ipath}.interface_type", f"interface_type must be one of {sorted(ALLOWED_INTERFACE_TYPES)}"))
+            if "mate_type" in iface and iface["mate_type"] not in ALLOWED_MATE_TYPES:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{ipath}.mate_type", f"mate_type must be one of {sorted(ALLOWED_MATE_TYPES)}"))
             for pkey in ("owner_part_id", "mating_part_id"):
                 if pkey in iface:
                     if not isinstance(iface[pkey], str) or not ID_RE.match(iface[pkey]):
@@ -523,6 +787,8 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                         "pivot",
                         "array_pattern",
                         "structural_role",
+                        "param_refs",
+                        "drawing_hints",
                     },
                     {"id", "name", "bounds", "material_id", "depends_on"},
                     ppath,
@@ -571,6 +837,40 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 if "structural_role" in part and part["structural_role"] not in ALLOWED_STRUCTURAL_ROLES:
                     issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.structural_role", f"structural_role must be one of {sorted(ALLOWED_STRUCTURAL_ROLES)}"))
 
+                if "param_refs" in part:
+                    prefs = part["param_refs"]
+                    if not isinstance(prefs, list) or not all(isinstance(r, str) for r in prefs):
+                        issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.param_refs", "param_refs must be an array of parameter IDs"))
+                    else:
+                        for pr_idx, pref in enumerate(prefs):
+                            if pref not in param_ids:
+                                issues.append(ValidationIssue("UNKNOWN_PARAM_REF", f"{ppath}.param_refs[{pr_idx}]", f"Unknown parameter ref '{pref}'"))
+
+                if "drawing_hints" in part:
+                    dh = part["drawing_hints"]
+                    if not isinstance(dh, dict):
+                        issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.drawing_hints", "drawing_hints must be an object"))
+                    else:
+                        check_allowed_keys(
+                            dh,
+                            {"profile_2d", "radial_symmetry", "cutaway_hatch", "elevation_datums", "section_plane"},
+                            set(),
+                            f"{ppath}.drawing_hints",
+                            issues,
+                        )
+                        if "profile_2d" in dh and dh["profile_2d"] not in ALLOWED_DRAWING_PROFILES:
+                            issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.drawing_hints.profile_2d", f"profile_2d must be one of {sorted(ALLOWED_DRAWING_PROFILES)}"))
+                        if "radial_symmetry" in dh and (not is_int(dh["radial_symmetry"]) or not (1 <= dh["radial_symmetry"] <= 360)):
+                            issues.append(ValidationIssue("OUT_OF_RANGE", f"{ppath}.drawing_hints.radial_symmetry", "radial_symmetry must be in [1, 360]"))
+                        if "cutaway_hatch" in dh and not isinstance(dh["cutaway_hatch"], bool):
+                            issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.drawing_hints.cutaway_hatch", "cutaway_hatch must be boolean"))
+                        if "elevation_datums" in dh:
+                            ed = dh["elevation_datums"]
+                            if not isinstance(ed, list) or not all(is_number(x) for x in ed):
+                                issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.drawing_hints.elevation_datums", "elevation_datums must be a numeric array"))
+                        if "section_plane" in dh and dh["section_plane"] not in ALLOWED_SECTION_PLANES:
+                            issues.append(ValidationIssue("INVALID_ENUM", f"{ppath}.drawing_hints.section_plane", f"section_plane must be one of {sorted(ALLOWED_SECTION_PLANES)}"))
+
                 if "array_pattern" in part:
                     ap = part["array_pattern"]
                     if not isinstance(ap, dict):
@@ -602,10 +902,59 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                         if r not in interface_ids:
                             issues.append(ValidationIssue("UNKNOWN_INTERFACE_REF", f"{ppath}.interface_refs", f"Unknown interface_ref '{r}'"))
 
-                overlaps = part.get("allowed_overlaps", [])
-                if not isinstance(overlaps, list) or not all(isinstance(o, str) for o in overlaps):
-                    issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.allowed_overlaps", "allowed_overlaps must be an array of strings"))
-                    overlaps = []
+                overlaps_raw = part.get("allowed_overlaps", [])
+                overlap_ids: set[str] = set()
+                typed_overlaps: dict[str, dict[str, Any]] = {}
+                untyped_overlap_count_part = 0
+                if not isinstance(overlaps_raw, list):
+                    issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.allowed_overlaps", "allowed_overlaps must be an array"))
+                else:
+                    for oidx, item in enumerate(overlaps_raw):
+                        opath = f"{ppath}.allowed_overlaps[{oidx}]"
+                        if isinstance(item, str) and item.strip():
+                            overlap_ids.add(item)
+                            untyped_overlap_count_part += 1
+                        elif isinstance(item, dict):
+                            check_allowed_keys(
+                                item,
+                                {"part_id", "reason", "r_in", "r_out", "phase_pitch_deg", "phase_offset_deg", "z_range", "note"},
+                                {"part_id", "reason"},
+                                opath,
+                                issues,
+                            )
+                            opid = item.get("part_id")
+                            oreason = item.get("reason")
+                            if not isinstance(opid, str) or not ID_RE.match(opid):
+                                issues.append(ValidationIssue("INVALID_ID", f"{opath}.part_id", "Invalid overlap exemption part_id"))
+                            else:
+                                overlap_ids.add(opid)
+                                typed_overlaps[opid] = item
+                            if oreason not in ALLOWED_OVERLAP_REASONS:
+                                issues.append(
+                                    ValidationIssue(
+                                        "INVALID_ENUM",
+                                        f"{opath}.reason",
+                                        f"Overlap exemption reason must be one of {sorted(ALLOWED_OVERLAP_REASONS)}",
+                                    )
+                                )
+                            r_in = item.get("r_in")
+                            r_out = item.get("r_out")
+                            if r_in is not None and (not is_number(r_in) or float(r_in) < 0.0):
+                                issues.append(ValidationIssue("INVALID_OVERLAP_EXEMPTION", f"{opath}.r_in", "r_in must be >= 0"))
+                            if r_out is not None and (not is_number(r_out) or float(r_out) <= 0.0):
+                                issues.append(ValidationIssue("INVALID_OVERLAP_EXEMPTION", f"{opath}.r_out", "r_out must be > 0"))
+                            if is_number(r_in) and is_number(r_out) and float(r_in) >= float(r_out) - EPS:
+                                issues.append(ValidationIssue("INVALID_OVERLAP_EXEMPTION", opath, f"concentric r_in ({r_in}) must be < r_out ({r_out})"))
+                            if "phase_pitch_deg" in item and (not is_number(item["phase_pitch_deg"]) or float(item["phase_pitch_deg"]) <= 0.0):
+                                issues.append(ValidationIssue("INVALID_OVERLAP_EXEMPTION", f"{opath}.phase_pitch_deg", "phase_pitch_deg must be > 0"))
+                            if "phase_offset_deg" in item and not is_number(item["phase_offset_deg"]):
+                                issues.append(ValidationIssue("INVALID_OVERLAP_EXEMPTION", f"{opath}.phase_offset_deg", "phase_offset_deg must be numeric"))
+                            if "z_range" in item:
+                                zr = item["z_range"]
+                                if not isinstance(zr, list) or len(zr) != 2 or not all(is_number(v) for v in zr) or float(zr[0]) >= float(zr[1]) - EPS:
+                                    issues.append(ValidationIssue("INVALID_OVERLAP_EXEMPTION", f"{opath}.z_range", "z_range must be [z_min, z_max] with z_min < z_max"))
+                        else:
+                            issues.append(ValidationIssue("INVALID_TYPE", opath, "allowed_overlaps item must be a part_id string or typed exemption object"))
 
                 cmin = part.get("clearance_min", 0.0)
                 if not is_number(cmin) or float(cmin) < 0:
@@ -624,16 +973,18 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     "bounds": pbounds,
                     "depends_on": deps,
                     "interface_refs": irefs,
-                    "allowed_overlaps": set(overlaps),
+                    "allowed_overlaps": overlap_ids,
+                    "typed_overlaps": typed_overlaps,
+                    "untyped_overlap_count": untyped_overlap_count_part,
                     "clearance_min": float(cmin),
                     "triangle_budget": tbudget,
                     "structural_role": part.get("structural_role"),
                 }
 
-    # Cross-check interface owner/mating part references
-    for ipath, ref_pid in interface_part_refs:
+    # Cross-check parameter/datum/interface part references
+    for ref_path, ref_pid in param_part_refs + datum_part_refs + interface_part_refs:
         if ref_pid not in parts_map:
-            issues.append(ValidationIssue("UNKNOWN_PART_REF", ipath, f"Interface references unknown part '{ref_pid}'"))
+            issues.append(ValidationIssue("UNKNOWN_PART_REF", ref_path, f"References unknown part '{ref_pid}'"))
 
     # Validate articulations (kinematic joints & check states)
     articulations = data.get("articulations", [])
@@ -742,7 +1093,7 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                         )
                     )
 
-    # Pairwise static collision & clearance checks
+    # Pairwise static collision & clearance checks + typed overlap exemption verification
     part_ids = sorted(parts_map.keys())
     pair_checks = 0
     for i in range(len(part_ids)):
@@ -753,7 +1104,66 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             p2 = parts_map[part_ids[j]]
             if p2["bounds"] is None:
                 continue
+            ov_12 = p1["typed_overlaps"].get(p2["id"])
+            ov_21 = p2["typed_overlaps"].get(p1["id"])
             if p2["id"] in p1["allowed_overlaps"] or p1["id"] in p2["allowed_overlaps"]:
+                # Verify typed overlap exemptions mathematically so exemptions cannot mask real same-phase/cavity collisions
+                if ov_12 and ov_21:
+                    if ov_12.get("reason") == "angular_interleave" and ov_21.get("reason") == "angular_interleave":
+                        pitch1 = ov_12.get("phase_pitch_deg")
+                        pitch2 = ov_21.get("phase_pitch_deg")
+                        off1 = ov_12.get("phase_offset_deg", 0.0)
+                        off2 = ov_21.get("phase_offset_deg", 0.0)
+                        if is_number(pitch1) and is_number(pitch2) and abs(float(pitch1) - float(pitch2)) <= 1e-6:
+                            pitch = float(pitch1)
+                            phase_diff = abs((float(off1) - float(off2)) % pitch)
+                            phase_dist = min(phase_diff, pitch - phase_diff)
+                            zr1 = ov_12.get("z_range")
+                            zr2 = ov_21.get("z_range")
+                            z_overlaps = True
+                            if isinstance(zr1, list) and len(zr1) == 2 and isinstance(zr2, list) and len(zr2) == 2:
+                                z_overlaps = max(float(zr1[0]), float(zr2[0])) < min(float(zr1[1]), float(zr2[1])) - EPS
+                            if phase_dist <= 1e-3 and z_overlaps:
+                                issues.append(
+                                    ValidationIssue(
+                                        "INVALID_OVERLAP_EXEMPTION",
+                                        f"{p1['path']}<->{p2['path']}",
+                                        f"angular_interleave exemption between '{p1['id']}' and '{p2['id']}' has identical phase ({off1} vs {off2} deg, pitch={pitch}) in overlapping Z range",
+                                    )
+                                )
+                    if ov_12.get("reason") == "concentric_hollow" and ov_21.get("reason") == "concentric_hollow":
+                        r1_in, r1_out = ov_12.get("r_in"), ov_12.get("r_out")
+                        r2_in, r2_out = ov_21.get("r_in"), ov_21.get("r_out")
+                        if all(is_number(v) for v in (r1_in, r1_out, r2_in, r2_out)):
+                            rad_overlap = max(float(r1_in), float(r2_in)) < min(float(r1_out), float(r2_out)) - EPS
+                            zr1 = ov_12.get("z_range")
+                            zr2 = ov_21.get("z_range")
+                            z_overlaps = True
+                            if isinstance(zr1, list) and len(zr1) == 2 and isinstance(zr2, list) and len(zr2) == 2:
+                                z_overlaps = max(float(zr1[0]), float(zr2[0])) < min(float(zr1[1]), float(zr2[1])) - EPS
+                            if rad_overlap and z_overlaps:
+                                issues.append(
+                                    ValidationIssue(
+                                        "INVALID_OVERLAP_EXEMPTION",
+                                        f"{p1['path']}<->{p2['path']}",
+                                        f"concentric_hollow exemptions between '{p1['id']}' and '{p2['id']}' have overlapping radial shells [{r1_in},{r1_out}] vs [{r2_in},{r2_out}]",
+                                    )
+                                )
+                for ov in (ov_12, ov_21):
+                    if ov and ov.get("reason") == "concentric_hollow" and is_number(ov.get("r_in")):
+                        b1, b2 = p1["bounds"], p2["bounds"]
+                        if b1["shape"] == "cylinder" and b2["shape"] == "cylinder" and b1["axis"] == b2["axis"]:
+                            a = AXIS_TO_INDEX[b1["axis"]]
+                            axial_gap = abs(b1["center"][a] - b2["center"][a]) - (b1["length"] + b2["length"]) / 2.0
+                            if axial_gap < -EPS and min(b1["radius"], b2["radius"]) > float(ov["r_in"]) + EPS:
+                                issues.append(
+                                    ValidationIssue(
+                                        "INVALID_OVERLAP_EXEMPTION",
+                                        f"{p1['path']}<->{p2['path']}",
+                                        f"concentric_hollow cavity r_in={ov['r_in']} breached by inner cylinder radius {min(b1['radius'], b2['radius'])}",
+                                    )
+                                )
+                                break
                 continue
             pair_checks += 1
             sep = _bounds_separation(p1["bounds"], p2["bounds"])
@@ -791,6 +1201,10 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
         "parts": len(parts_map),
         "materials": len(material_ids),
         "interfaces": len(interface_ids),
+        "parameters": len(param_ids),
+        "datums": len(datum_ids),
+        "typed_overlaps": sum(len(p["typed_overlaps"]) for p in parts_map.values()),
+        "untyped_overlaps": sum(p["untyped_overlap_count"] for p in parts_map.values()),
         "pairwise_checks": pair_checks,
         "allocated_triangles": allocated_tris,
     }

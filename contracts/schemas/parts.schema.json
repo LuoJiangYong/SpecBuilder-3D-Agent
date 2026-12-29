@@ -19,7 +19,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "enum": ["1.0.0", "1.1.0"]
+      "enum": ["1.0.0", "1.1.0", "1.2.0"]
     },
     "project_id": {
       "type": "string",
@@ -60,6 +60,16 @@
     },
     "global_bounds": {
       "$ref": "#/$defs/aabb"
+    },
+    "parameters": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/parameter" }
+    },
+    "datums": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/datum" }
     },
     "assumptions": {
       "type": "array",
@@ -104,7 +114,12 @@
           "coat_weight": { "type": "number", "minimum": 0, "maximum": 1 },
           "emission_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
           "emission_strength": { "type": "number", "minimum": 0 },
-          "decal_slot": { "type": "string", "minLength": 1 }
+          "decal_slot": { "type": "string", "minLength": 1 },
+          "density_kg_m3": { "type": "number", "exclusiveMinimum": 0 },
+          "youngs_modulus_gpa": { "type": "number", "exclusiveMinimum": 0 },
+          "poisson_ratio": { "type": "number", "minimum": 0, "exclusiveMaximum": 0.5 },
+          "yield_strength_mpa": { "type": "number", "exclusiveMinimum": 0 },
+          "thermal_conductivity_w_mk": { "type": "number", "minimum": 0 }
         }
       }
     },
@@ -129,6 +144,18 @@
               "port_cutout",
               "fastener_array",
               "structural_mount"
+            ]
+          },
+          "mate_type": {
+            "type": "string",
+            "enum": [
+              "coaxial",
+              "planar_mate",
+              "bolt_circle",
+              "revolute",
+              "prismatic",
+              "gear_mesh",
+              "fixed_mount"
             ]
           },
           "owner_part_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
@@ -256,6 +283,126 @@
         "radius": { "type": "number", "minimum": 0 }
       }
     },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "value", "type"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+        "value": {
+          "oneOf": [
+            { "type": "number" },
+            { "type": "boolean" },
+            { "type": "string" }
+          ]
+        },
+        "type": { "type": "string", "enum": ["float", "int", "bool", "enum"] },
+        "unit": { "type": "string", "minLength": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "number" }
+            ]
+          }
+        },
+        "group": { "type": "string", "minLength": 1 },
+        "locked": { "type": "boolean", "default": false },
+        "description": { "type": "string" },
+        "affects_parts": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" }
+        },
+        "ui_widget": {
+          "type": "string",
+          "enum": ["slider", "number", "toggle", "select", "hidden"]
+        }
+      }
+    },
+    "datum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+        "kind": {
+          "type": "string",
+          "enum": ["curve_1d", "plane", "axis", "radial_pattern", "point"]
+        },
+        "expression": { "type": "string", "minLength": 1 },
+        "breakpoints": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number" }
+          }
+        },
+        "axis": { "type": "string", "enum": ["X", "Y", "Z"] },
+        "offset": { "type": "number" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "offset_deg": { "type": "number" },
+        "origin": { "$ref": "#/$defs/vec3" },
+        "direction": { "$ref": "#/$defs/vec3" },
+        "affects_parts": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" }
+        },
+        "description": { "type": "string" }
+      }
+    },
+    "overlap_exemption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part_id", "reason"],
+      "properties": {
+        "part_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+        "reason": {
+          "type": "string",
+          "enum": ["concentric_hollow", "angular_interleave", "nested_cavity", "flange_abutment"]
+        },
+        "r_in": { "type": "number", "minimum": 0 },
+        "r_out": { "type": "number", "exclusiveMinimum": 0 },
+        "phase_pitch_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "phase_offset_deg": { "type": "number" },
+        "z_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number" }
+        },
+        "note": { "type": "string" }
+      }
+    },
+    "drawing_hints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile_2d": {
+          "type": "string",
+          "enum": ["revolve_rz", "extrude_xy", "extrude_xz", "box", "cylinder", "custom"]
+        },
+        "radial_symmetry": { "type": "integer", "minimum": 1, "maximum": 360 },
+        "cutaway_hatch": { "type": "boolean" },
+        "elevation_datums": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "section_plane": {
+          "type": "string",
+          "enum": ["XZ", "YZ", "XY", "none"]
+        }
+      }
+    },
     "part": {
       "type": "object",
       "additionalProperties": false,
@@ -277,7 +424,12 @@
         "allowed_overlaps": {
           "type": "array",
           "default": [],
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              { "$ref": "#/$defs/overlap_exemption" }
+            ]
+          }
         },
         "clearance_min": {
           "type": "number",
@@ -306,6 +458,14 @@
         "structural_role": {
           "type": "string",
           "enum": ["ground_base", "frame", "actuator", "linkage", "enclosure", "cosmetic", "optics", "fastener"]
+        },
+        "param_refs": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" }
+        },
+        "drawing_hints": {
+          "$ref": "#/$defs/drawing_hints"
         }
       }
     }

@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -72,7 +73,18 @@ def init_render_job(
         return {"ok": False, "errors": [{"code": "BUNDLE_NOT_FOUND", "path": str(bundle_zip), "message": "Bundle zip not found"}]}
 
     out_resolved = output_job_file.resolve()
-    base_root = (workspace_root or out_resolved.parent).resolve()
+    if workspace_root is not None:
+        base_root = workspace_root.resolve()
+    else:
+        base_root = out_resolved.parent
+        try:
+            bundle_resolved.relative_to(base_root)
+        except ValueError:
+            try:
+                common = Path(os.path.commonpath([str(bundle_resolved), str(out_resolved)])).resolve()
+                base_root = common if common.is_dir() else common.parent
+            except ValueError:
+                base_root = out_resolved.parent
     try:
         bundle_rel = bundle_resolved.relative_to(base_root).as_posix()
     except ValueError:
@@ -132,6 +144,7 @@ def init_render_job(
     return {
         "ok": True,
         "output_job_file": str(out_resolved),
+        "workspace_root": str(base_root),
         "job_id": job_id,
         "adapter": adapter,
         "preset": preset,

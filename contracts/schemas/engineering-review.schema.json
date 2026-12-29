@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/engineering-review.schema.json",
+  "title": "Engineering Review & Design Patch Contract",
+  "description": "Unified schema for decoupled single-domain reviewers and score-aggregated engineering review reports, carrying hard vetoes, spatial findings, parametric design patches, and 3D spatial overlays.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "review_id",
+    "project_id",
+    "stage",
+    "round",
+    "reviewer_id",
+    "domain",
+    "verdict",
+    "overall_score",
+    "criteria_scores"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "review_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "stage0_concept",
+        "stage0_ortho",
+        "stage1_blueprint",
+        "stage2_geometry",
+        "stage2_drawing",
+        "stage3_simulation",
+        "stage4_lookdev",
+        "stage4_render_pipeline"
+      ]
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "reviewer_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "concept_art",
+        "cross_view",
+        "blueprint_cad",
+        "geometry",
+        "contour",
+        "physics",
+        "material",
+        "lighting",
+        "stress_fea",
+        "render_pipeline",
+        "aggregated"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "REVISE", "HARD_VETO", "ARBITRATION_REQUIRED"]
+    },
+    "overall_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "criteria_scores": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    "hard_vetoes": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/hard_veto" }
+    },
+    "spatial_findings": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/spatial_finding" }
+    },
+    "design_patches": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/design_patch" }
+    },
+    "spatial_overlays": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/spatial_overlay" }
+    },
+    "evidence_files": {
+      "type": "array",
+      "default": [],
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "source_reviews": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reviewer_id", "domain", "overall_score", "verdict"],
+        "properties": {
+          "reviewer_id": { "type": "string", "minLength": 1 },
+          "domain": { "type": "string", "minLength": 1 },
+          "overall_score": { "type": "number", "minimum": 0, "maximum": 10 },
+          "verdict": { "type": "string", "enum": ["PASS", "REVISE", "HARD_VETO", "ARBITRATION_REQUIRED"] },
+          "weight": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "disagreements": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "parameter_conflicts": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number" }
+    },
+    "hard_veto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["critical", "blocking"], "default": "blocking" },
+        "part_id": { "type": "string", "minLength": 1 },
+        "view": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "spatial_finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "observation"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "part_id": { "type": "string", "minLength": 1 },
+        "section_id": { "type": "string", "minLength": 1 },
+        "view": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["critical", "major", "minor"] },
+        "direction": { "type": "string" },
+        "observation": { "type": "string", "minLength": 1 },
+        "suggested_action": { "type": "string" },
+        "world_xyz": { "$ref": "#/$defs/vec3" },
+        "screen_uv": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "design_patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["patch_id", "operation", "rationale"],
+      "properties": {
+        "patch_id": { "type": "string", "minLength": 1 },
+        "target_param": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+        "target_part_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+        "operation": {
+          "type": "string",
+          "enum": ["set", "delta", "scale", "replace_datum", "script_fix"]
+        },
+        "old_value": {},
+        "new_value": {},
+        "delta": { "type": "number" },
+        "unit": { "type": "string" },
+        "rationale": { "type": "string", "minLength": 1 },
+        "expected_effect": { "type": "string" },
+        "priority": { "type": "string", "enum": ["p0", "p1", "p2"], "default": "p1" },
+        "source_reviewer": { "type": "string" }
+      }
+    },
+    "spatial_overlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "world_xyz", "severity"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["defect", "stress_hotspot", "clearance_pin", "datum_note", "review_pin"]
+        },
+        "label": { "type": "string", "minLength": 1 },
+        "world_xyz": { "$ref": "#/$defs/vec3" },
+        "severity": { "type": "string", "enum": ["info", "warn", "critical"] },
+        "part_id": { "type": "string", "minLength": 1 },
+        "value": { "type": "number" },
+        "unit": { "type": "string" },
+        "source_reviewer": { "type": "string" }
+      }
+    }
+  }
+}

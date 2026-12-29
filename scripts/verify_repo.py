@@ -25,6 +25,7 @@ REQUIRED_ROOT_FILES = [
     "README.md",
     "contracts/README.md",
     "contracts/schemas/parts.schema.json",
+    "contracts/schemas/engineering-review.schema.json",
     "contracts/schemas/build-bundle.schema.json",
     "contracts/schemas/render-job.schema.json",
     "contracts/schemas/delivery-spec.schema.json",
