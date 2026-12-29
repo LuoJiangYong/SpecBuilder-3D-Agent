@@ -28,8 +28,8 @@
       --active-fg: #f9f5ec;
       --radius: 3px;
       --shadow: 0 8px 26px rgba(45, 36, 22, 0.07);
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+      --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
       --callout-line: rgba(37, 32, 26, 0.45);
       --callout-bg: rgba(249, 245, 236, 0.94);
     }
@@ -246,11 +246,11 @@
       border-right: 1px solid var(--border);
       border-radius: 0;
       padding: 4px 8px;
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
       background: transparent;
       color: var(--ink-muted);
     }
@@ -267,11 +267,10 @@
     }
 
     .topbar-select {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       padding: 4px 7px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
@@ -317,8 +316,9 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 2px 8px;
-      font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
       color: var(--ink-muted);
       border-top: 1px solid var(--border);
       padding-top: 5px;
@@ -421,32 +421,30 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-family: var(--font-sans);
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
+      letter-spacing: 0.03em;
       color: var(--ink-muted);
       padding-bottom: 5px;
       border-bottom: 1px solid var(--border);
     }
-    .panel-head .tag { color: var(--accent); }
+    .panel-head .tag { color: var(--accent); font-size: 10px; }
 
     /* Hero Title & Editorial Spec Sheet */
     .asset-title {
-      font-size: 20px;
+      font-family: var(--font-sans);
+      font-size: 19px;
       font-weight: 800;
-      letter-spacing: 0.04em;
-      line-height: 1.1;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
       color: var(--ink);
-      text-transform: uppercase;
     }
     .asset-subtitle {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      letter-spacing: 0.09em;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      letter-spacing: 0.02em;
       color: var(--ink-muted);
-      text-transform: uppercase;
       margin-top: 2px;
     }
     .hero-kpi-row {
@@ -457,32 +455,32 @@
     }
     html[data-preset="monograph"] .hero-kpi-row { display: flex; }
     .hero-kpi-num {
-      font-family: var(--font-mono);
-      font-size: 30px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 28px;
       font-weight: 800;
       line-height: 1;
       color: var(--accent);
       letter-spacing: -0.02em;
     }
     .hero-kpi-unit {
-      font-family: var(--font-mono);
-      font-size: 10px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
       color: var(--ink-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.02em;
     }
     .spec-table {
       display: grid;
-      grid-template-columns: 88px 1fr;
+      grid-template-columns: 76px 1fr;
       gap: 3px 8px;
-      font-family: var(--font-mono);
-      font-size: 10px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
       margin-top: 4px;
     }
     .spec-table .k {
       color: var(--ink-faint);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.02em;
     }
     .spec-table .v {
       color: var(--ink);
@@ -491,11 +489,10 @@
 
     /* Buttons & Inputs */
     button, .file-btn {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
       padding: 5px 8px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
@@ -535,13 +532,13 @@
     .slider-label {
       display: flex;
       justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
       color: var(--ink-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.01em;
     }
-    .slider-label b { color: var(--ink); }
+    .slider-label b { color: var(--ink); font-weight: 600; }
     input[type="range"] {
       width: 100%;
       height: 4px;
@@ -555,8 +552,8 @@
     }
     input[type="text"] {
       width: 100%;
-      font-family: var(--font-mono);
-      font-size: 10px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
       padding: 4px 7px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
@@ -647,8 +644,9 @@
 
     /* Inspector & Command Log */
     .inspector-box {
-      font-family: var(--font-mono);
-      font-size: 10px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
       line-height: 1.5;
       color: var(--ink-muted);
     }
@@ -773,11 +771,12 @@
     .pin-badge-warn { fill: #d97706; stroke: #fef08a; stroke-width: 1.2; }
     .pin-badge-info { fill: #0284c7; stroke: #bae6fd; stroke-width: 1.2; }
     .pin-text {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
       font-weight: 700;
       fill: #ffffff;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.01em;
     }
 
     /* WB-1/2/3 Right Panel Tabs & Scrollable Engineering Tables */
@@ -787,20 +786,25 @@
       gap: 2px;
     }
     .wb-tab-bar button {
-      padding: 3px 2px;
-      font-size: 7.5px;
-      letter-spacing: 0.02em;
+      font-family: var(--font-sans);
+      padding: 4px 2px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
     }
     .wb-live-pill {
       display: none;
-      font-family: var(--font-mono);
-      font-size: 9px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 2px 9px;
       border-radius: 999px;
       background: #16a34a;
       color: #ffffff;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .wb-live-pill.connected { display: inline-flex; align-items: center; gap: 4px; }
     .wb-live-pill.busy { background: #d97706; }
@@ -839,8 +843,10 @@
       width: 100%;
     }
     .wb-mini-btn {
-      padding: 2px 5px;
-      font-size: 8px;
+      font-family: var(--font-sans);
+      padding: 2px 6px;
+      font-size: 9.5px;
+      font-weight: 600;
       flex-shrink: 0;
     }
     .wb-action-strip {
@@ -874,9 +880,10 @@
       max-height: 205px;
       overflow-y: auto;
       overflow-x: hidden;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      line-height: 1.4;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      line-height: 1.45;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -885,7 +892,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 3px 5px;
+      padding: 4px 6px;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--surface-subtle);
@@ -895,8 +902,8 @@
     .wb-look-row {
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      padding: 3px 5px;
+      gap: 3px;
+      padding: 4px 6px;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--surface-subtle);
@@ -905,10 +912,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 8.5px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
       color: var(--ink-muted);
     }
-    .wb-look-row-head b { color: var(--ink); }
+    .wb-look-row-head b { color: var(--ink); font-weight: 600; }
     .btn-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -922,9 +931,9 @@
     }
     .look-quick-row select {
       width: 100%;
-      font-family: var(--font-mono);
-      font-size: 8.5px;
-      padding: 2px 4px;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      padding: 3px 5px;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
       background: var(--surface);
@@ -936,11 +945,12 @@
       left: 50%;
       transform: translateX(-50%) translateY(10px);
       z-index: 60;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 700;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 600;
       background: var(--active-bg);
       color: var(--active-fg);
       border: 1px solid var(--border-strong);
@@ -948,7 +958,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      max-width: 560px;
+      max-width: 600px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -985,8 +995,9 @@
       padding: 8px 12px;
       background: #0f172a;
       color: #e2e8f0;
-      font-family: var(--font-mono);
-      font-size: 11px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
     }
     .svg-lightbox-body {
       flex: 1;
@@ -1063,55 +1074,55 @@
   <div id="svg-lightbox">
     <div class="svg-lightbox-card">
       <div class="svg-lightbox-head">
-        <span id="svg-lightbox-title">2D ENGINEERING DRAWING (SVG)</span>
-        <button id="btn-svg-lightbox-close" style="padding:3px 8px;font-size:10px;background:#1e293b;color:#f8fafc;border-color:#475569;">Close (Esc)</button>
+        <span id="svg-lightbox-title">2D 工程图纸检视 (SVG)</span>
+        <button id="btn-svg-lightbox-close" style="padding:3px 10px;font-size:10.5px;background:#1e293b;color:#f8fafc;border-color:#475569;">关闭 (Esc)</button>
       </div>
       <div class="svg-lightbox-body" id="svg-lightbox-body"></div>
     </div>
   </div>
-  <div id="drop-overlay">Drop .GLB, parts.json, blueprint .SVG, or review .JSON</div>
+  <div id="drop-overlay">拖入 .GLB 模型、parts.json 契约、2D 蓝图 .SVG 或评审结果 .JSON</div>
 
   <div class="hud-root">
     <!-- ==================== TOP BAR ==================== -->
     <header class="topbar">
       <div class="brand-cluster">
         <span class="brand-eyebrow"><span class="live-dot"></span><span id="division-label">UEG · SULAWESI 03 // SPECBUILDER-3D</span></span>
-        <span class="wb-live-pill" id="wb-live-pill">WB-2/3 LIVE · rev_0000</span>
-        <select class="topbar-select" id="asset-switcher" title="Switch Showcase Asset">
-          <option value="">ASSET: CURRENT</option>
-          <option value="sulawesi03">01 · SULAWESI 03 (26P)</option>
-          <option value="cn373">02 · CN-373 HAULER (12P)</option>
-          <option value="pylon">03 · RELAY PYLON (4P)</option>
-          <option value="crawler">04 · COMMAND CRAWLER (8P)</option>
-          <option value="base_scene">05 · BASE SCENE (16 INST)</option>
-          <option value="jet_engine">06 · JET ENGINE v4.4 (10P)</option>
+        <span class="wb-live-pill" id="wb-live-pill">WB-3 实时联动 · rev_0000</span>
+        <select class="topbar-select" id="asset-switcher" title="切换内置展示资产">
+          <option value="">资产：当前工程</option>
+          <option value="sulawesi03">01 · 苏拉威西 03 (26件)</option>
+          <option value="cn373">02 · CN-373 运矿车 (12件)</option>
+          <option value="pylon">03 · 极地信号塔 (4件)</option>
+          <option value="crawler">04 · 极地指挥车 (8件)</option>
+          <option value="base_scene">05 · 冰原基地场景 (16例)</option>
+          <option value="jet_engine">06 · 涡扇发动机 v4.4 (10件)</option>
         </select>
-        <div class="preset-strip" id="preset-strip" title="Switch UI Layout Preset">
-          <button data-preset="sand" class="active">Sand</button>
-          <button data-preset="monograph">Monograph</button>
-          <button data-preset="lab">Lab CAD</button>
-          <button data-preset="kinematics">Kinematics</button>
-          <button data-preset="night">Night</button>
+        <div class="preset-strip" id="preset-strip" title="切换界面主题预设">
+          <button data-preset="sand" class="active">暖沙</button>
+          <button data-preset="monograph">图鉴</button>
+          <button data-preset="lab">蓝图</button>
+          <button data-preset="kinematics">运动</button>
+          <button data-preset="night">极夜</button>
         </div>
         <div class="lab-telemetry-bar" id="lab-telemetry-bar">
-          <span>INTEGRITY</span>
+          <span>完整性</span>
           <div class="led-blocks" id="led-blocks"></div>
           <span id="lab-pct">100%</span>
         </div>
       </div>
 
       <div class="cam-strip">
-        <button id="btn-tour" class="accent-btn" title="Multi-Angle Cinematic Auto-Tour">Auto Tour</button>
-        <button data-cam="hero" class="active">Hero</button>
-        <button data-cam="elevation">Elev</button>
-        <button data-cam="side">Side</button>
-        <button data-cam="crown">Crown</button>
-        <button data-cam="shoulder">Shoulder</button>
-        <button data-cam="top">Plan</button>
-        <button id="btn-callouts">Callouts</button>
-        <button id="btn-pins" class="active" title="Toggle 3D Review & Stress Hotspot Pins">Pins</button>
-        <button id="btn-orbit" class="active">Orbit</button>
-        <button id="btn-reset">Reset</button>
+        <button id="btn-tour" class="accent-btn" title="多角度自动漫游 Auto Tour">自动漫游</button>
+        <button data-cam="hero" class="active">主视</button>
+        <button data-cam="elevation">正视</button>
+        <button data-cam="side">侧视</button>
+        <button data-cam="crown">顶视</button>
+        <button data-cam="shoulder">肩部</button>
+        <button data-cam="top">平面</button>
+        <button id="btn-callouts">引线标注</button>
+        <button id="btn-pins" class="active" title="切换 3D 评审与应力热点标注 Pins">热点 Pin</button>
+        <button id="btn-orbit" class="active">自动旋转</button>
+        <button id="btn-reset">重置</button>
       </div>
     </header>
 
@@ -1127,43 +1138,43 @@
             <span class="hero-kpi-unit" id="hero-kpi-unit">TW · HEAVY-ION THRUST</span>
           </div>
           <div class="spec-table" id="spec-table">
-            <span class="k">CLASS</span><span class="v" id="sp-class">HEAVY MACHINERY</span>
-            <span class="k">DIAMETER</span><span class="v" id="sp-span">30.0 m (30.0 km)</span>
-            <span class="k">HEIGHT</span><span class="v" id="sp-height">9.40 m (9.40 km)</span>
-            <span class="k">TOPOLOGY</span><span class="v" id="sp-tris">—</span>
-            <span class="k">NODES</span><span class="v" id="sp-nodes">—</span>
-            <span class="k">STATUS</span><span class="v" id="sp-status">L1/L2/L3 VERIFIED</span>
+            <span class="k">类别</span><span class="v" id="sp-class">机械装配体</span>
+            <span class="k">跨度尺寸</span><span class="v" id="sp-span">30.0 m (30.0 km)</span>
+            <span class="k">总高度</span><span class="v" id="sp-height">9.40 m (9.40 km)</span>
+            <span class="k">面数拓扑</span><span class="v" id="sp-tris">—</span>
+            <span class="k">语义节点</span><span class="v" id="sp-nodes">—</span>
+            <span class="k">校验状态</span><span class="v" id="sp-status">L1/L2/L3 已校验</span>
           </div>
           <div class="btn-row" style="margin-top:6px;">
-            <label class="file-btn" style="flex:1;">Load .GLB<input id="file-input" type="file" accept=".glb,.gltf" hidden /></label>
-            <label class="file-btn" style="flex:1;">parts.json<input id="parts-input" type="file" accept=".json" hidden /></label>
+            <label class="file-btn" style="flex:1;">载入 .GLB<input id="file-input" type="file" accept=".glb,.gltf" hidden /></label>
+            <label class="file-btn" style="flex:1;">契约 parts.json<input id="parts-input" type="file" accept=".json" hidden /></label>
           </div>
           <div class="btn-row" style="margin-top:4px;">
-            <label class="file-btn" style="flex:1;">2D .SVG<input id="svg-input" type="file" accept=".svg" hidden /></label>
-            <label class="file-btn" style="flex:1;">Review JSON<input id="review-input" type="file" accept=".json" hidden /></label>
+            <label class="file-btn" style="flex:1;">2D 图纸 .SVG<input id="svg-input" type="file" accept=".svg" hidden /></label>
+            <label class="file-btn" style="flex:1;">评审结果 JSON<input id="review-input" type="file" accept=".json" hidden /></label>
           </div>
           <div id="scene-scale-bar" style="display:none;margin-top:5px;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-            <span class="wb-badge scale" id="scene-scale-badge">TRUE PHYSICAL</span>
+            <span class="wb-badge scale" id="scene-scale-badge">真实 1:1 尺度</span>
             <div id="scene-bookmarks" style="display:flex;gap:3px;flex-wrap:wrap;"></div>
           </div>
         </div>
 
         <div class="panel" id="inspector-panel">
           <div class="panel-head">
-            <span id="inspector-head-label">SITE SCHEMATIC &amp; INSPECTOR</span>
-            <span class="tag" id="inspector-tag">READY</span>
+            <span id="inspector-head-label">装配包络与部件检视</span>
+            <span class="tag" id="inspector-tag">就绪</span>
           </div>
           <div id="site-map-wrap">
             <svg id="site-map-svg" viewBox="0 0 240 112" style="width:100%;height:104px;display:block;"></svg>
           </div>
           <div class="inspector-box" id="inspector-box">
-            Click any 3D part or 2D schematic zone to inspect bounds, triangle count &amp; prototype scale.
+            点击任意 3D 部件或 2D 蓝图区域，查看包围盒、面数与物理尺度。
           </div>
           <div class="physics-strip" id="physics-strip">
-            <span>MASS: <b id="ph-mass">—</b></span>
-            <span>TIP ANG: <b id="ph-tip">—</b></span>
-            <span>CG-Z: <b id="ph-cg">—</b></span>
-            <span>JOINTS: <b id="ph-joints">—</b></span>
+            <span>质量：<b id="ph-mass">—</b></span>
+            <span>倾覆角：<b id="ph-tip">—</b></span>
+            <span>重心 Z：<b id="ph-cg">—</b></span>
+            <span>关节净空：<b id="ph-joints">—</b></span>
           </div>
           <div class="cmd-log" id="cmd-log"></div>
         </div>
@@ -1204,16 +1215,16 @@
       <div class="hud-col">
         <div class="panel">
           <div class="panel-head">
-            <span id="schematic-title">HEAD SECTION · TOP PLAN</span>
-            <span class="tag" id="schematic-tag">WB-1 SYNC</span>
+            <span id="schematic-title">工程工作台 · 平面与参数</span>
+            <span class="tag" id="schematic-tag">WB-3 联动</span>
           </div>
           <div class="wb-tab-bar" id="wb-tab-bar">
-            <button data-tab="plan" class="active">Plan</button>
-            <button data-tab="cad">SVG</button>
-            <button data-tab="params">Params</button>
-            <button data-tab="look">Look</button>
-            <button data-tab="review">Review</button>
-            <button data-tab="loops">Loops</button>
+            <button data-tab="plan" class="active">平面</button>
+            <button data-tab="cad">蓝图</button>
+            <button data-tab="params">参数</button>
+            <button data-tab="look">光影</button>
+            <button data-tab="review">评审</button>
+            <button data-tab="loops">闭环</button>
           </div>
           <div id="wb-pane-plan" class="wb-pane active">
             <div class="schematic-wrap">
@@ -1222,76 +1233,76 @@
           </div>
           <div id="wb-pane-cad" class="wb-pane">
             <div style="display:flex;justify-content:flex-end;margin-bottom:3px;">
-              <button id="btn-svg-expand" class="wb-mini-btn" title="Open Full-Size 2D Engineering Drawing">Expand 2D Drawing</button>
+              <button id="btn-svg-expand" class="wb-mini-btn" title="全屏放大检视 2D 工程图纸">放大查看 2D 工程图</button>
             </div>
             <div class="wb-svg-pane" id="cad-svg-host" style="height:184px;">
-              <span style="font-family:var(--font-mono);font-size:9.5px;color:#94a3b8;text-align:center;">Load blueprint.svg or 2D HLR drawing (.svg) to inspect side-by-side.</span>
+              <span style="font-family:var(--font-sans);font-size:10.5px;color:#94a3b8;text-align:center;">载入 blueprint.svg 或 2D HLR 工程图（.svg）以同屏对照。</span>
             </div>
           </div>
           <div id="wb-pane-params" class="wb-pane">
             <div class="wb-scroll-table" id="wb-params-list">
-              <span style="color:var(--ink-muted);">Load parts.json v1.2 to view named parameters, datums &amp; BOM.</span>
+              <span style="color:var(--ink-muted);">载入 parts.json v1.2 查看命名参数、共享基准与 BOM 清单。</span>
             </div>
           </div>
           <div id="wb-pane-look" class="wb-pane">
             <div class="wb-scroll-table" id="wb-look-list">
               <div class="wb-action-strip">
-                <select id="ld-light-preset" class="topbar-select" style="flex:1;" title="Studio Lighting Rig">
-                  <option value="studio_soft">Light: Studio Soft</option>
-                  <option value="high_key_cad">Light: High-Key CAD</option>
-                  <option value="dramatic_rim">Light: Dramatic Rim</option>
-                  <option value="warm_foundry">Light: Warm Foundry</option>
-                  <option value="night_lab">Light: Night Lab</option>
+                <select id="ld-light-preset" class="topbar-select" style="flex:1;" title="棚拍光照预设 Studio Lighting">
+                  <option value="studio_soft">灯光：柔和棚拍 Studio</option>
+                  <option value="high_key_cad">灯光：高调工程 CAD</option>
+                  <option value="dramatic_rim">灯光：戏剧轮廓 Rim</option>
+                  <option value="warm_foundry">灯光：暖调铸造 Foundry</option>
+                  <option value="night_lab">灯光：极夜实验 Night</option>
                 </select>
-                <select id="ld-tex-mode" class="topbar-select" style="flex:1;" title="Procedural Surface Micro-Texture">
-                  <option value="clean">Tex: Clean CAD</option>
-                  <option value="brushed_metal">Tex: Brushed Metal</option>
-                  <option value="cast_sandblast">Tex: Cast Sandblast</option>
-                  <option value="machined_carbon">Tex: Machined Weave</option>
-                  <option value="weathered">Tex: Weathered Patina</option>
+                <select id="ld-tex-mode" class="topbar-select" style="flex:1;" title="程序化表面微纹理 Surface Texture">
+                  <option value="clean">纹理：光滑 CAD</option>
+                  <option value="brushed_metal">纹理：金属拉丝 Brushed</option>
+                  <option value="cast_sandblast">纹理：喷砂铸铝 Sandblast</option>
+                  <option value="machined_carbon">纹理：机加碳纹 Weave</option>
+                  <option value="weathered">纹理：做旧包浆 Weathered</option>
                 </select>
               </div>
               <div class="wb-look-row">
-                <div class="wb-look-row-head"><span>Exposure</span><b id="ld-exp-val">1.08</b></div>
+                <div class="wb-look-row-head"><span>曝光 Exposure</span><b id="ld-exp-val">1.08</b></div>
                 <input id="ld-exposure" type="range" min="0.4" max="2.2" step="0.02" value="1.08" />
-                <div class="wb-look-row-head"><span>Key Light Azimuth</span><b id="ld-az-val">42°</b></div>
+                <div class="wb-look-row-head"><span>主光方位角 Azimuth</span><b id="ld-az-val">42°</b></div>
                 <input id="ld-azimuth" type="range" min="0" max="360" step="1" value="42" />
-                <div class="wb-look-row-head"><span>Key Light Elevation</span><b id="ld-el-val">52°</b></div>
+                <div class="wb-look-row-head"><span>主光仰角 Elevation</span><b id="ld-el-val">52°</b></div>
                 <input id="ld-elevation" type="range" min="10" max="85" step="1" value="52" />
-                <div class="wb-look-row-head"><span>Key Intensity</span><b id="ld-key-val">2.35</b></div>
+                <div class="wb-look-row-head"><span>主光强度 Key</span><b id="ld-key-val">2.35</b></div>
                 <input id="ld-key-int" type="range" min="0" max="4.5" step="0.05" value="2.35" />
-                <div class="wb-look-row-head"><span>Rim / Fill Light</span><b id="ld-rim-val">0.85</b></div>
+                <div class="wb-look-row-head"><span>轮廓 / 补光 Rim</span><b id="ld-rim-val">0.85</b></div>
                 <input id="ld-rim-int" type="range" min="0" max="3.0" step="0.05" value="0.85" />
-                <div class="wb-look-row-head"><span>IBL Env / Shadow</span><b id="ld-env-val">1.00</b></div>
+                <div class="wb-look-row-head"><span>环境反射 IBL Env</span><b id="ld-env-val">1.00</b></div>
                 <input id="ld-env-int" type="range" min="0" max="2.5" step="0.05" value="1.00" />
               </div>
               <div class="wb-look-row">
-                <div class="wb-look-row-head"><span>Surface Micro-Bump</span><b id="ld-bump-val">0.25</b></div>
+                <div class="wb-look-row-head"><span>表面微凹凸 Bump</span><b id="ld-bump-val">0.25</b></div>
                 <input id="ld-bump" type="range" min="0" max="1.0" step="0.02" value="0.25" />
-                <div class="wb-look-row-head"><span>Texture Scale</span><b id="ld-scale-val">2.0×</b></div>
+                <div class="wb-look-row-head"><span>纹理平铺缩放 Scale</span><b id="ld-scale-val">2.0×</b></div>
                 <input id="ld-tex-scale" type="range" min="0.5" max="8.0" step="0.25" value="2.0" />
-                <div class="wb-look-row-head"><span>Roughness Offset</span><b id="ld-rough-val">0.00</b></div>
+                <div class="wb-look-row-head"><span>粗糙度偏移 Roughness</span><b id="ld-rough-val">0.00</b></div>
                 <input id="ld-rough" type="range" min="-0.45" max="0.45" step="0.02" value="0.00" />
-                <div class="wb-look-row-head"><span>Metalness Offset</span><b id="ld-metal-val">0.00</b></div>
+                <div class="wb-look-row-head"><span>金属度偏移 Metalness</span><b id="ld-metal-val">0.00</b></div>
                 <input id="ld-metal" type="range" min="-0.45" max="0.45" step="0.02" value="0.00" />
-                <div class="wb-look-row-head"><span>Clearcoat Gloss</span><b id="ld-coat-val">0.00</b></div>
+                <div class="wb-look-row-head"><span>清漆光泽 Clearcoat</span><b id="ld-coat-val">0.00</b></div>
                 <input id="ld-clearcoat" type="range" min="0" max="1.0" step="0.05" value="0.00" />
               </div>
               <div class="wb-action-strip" style="margin-bottom:0;">
-                <button id="btn-ld-creases" class="wb-mini-btn" style="flex:1;">CAD Creases: OFF</button>
-                <button id="btn-ld-save" class="wb-mini-btn accent-btn" title="Persist Look-Dev settings to project">Save</button>
-                <button id="btn-ld-reset" class="wb-mini-btn">Reset</button>
+                <button id="btn-ld-creases" class="wb-mini-btn" style="flex:1;">CAD 锐边折痕：关</button>
+                <button id="btn-ld-save" class="wb-mini-btn accent-btn" title="保存当前光照与微纹理配置至项目">保存</button>
+                <button id="btn-ld-reset" class="wb-mini-btn">重置</button>
               </div>
             </div>
           </div>
           <div id="wb-pane-review" class="wb-pane">
             <div class="wb-scroll-table" id="wb-review-list">
-              <span style="color:var(--ink-muted);">Load engineering-review.json to inspect scores, vetoes &amp; 3D pins.</span>
+              <span style="color:var(--ink-muted);">载入 engineering-review.json 查看多智能体打分、一票否决与 3D 热点标注。</span>
             </div>
           </div>
           <div id="wb-pane-loops" class="wb-pane">
             <div class="wb-scroll-table" id="wb-loops-list">
-              <span style="color:var(--ink-muted);">Connect local workbench_bridge.py (?bridge=1) for live 5-Loop gate control &amp; rev_N time-travel rewind.</span>
+              <span style="color:var(--ink-muted);">连接本地 workbench_bridge.py (?bridge=1) 以控制 5-Loop 门禁与 rev_N 版本回滚。</span>
             </div>
           </div>
           <div class="gauge-row">
@@ -1299,25 +1310,25 @@
               <circle cx="30" cy="30" r="22" fill="none" stroke="var(--border)" stroke-width="6"/>
               <circle id="gauge-arc" cx="30" cy="30" r="22" fill="none" stroke="var(--accent)" stroke-width="6"
                       stroke-dasharray="138.2" stroke-dashoffset="24" transform="rotate(-90 30 30)"/>
-              <text id="gauge-text" x="30" y="33" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="700" fill="var(--ink)">70%</text>
+              <text id="gauge-text" x="30" y="33" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="var(--ink)">70%</text>
             </svg>
-            <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--ink-muted);line-height:1.45;">
-              <div><b style="color:var(--ink);">BUDGET LOAD</b></div>
-              <div id="gauge-sub">62,976 / 90,000 tris</div>
-              <div>SEMANTIC TREE: <b style="color:var(--accent);">100%</b></div>
+            <div style="font-family:var(--font-sans);font-size:10px;color:var(--ink-muted);line-height:1.45;">
+              <div><b style="color:var(--ink);">面数预算负载</b></div>
+              <div id="gauge-sub">62,976 / 90,000 面</div>
+              <div>语义树完整度：<b style="color:var(--accent);">100%</b></div>
             </div>
           </div>
         </div>
 
         <div class="panel" style="flex:1;min-height:150px;">
           <div class="panel-head">
-            <span>SUBSYSTEM REGISTRY</span>
+            <span>子系统语义树</span>
             <div style="display:flex;gap:4px;">
-              <button id="btn-isolate" style="padding:2px 6px;font-size:9px;">Isolate</button>
-              <button id="btn-show-all" style="padding:2px 6px;font-size:9px;">All</button>
+              <button id="btn-isolate" style="padding:2px 6px;font-size:9.5px;">孤立</button>
+              <button id="btn-show-all" style="padding:2px 6px;font-size:9.5px;">全部</button>
             </div>
           </div>
-          <input id="tree-search" type="text" placeholder="Filter section or part_id..." />
+          <input id="tree-search" type="text" placeholder="搜索分组或部件 part_id..." />
           <div id="tree"></div>
         </div>
       </div>
@@ -1328,17 +1339,17 @@
       <!-- Band 1: Sectional Elevation Profile + Teardown / Cutaway Sliders -->
       <div class="panel">
         <div class="panel-head">
-          <span>SECTIONAL PROFILE &amp; TEARDOWN</span>
-          <span class="tag" id="status-short">READY</span>
+          <span>剖面轮廓与拆解控制</span>
+          <span class="tag" id="status-short">就绪</span>
         </div>
         <svg class="profile-svg" id="profile-svg" viewBox="0 0 360 54"></svg>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="slider-block">
-            <div class="slider-label"><span>Explode Teardown</span><b id="explode-val">0%</b></div>
+            <div class="slider-label"><span>爆炸拆解 Explode</span><b id="explode-val">0%</b></div>
             <input id="explode-slider" type="range" min="0" max="100" value="0" />
           </div>
           <div class="slider-block">
-            <div class="slider-label"><span>Cross-Section Clip</span><b id="clip-val">OFF</b></div>
+            <div class="slider-label"><span>截面剖切 Clip</span><b id="clip-val">关闭</b></div>
             <input id="clip-slider" type="range" min="0" max="100" value="100" />
           </div>
         </div>
@@ -1347,34 +1358,34 @@
       <!-- Band 2: Shading Modes, Lighting & Surface Texture Quick Controls -->
       <div class="panel">
         <div class="panel-head">
-          <span>VISUALIZATION, LIGHTING &amp; TEXTURE</span>
-          <span class="tag" id="mode-tag">SOLID</span>
+          <span>可视化、光照与纹理</span>
+          <span class="tag" id="mode-tag">实体 SOLID</span>
         </div>
         <div class="btn-grid-4" id="shading-strip">
-          <button data-shade="solid" class="active">Solid</button>
-          <button data-shade="glass">Glass</button>
-          <button data-shade="ghost">Ghost</button>
-          <button data-shade="wire">Wire</button>
+          <button data-shade="solid" class="active">实体</button>
+          <button data-shade="glass">透视</button>
+          <button data-shade="ghost">线框壳</button>
+          <button data-shade="wire">纯线框</button>
         </div>
         <div class="btn-grid-3">
-          <button id="btn-ignition">Ignition: OFF</button>
-          <button id="btn-creases">Creases: OFF</button>
-          <button id="btn-shadows" class="active">Shadow: ON</button>
+          <button id="btn-ignition">点火：关</button>
+          <button id="btn-creases">折痕：关</button>
+          <button id="btn-shadows" class="active">阴影：开</button>
         </div>
         <div class="look-quick-row">
-          <select id="quick-light-select" title="Studio Lighting Rig">
-            <option value="studio_soft">Light: Studio Soft</option>
-            <option value="high_key_cad">Light: High-Key CAD</option>
-            <option value="dramatic_rim">Light: Dramatic Rim</option>
-            <option value="warm_foundry">Light: Warm Foundry</option>
-            <option value="night_lab">Light: Night Lab</option>
+          <select id="quick-light-select" title="快捷切换棚拍光照预设">
+            <option value="studio_soft">灯光：柔和棚拍 Studio</option>
+            <option value="high_key_cad">灯光：高调工程 CAD</option>
+            <option value="dramatic_rim">灯光：戏剧轮廓 Rim</option>
+            <option value="warm_foundry">灯光：暖调铸造 Foundry</option>
+            <option value="night_lab">灯光：极夜实验 Night</option>
           </select>
-          <select id="quick-tex-select" title="Surface Micro-Texture">
-            <option value="clean">Surface: Clean CAD</option>
-            <option value="brushed_metal">Surface: Brushed Metal</option>
-            <option value="cast_sandblast">Surface: Cast Sandblast</option>
-            <option value="machined_carbon">Surface: Machined Weave</option>
-            <option value="weathered">Surface: Weathered</option>
+          <select id="quick-tex-select" title="快捷切换表面微纹理">
+            <option value="clean">纹理：光滑 CAD</option>
+            <option value="brushed_metal">纹理：金属拉丝 Brushed</option>
+            <option value="cast_sandblast">纹理：喷砂铸铝 Sandblast</option>
+            <option value="machined_carbon">纹理：机加碳纹 Weave</option>
+            <option value="weathered">纹理：做旧包浆 Weathered</option>
           </select>
         </div>
       </div>
@@ -1382,18 +1393,18 @@
       <!-- Band 3: Live Kinematics & Operating Cycle Waveform -->
       <div class="panel">
         <div class="panel-head">
-          <span>KINEMATICS &amp; CYCLE WAVEFORM</span>
-          <span class="tag" id="kin-tag">LIVE</span>
+          <span>运动学关节与周期波形</span>
+          <span class="tag" id="kin-tag">实时</span>
         </div>
         <canvas class="wave-canvas" id="wave-canvas" width="320" height="52"></canvas>
         <div id="contract-joints-container" class="dynamic-joints-wrap" style="display:none;"></div>
         <div id="legacy-joints-container" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="slider-block">
-            <div class="slider-label"><span id="kin1-label">Deflector Azimuth</span><b id="deflector-val">0°</b></div>
+            <div class="slider-label"><span id="kin1-label">偏转方位</span><b id="deflector-val">0°</b></div>
             <input id="deflector-slider" type="range" min="-20" max="20" value="0" />
           </div>
           <div class="slider-block">
-            <div class="slider-label"><span id="kin2-label">Crane / Dump</span><b id="crane-val">0°</b></div>
+            <div class="slider-label"><span id="kin2-label">吊臂 / 倾倒</span><b id="crane-val">0°</b></div>
             <input id="crane-slider" type="range" min="-120" max="120" value="0" />
           </div>
         </div>
@@ -1992,8 +2003,8 @@
       setTxt('ld-coat-val', Number(lookDevState.clearcoat).toFixed(2));
       const c1 = document.getElementById('btn-creases');
       const c2 = document.getElementById('btn-ld-creases');
-      if (c1) { c1.classList.toggle('active', lookDevState.edge_creases); c1.textContent = lookDevState.edge_creases ? 'Creases: ON' : 'Creases: OFF'; }
-      if (c2) { c2.classList.toggle('active', lookDevState.edge_creases); c2.textContent = lookDevState.edge_creases ? 'CAD Creases: ON' : 'CAD Creases: OFF'; }
+      if (c1) { c1.classList.toggle('active', lookDevState.edge_creases); c1.textContent = lookDevState.edge_creases ? '折痕：开' : '折痕：关'; }
+      if (c2) { c2.classList.toggle('active', lookDevState.edge_creases); c2.textContent = lookDevState.edge_creases ? 'CAD 锐边折痕：开' : 'CAD 锐边折痕：关'; }
     }
 
     function applyLookDevState(partial = {}, applyLightPreset = false) {
@@ -2116,8 +2127,9 @@
       document.querySelectorAll('#shading-strip button').forEach((b) => {
         b.classList.toggle('active', b.dataset.shade === mode);
       });
-      document.getElementById('mode-tag').textContent = mode.toUpperCase();
-      document.getElementById('meta-shading').textContent = mode.toUpperCase();
+      const modeZh = { solid: '实体 SOLID', glass: '透视 GLASS', ghost: '线框壳 GHOST', wire: '纯线框 WIRE' }[mode] || mode.toUpperCase();
+      document.getElementById('mode-tag').textContent = modeZh;
+      document.getElementById('meta-shading').textContent = modeZh;
       applyShadingModes();
       logCmd(`shading("${mode}")`);
     }
@@ -2253,7 +2265,7 @@
         }));
       } else if (currentPartsSpec && Array.isArray(currentPartsSpec.sections)) {
         // Generic contract-driven 2D top-down bounds schematic from parts.json!
-        document.getElementById('schematic-title').textContent = 'CONTRACT TOP-DOWN BLUEPRINT';
+        document.getElementById('schematic-title').textContent = '契约顶视平面图 · 2D';
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         const rects = [];
         for (const sec of currentPartsSpec.sections) {
@@ -2307,7 +2319,7 @@
         return node;
       };
       if (currentAssetKind !== 'planetary_engine' && currentPartsSpec && Array.isArray(currentPartsSpec.sections)) {
-        document.getElementById('inspector-head-label').textContent = 'ASSEMBLY ENVELOPE & INSPECTOR';
+        document.getElementById('inspector-head-label').textContent = '装配包络与部件检视';
         svg.appendChild(el('rect', { x: 1, y: 1, width: 238, height: 110, fill: 'none', stroke: 'var(--border)', 'stroke-width': 1 }));
         svg.appendChild(el('line', { x1: 8, y1: 56, x2: 232, y2: 56, stroke: 'var(--border)', 'stroke-width': 0.7, 'stroke-dasharray': '3 3' }));
         svg.appendChild(el('line', { x1: 120, y1: 14, x2: 120, y2: 102, stroke: 'var(--border)', 'stroke-width': 0.7, 'stroke-dasharray': '3 3' }));
@@ -2345,7 +2357,7 @@
         svg.appendChild(lbl);
         return;
       }
-      document.getElementById('inspector-head-label').textContent = 'SITE SCHEMATIC & INSPECTOR';
+      document.getElementById('inspector-head-label').textContent = '基地示意与部件检视';
       // Topographic contour rings + Sulawesi 03 center + 6 CN-373 haulers + 6 pylons
       svg.appendChild(el('rect', { x: 1, y: 1, width: 238, height: 110, fill: 'none', stroke: 'var(--border)', 'stroke-width': 1 }));
       for (let i = 0; i < 4; i++) {
@@ -2565,11 +2577,11 @@
     function openSvgLightbox() {
       const src = document.getElementById('cad-svg-host');
       if (!src || !src.innerHTML.includes('<svg')) {
-        showToast('No 2D SVG blueprint loaded yet', 'warn');
+        showToast('尚未载入 2D 工程蓝图（SVG）', 'warn');
         return;
       }
       document.getElementById('svg-lightbox-title').textContent =
-        `2D ENGINEERING DRAWING · ${bridgeState ? bridgeState.current_revision : 'BLUEPRINT'}`;
+        `2D 工程图纸检视 (SVG) · ${bridgeState ? bridgeState.current_revision : 'BLUEPRINT'}`;
       document.getElementById('svg-lightbox-body').innerHTML = src.innerHTML;
       document.getElementById('svg-lightbox').classList.add('show');
     }
@@ -2587,7 +2599,7 @@
     function renderParamsAndBomPane() {
       const el = document.getElementById('wb-params-list');
       if (!currentPartsSpec) {
-        el.innerHTML = '<span style="color:var(--ink-muted);">Load parts.json v1.2 to view named parameters, datums &amp; BOM.</span>';
+        el.innerHTML = '<span style="color:var(--ink-muted);">载入 parts.json v1.2 查看命名参数、共享基准与 BOM 清单。</span>';
         return;
       }
       const rows = [];
@@ -2595,22 +2607,22 @@
       const params = currentPartsSpec.parameters || [];
       if (bridgeConnected && (caps.can_rebuild || caps.can_simulate)) {
         const rbBtn = caps.can_rebuild
-          ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRebuild()">Rebuild 3D</button>` : '';
+          ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRebuild()">重编 3D</button>` : '';
         const simBtn = caps.can_simulate
-          ? `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">Run FEA</button>` : '';
+          ? `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">运行 FEA</button>` : '';
         const autoChk = caps.can_rebuild
-          ? `<label style="display:inline-flex;align-items:center;gap:3px;font-size:8px;color:var(--ink-muted);cursor:pointer;">` +
-            `<input type="checkbox" ${autoRebuildEnabled ? 'checked' : ''} onchange="window.__SPECBUILDER_WB__.setAutoRebuild(this.checked)" />Auto-3D</label>` : '';
+          ? `<label style="display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:var(--ink-muted);cursor:pointer;">` +
+            `<input type="checkbox" ${autoRebuildEnabled ? 'checked' : ''} onchange="window.__SPECBUILDER_WB__.setAutoRebuild(this.checked)" />自动重编 3D</label>` : '';
         rows.push(`<div class="wb-action-strip">${rbBtn}${simBtn}${autoChk}</div>`);
       }
       if (params.length > 0) {
         const hdr = bridgeConnected
-          ? '<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">LIVE PARAMETERS (WB-3 BRIDGE)</div>'
-          : '<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">NAMED PARAMETERS (READ-ONLY WB-1)</div>';
+          ? '<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">实时参数调节（WB-3 已联动）</div>'
+          : '<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">命名参数列表（WB-1 只读）</div>';
         rows.push(hdr);
         for (const p of params) {
           const isLocked = Boolean(p.locked);
-          const lockTag = isLocked ? '<span class="wb-badge locked">LOCKED</span>' : '';
+          const lockTag = isLocked ? '<span class="wb-badge locked">已锁定</span>' : '';
           const rng = (p.min !== undefined || p.max !== undefined) ? `[${p.min ?? '-'}..${p.max ?? '-'}]` : '';
           if (bridgeConnected && (p.type === 'float' || p.type === 'int')) {
             const pmin = p.min !== undefined ? p.min : 0;
@@ -2621,18 +2633,18 @@
               `<div class="wb-param-edit-top"><span title="${p.id}"><b>${p.id}</b> ${lockTag}</span>` +
               `<span style="display:flex;gap:3px;align-items:center;flex-shrink:0;">` +
               `<b id="wb-pval-${p.id}">${p.value}</b>${p.unit || ''}` +
-              `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? 'Unlock' : 'Lock'}</button>` +
+              `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? '解锁' : '锁定'}</button>` +
               `</span></div>` +
               `<div class="wb-param-slider-row">` +
               `<input type="range" id="wb-pslider-${p.id}" min="${pmin}" max="${pmax}" step="${pstep}" value="${p.value}" ${isLocked ? 'disabled' : ''} ` +
               `oninput="document.getElementById('wb-pval-${p.id}').textContent=this.value" />` +
-              `<button class="wb-mini-btn accent-btn" ${isLocked ? 'disabled' : ''} onclick="window.__SPECBUILDER_WB__.bridgePatchParam('${p.id}')">Apply</button>` +
+              `<button class="wb-mini-btn accent-btn" ${isLocked ? 'disabled' : ''} onclick="window.__SPECBUILDER_WB__.bridgePatchParam('${p.id}')">应用</button>` +
               `</div></div>`
             );
           } else {
             rows.push(
               `<div class="wb-param-row">` +
-              `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:8.5px;">${rng}</span></span>` +
+              `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:9px;">${rng}</span></span>` +
               `<span style="font-weight:700;color:var(--ink);white-space:nowrap;">${p.value} ${p.unit || ''}</span>` +
               `</div>`
             );
@@ -2641,63 +2653,76 @@
       }
       const datums = currentPartsSpec.datums || [];
       if (datums.length > 0) {
-        rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">SHARED DATUMS</div>');
+        rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">共享基准 (Shared Datums)</div>');
         const resolvedD = (bridgeState && bridgeState.resolved_datums) || {};
         for (const d of datums) {
-          const valStr = resolvedD[d.id] !== undefined ? `${Number(resolvedD[d.id]).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : 'curve'));
+          const valStr = resolvedD[d.id] !== undefined ? `${Number(resolvedD[d.id]).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : '曲线'));
           rows.push(
-            `<div class="wb-param-row"><span style="overflow:hidden;text-overflow:ellipsis;"><b>${d.id}</b></span><span style="color:var(--ink-muted);font-size:8.5px;white-space:nowrap;">${valStr}</span></div>`
+            `<div class="wb-param-row"><span style="overflow:hidden;text-overflow:ellipsis;"><b>${d.id}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${valStr}</span></div>`
           );
         }
       }
       const secs = currentPartsSpec.sections || [];
-      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">BOM (${secs.reduce((a, s) => a + (s.parts || []).length, 0)} PARTS)</div>`);
+      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">零件清单 BOM (${secs.reduce((a, s) => a + (s.parts || []).length, 0)} 件)</div>`);
       for (const s of secs) {
         for (const p of (s.parts || [])) {
           rows.push(
             `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${p.id}')">` +
-            `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b></span><span style="color:var(--ink-muted);font-size:8.5px;white-space:nowrap;">${p.material_id}</span></div>`
+            `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${p.material_id}</span></div>`
           );
         }
       }
       el.innerHTML = rows.join('');
     }
 
+    const DOMAIN_ZH = {
+      concept_art: '概念美术', cross_view: '跨视角一致', blueprint_cad: '工程蓝图', geometry: '几何拓扑',
+      contour: '剪影轮廓', physics: '物理稳定', material: '材质表现', lighting: '光影布光',
+      stress_fea: 'FEA 应力仿真', render_pipeline: '渲染管线',
+    };
+    const LOOP_ZH = {
+      L0_VISUAL_LOCK: 'L0 视觉定妆', L1_BLUEPRINT: 'L1 工程蓝图', L2_MODEL_DRAWING: 'L2 建模出图',
+      L3_SIM_REVISE: 'L3 仿真反改', L4_LOOKDEV_RENDER: 'L4 定妆渲染',
+    };
+    const VERDICT_ZH = { PASS: '通过 PASS', HARD_VETO: '一票否决 VETO', REVISE: '需修订 REVISE' };
+
     function applyReviewReport(rev, autoSwitch = false) {
       currentReviewData = rev;
       const el = document.getElementById('wb-review-list');
       if (!rev) {
-        el.innerHTML = '<span style="color:var(--ink-muted);">No engineering-review.json loaded.</span>';
+        el.innerHTML = '<span style="color:var(--ink-muted);">尚未载入评审结果 (engineering-review.json)。</span>';
         overlayPinSvg.innerHTML = '';
         return;
       }
       const caps = (bridgeState && bridgeState.capabilities) || {};
       const vcls = rev.verdict === 'PASS' ? 'pass' : (rev.verdict === 'HARD_VETO' ? 'veto' : 'revise');
+      const verdictTxt = VERDICT_ZH[rev.verdict] || rev.verdict;
+      const domainTxt = DOMAIN_ZH[rev.domain] || rev.domain || '综合评审';
       const rows = [];
       if (bridgeConnected && caps.can_simulate) {
         rows.push(
           `<div class="wb-action-strip">` +
-          `<button class="wb-mini-btn accent-btn" style="flex:1;" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">Re-Run Real FEA Simulation</button>` +
+          `<button class="wb-mini-btn accent-btn" style="flex:1;" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">重新运行真实 FEA 仿真</button>` +
           `</div>`
         );
       }
       rows.push(
-        `<div class="wb-param-row"><span><b>${rev.domain || 'review'}</b> · R${rev.round || 1}</span><span><span class="wb-badge ${vcls}">${rev.verdict}</span> <b>${rev.overall_score ?? '-'}/10</b></span></div>`
+        `<div class="wb-param-row"><span><b>${domainTxt}</b> · 第 ${rev.round || 1} 轮</span><span><span class="wb-badge ${vcls}">${verdictTxt}</span> <b>${rev.overall_score ?? '-'}/10</b></span></div>`
       );
       for (const hv of (rev.hard_vetoes || [])) {
-        rows.push(`<div class="wb-param-row" style="border-color:#dc2626;"><span><b style="color:#dc2626;">VETO: ${hv.code}</b><br>${hv.message}</span></div>`);
+        rows.push(`<div class="wb-param-row" style="border-color:#dc2626;"><span><b style="color:#dc2626;">硬否决 VETO：${hv.code}</b><br>${hv.message}</span></div>`);
       }
       const dPatches = Array.isArray(rev.design_patches) ? rev.design_patches : [];
       if (dPatches.length > 0) {
-        rows.push('<div style="font-weight:700;color:#16a34a;margin-top:2px;">RECOMMENDED DESIGN PATCHES</div>');
+        rows.push('<div style="font-weight:700;color:#16a34a;margin-top:2px;">推荐设计反改补丁 (Design Patches)</div>');
         dPatches.forEach((dp, idx) => {
           const btnHtml = bridgeConnected
-            ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeApplyReviewPatch(${idx})">Apply &amp; Rebuild</button>`
-            : '<span class="wb-badge scale">OFFLINE</span>';
+            ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeApplyReviewPatch(${idx})">应用并重编 3D</button>`
+            : '<span class="wb-badge scale">离线只读</span>';
           rows.push(
             `<div class="wb-param-edit" style="border-color:#16a34a;">` +
             `<div class="wb-param-edit-top"><span><b>${dp.target_param}</b> → <b>${dp.new_value}</b></span>${btnHtml}</div>` +
-            `<div style="color:var(--ink-muted);font-size:8px;">${dp.rationale || dp.patch_id || ''}</div>` +
+            `<div style="color:var(--ink-muted);font-size:9px;">${dp.rationale || dp.patch_id || ''}</div>` +
             `</div>`
           );
         });
@@ -2706,21 +2731,21 @@
         const valStr = ov.value !== undefined ? `${ov.value} ${ov.unit || ''}` : '';
         rows.push(
           `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${ov.part_id || ''}')">` +
-          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:8px;">${ov.kind} · ${ov.part_id || 'global'}</span></span>` +
+          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:9px;">热点标注 · ${ov.part_id || '全局'}</span></span>` +
           `<span style="font-weight:700;white-space:nowrap;">${valStr}</span></div>`
         );
       }
       for (const sf of (rev.spatial_findings || [])) {
         rows.push(
           `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${sf.part_id || ''}')">` +
-          `<span><b>${sf.part_id || 'finding'}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:8px;">${sf.observation}</span></span></div>`
+          `<span><b>${sf.part_id || '缺陷发现'}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:9px;">${sf.observation}</span></span></div>`
         );
       }
       el.innerHTML = rows.join('');
       if (currentAssetKind === 'generic_contract') {
-        const scoreNum = rev.verdict === 'PASS' ? 'PASS' : (rev.verdict === 'HARD_VETO' ? 'VETO' : `${rev.overall_score ?? '-'}`);
+        const scoreNum = rev.verdict === 'PASS' ? '通过' : (rev.verdict === 'HARD_VETO' ? '否决' : `${rev.overall_score ?? '-'}`);
         document.getElementById('hero-kpi-num').textContent = scoreNum;
-        document.getElementById('hero-kpi-unit').textContent = `${(rev.domain || 'REVIEW').toUpperCase()} · ${rev.overall_score ?? '-'}/10`;
+        document.getElementById('hero-kpi-unit').textContent = `${domainTxt} · ${rev.overall_score ?? '-'}/10`;
       }
       if (autoSwitch) switchWbTab('review');
       logCmd(`review("${rev.review_id || 'loaded'}", ${rev.verdict})`);
@@ -2878,23 +2903,25 @@
       const boxEl = document.getElementById('inspector-box');
       const tagEl = document.getElementById('inspector-tag');
       if (!target) {
-        tagEl.textContent = 'READY';
-        boxEl.innerHTML = 'Click any 3D part or 2D schematic zone to inspect bounds, triangle count &amp; prototype scale.';
+        tagEl.textContent = '就绪';
+        boxEl.innerHTML = '点击任意 3D 部件或 2D 蓝图区域，查看包围盒、面数与物理尺度。';
         return;
       }
       const box = new THREE.Box3().setFromObject(target);
       const sz = box.getSize(new THREE.Vector3());
       const tris = getMeshTriCount(target);
-      const parentName = target.parent && target.parent !== currentRoot ? target.parent.name : 'root';
+      const parentName = target.parent && target.parent !== currentRoot ? target.parent.name : '根节点';
+      const isMm = Boolean(currentPartsSpec && /mm|milli/i.test(String(currentPartsSpec.units || '')));
       const protoStr = currentAssetKind === 'planetary_engine'
         ? `${sz.x.toFixed(2)} km × ${sz.z.toFixed(2)} km × ${sz.y.toFixed(2)} km`
-        : `${sz.x.toFixed(2)} m × ${sz.z.toFixed(2)} m × ${sz.y.toFixed(2)} m`;
+        : (isMm
+          ? `${(sz.x * 1000).toFixed(1)} × ${(sz.z * 1000).toFixed(1)} × ${(sz.y * 1000).toFixed(1)} mm`
+          : `${sz.x.toFixed(2)} m × ${sz.z.toFixed(2)} m × ${sz.y.toFixed(2)} m`);
       const parentShort = parentName.replace(/^\d+_/, '').replace(/_/g, ' ').toUpperCase();
       tagEl.textContent = parentShort;
       boxEl.innerHTML =
         `<b>${target.name}</b><br>` +
-        `Tris: <b>${tris.toLocaleString()}</b> · Model: ${sz.x.toFixed(2)}×${sz.z.toFixed(2)}×${sz.y.toFixed(2)}m<br>` +
-        `Real: <b>${protoStr}</b>`;
+        `面数：<b>${tris.toLocaleString()}</b> · 尺寸：<b>${protoStr}</b>`;
     }
 
     function clearSelection() {
@@ -3080,8 +3107,8 @@
       const triBudget = (currentPartsSpec && currentPartsSpec.total_triangle_budget) || (roundedTris > 30000 ? 90000 : 25000);
       const pct = Math.min(100, Math.round((roundedTris / triBudget) * 100));
       const isMmSpec = Boolean(currentPartsSpec && /mm|milli/i.test(String(currentPartsSpec.units || '')));
-      document.getElementById('sp-tris').textContent = `${roundedTris.toLocaleString()} tris · ${drawCalls} DC`;
-      document.getElementById('sp-nodes').textContent = `${semanticNodes} semantic nodes`;
+      document.getElementById('sp-tris').textContent = `${roundedTris.toLocaleString()} 面 · ${drawCalls} DC`;
+      document.getElementById('sp-nodes').textContent = `${semanticNodes} 个语义节点`;
       document.getElementById('sp-span').textContent = currentAssetKind === 'planetary_engine'
         ? `${modelSize.x.toFixed(1)} m (${modelSize.x.toFixed(1)} km)`
         : (isMmSpec
@@ -3368,7 +3395,7 @@
           } else {
             setCameraPreset('hero');
           }
-          document.getElementById('status-short').textContent = 'LOADED';
+          document.getElementById('status-short').textContent = '已加载';
           logCmd(`loaded("${label}")`);
           window.__SPECBUILDER_VIEWER_READY__ = { loaded: true, label, preset: currentPreset };
         },
@@ -3428,14 +3455,14 @@
       const v = Number(clipSlider.value);
       if (v >= 99) {
         activeClip = false;
-        clipVal.textContent = 'OFF';
-        document.getElementById('meta-clip').textContent = 'OFF';
+        clipVal.textContent = '关闭';
+        document.getElementById('meta-clip').textContent = '关闭';
       } else {
         activeClip = true;
         const zCut = modelCenter.z + ((v / 100) * 2 - 1) * (modelSize.z * 0.55);
         clipPlane.constant = zCut;
-        clipVal.textContent = `${zCut.toFixed(1)}m`;
-        document.getElementById('meta-clip').textContent = `${zCut.toFixed(1)}m`;
+        clipVal.textContent = `${zCut.toFixed(2)}m`;
+        document.getElementById('meta-clip').textContent = `${zCut.toFixed(2)}m`;
       }
       applyShadingModes();
     });
@@ -3464,7 +3491,7 @@
     document.getElementById('btn-shadows').addEventListener('click', (e) => {
       shadowsOn = !shadowsOn;
       e.target.classList.toggle('active', shadowsOn);
-      e.target.textContent = shadowsOn ? 'Shadow: ON' : 'Shadow: OFF';
+      e.target.textContent = shadowsOn ? '阴影：开' : '阴影：关';
       shadowMat.opacity = shadowsOn ? Number(lookDevState.shadow_opacity) : 0.0;
     });
 
@@ -3511,7 +3538,7 @@
         lighting_preset: 'studio_soft', texture_mode: 'clean', bump_strength: 0.25,
         texture_scale: 2.0, roughness_offset: 0.0, metalness_offset: 0.0, clearcoat: 0.0, edge_creases: false,
       }, true);
-      showToast('Look-Dev lighting & surface textures reset', 'ok');
+      showToast('光照与表面纹理已重置为默认配置', 'ok');
     });
     document.getElementById('btn-ld-save').addEventListener('click', () => {
       if (window.__SPECBUILDER_WB__) window.__SPECBUILDER_WB__.bridgeSaveLookDev();
@@ -3521,7 +3548,7 @@
       ignitionOn = !ignitionOn;
       ignitionGroup.visible = ignitionOn;
       e.target.classList.toggle('ignition-on', ignitionOn);
-      e.target.textContent = ignitionOn ? 'Ignition: ON' : 'Ignition: OFF';
+      e.target.textContent = ignitionOn ? '点火：开' : '点火：关';
       plasmaLight.intensity = ignitionOn ? 240.0 : 0.0;
       keyLight.intensity = ignitionOn ? Number(lookDevState.key_intensity) * 0.65 : Number(lookDevState.key_intensity);
       logCmd(`plasma_ignition(${ignitionOn})`);
@@ -3866,32 +3893,33 @@
     function renderLoopsAndRevisionsPane() {
       const el = document.getElementById('wb-loops-list');
       if (!bridgeConnected || !bridgeState) {
-        el.innerHTML = '<span style="color:var(--ink-muted);">Connect local workbench_bridge.py (?bridge=1) for live 5-Loop gate control &amp; rev_N rewind.</span>';
+        el.innerHTML = '<span style="color:var(--ink-muted);">连接本地 workbench_bridge.py (?bridge=1) 控制 5-Loop 门禁与 rev_N 版本回滚。</span>';
         return;
       }
       const rows = [];
       const revs = bridgeState.revisions || [];
-      rows.push('<div style="font-weight:700;color:#16a34a;">REVISION HISTORY &amp; TIME-TRAVEL REWIND</div>');
-      const revOpts = revs.map((r) => `<option value="${r.revision_id}" ${r.revision_id === bridgeState.current_revision ? 'selected' : ''}>${r.revision_id} (${r.reason || 'snap'})</option>`).join('');
+      rows.push('<div style="font-weight:700;color:#16a34a;">版本历史与时光机回滚 (Rewind)</div>');
+      const revOpts = revs.map((r) => `<option value="${r.revision_id}" ${r.revision_id === bridgeState.current_revision ? 'selected' : ''}>${r.revision_id} (${r.reason || '快照'})</option>`).join('');
       rows.push(
         `<div class="wb-param-row"><select id="wb-rev-select" class="topbar-select" style="flex:1;">${revOpts}</select>` +
-        `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRewind(document.getElementById('wb-rev-select').value)">Rewind</button></div>`
+        `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRewind(document.getElementById('wb-rev-select').value)">回滚版本</button></div>`
       );
-      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">CONTROLLABLE 5-LOOP GATES</div>');
+      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">5 个用户可控 Loop 门禁</div>');
+      const modeZh = { manual_gate: '人工门禁', auto_until_pass: '自动循环', skip: '跳过' };
       for (const [lid, lcfg] of Object.entries(bridgeState.loops || {})) {
-        const badge = lcfg.approved ? '<span class="wb-badge pass">APPROVED</span>' : `<span class="wb-badge scale">${lcfg.gate_mode}</span>`;
+        const badge = lcfg.approved ? '<span class="wb-badge pass">已批准</span>' : `<span class="wb-badge scale">${modeZh[lcfg.gate_mode] || lcfg.gate_mode}</span>`;
         rows.push(
-          `<div class="wb-param-row"><span><b>${lid}</b><br>${badge}</span>` +
+          `<div class="wb-param-row"><span><b>${LOOP_ZH[lid] || lid}</b><br>${badge}</span>` +
           `<span style="display:flex;gap:3px;">` +
-          `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLoopAction('${lid}', '${lcfg.approved ? 'reopen' : 'approve'}')">${lcfg.approved ? 'Reopen' : 'Approve'}</button>` +
+          `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLoopAction('${lid}', '${lcfg.approved ? 'reopen' : 'approve'}')">${lcfg.approved ? '重开' : '批准'}</button>` +
           `</span></div>`
         );
       }
-      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">DECOUPLED REVIEWER PLUGINS</div>');
+      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">10 个独立多智能体评审插件</div>');
       for (const [rid, en] of Object.entries(bridgeState.enabled_reviewers || {})) {
         rows.push(
-          `<div class="wb-param-row"><span><b>${rid}</b></span>` +
-          `<button class="wb-mini-btn ${en ? 'active' : ''}" onclick="window.__SPECBUILDER_WB__.bridgeToggleReviewer('${rid}', ${!en})">${en ? 'ON' : 'OFF'}</button></div>`
+          `<div class="wb-param-row"><span><b>${DOMAIN_ZH[rid] || rid}</b> <span style="color:var(--ink-faint);font-size:8.5px;">${rid}</span></span>` +
+          `<button class="wb-mini-btn ${en ? 'active' : ''}" onclick="window.__SPECBUILDER_WB__.bridgeToggleReviewer('${rid}', ${!en})">${en ? '开启' : '关闭'}</button></div>`
         );
       }
       el.innerHTML = rows.join('');
@@ -3906,10 +3934,10 @@
       pill.classList.toggle('busy', Boolean(busy));
       if (busy) {
         pill.textContent = activeKind === 'simulate'
-          ? `RUNNING FEA · ${bridgeState.current_revision}`
-          : `REBUILDING 3D · ${bridgeState.current_revision}`;
+          ? `正在跑 FEA · ${bridgeState.current_revision}`
+          : `正在重编 3D · ${bridgeState.current_revision}`;
       } else {
-        pill.textContent = `WB-3 LIVE · ${bridgeState.current_revision || 'rev_0000'}`;
+        pill.textContent = `WB-3 实时联动 · ${bridgeState.current_revision || 'rev_0000'}`;
       }
     }
 
@@ -3973,7 +4001,7 @@
         if (!resp.ok || !data.ok) {
           const firstErr = (data && data.errors && data.errors[0]) || {};
           const msg = firstErr.message || firstErr.code || `HTTP ${resp.status}`;
-          showToast(`Blocked: ${msg}`, resp.status === 409 ? 'warn' : 'err', 4500);
+          showToast(`操作被拦截：${msg}`, resp.status === 409 ? 'warn' : 'err', 4500);
           logCmd(`bridge_err("${endpoint}", ${firstErr.code || resp.status})`);
           return data;
         }
@@ -3991,7 +4019,7 @@
         logCmd(`bridge("${endpoint}", ok=true)`);
         return data;
       } catch (err) {
-        showToast(`Bridge error: ${err.message || err}`, 'err');
+        showToast(`工作台通信异常：${err.message || err}`, 'err');
         return { ok: false, error: String(err) };
       }
     }
@@ -4017,20 +4045,20 @@
               if (evType === 'rebuild_started' || evType === 'simulation_started') {
                 const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
                 if (fresh) { bridgeState = fresh; updateBridgePill(); }
-                showToast(evType === 'simulation_started' ? 'Running real FEA simulation...' : 'Rebuilding 3D geometry...', 'warn', 8000);
+                showToast(evType === 'simulation_started' ? '正在运行真实 CalculiX FEA 应力仿真...' : '正在重编 3D 实体模型与图纸...', 'warn', 8000);
               } else if (evType === 'rebuild_completed') {
                 const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
                 if (fresh) await hydrateFromBridgeState(fresh, { reloadSvg: true, reloadModel: true, preserveCamera: true });
-                showToast(`3D Rebuilt (${msg.revision_id || ''} · ${msg.elapsed_seconds ?? ''}s)`, 'ok');
+                showToast(`3D 重编完成（${msg.revision_id || ''} · ${msg.elapsed_seconds ?? ''}s）`, 'ok');
               } else if (evType === 'simulation_completed') {
                 const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
                 if (fresh) await hydrateFromBridgeState(fresh, { reloadSvg: false, reloadReview: true, switchReviewTab: true });
-                const v = currentReviewData ? currentReviewData.verdict : 'DONE';
-                showToast(`FEA Complete: ${v} (${msg.elapsed_seconds ?? ''}s)`, v === 'PASS' ? 'ok' : 'warn', 5000);
+                const v = currentReviewData ? (VERDICT_ZH[currentReviewData.verdict] || currentReviewData.verdict) : '完成';
+                showToast(`真实 FEA 仿真完成：${v}（${msg.elapsed_seconds ?? ''}s）`, currentReviewData && currentReviewData.verdict === 'PASS' ? 'ok' : 'warn', 5000);
               } else if (evType === 'rebuild_failed' || evType === 'simulation_failed') {
                 const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
                 if (fresh) { bridgeState = fresh; updateBridgePill(); }
-                showToast(`${evType.replace('_', ' ').toUpperCase()}: ${(msg.stderr_tail || 'check logs').slice(0, 80)}`, 'err', 5500);
+                showToast(`${evType === 'simulation_failed' ? 'FEA 仿真失败' : '3D 重编失败'}：${(msg.stderr_tail || '请查看日志').slice(0, 80)}`, 'err', 5500);
               } else if (['patch_applied', 'revision_rewound', 'gate_approved', 'loop_mode_updated', 'param_lock_changed', 'reviewer_toggled', 'lookdev_updated'].includes(evType)) {
                 const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
                 if (fresh) await hydrateFromBridgeState(fresh, { reloadSvg: true, hydrateLookdev: evType === 'lookdev_updated' });
@@ -4059,17 +4087,17 @@
       setLookDev: (partial, applyLightPreset = false) => applyLookDevState(partial, applyLightPreset),
       bridgeSaveLookDev: async () => {
         if (!bridgeConnected) {
-          showToast('Local Bridge not connected (client-side look-dev only)', 'warn');
+          showToast('未连接本地工作台桥接，当前仅本地预览生效', 'warn');
           return null;
         }
-        return bridgePostJson('/api/lookdev', lookDevState, { toastOk: () => 'Look-Dev saved to project (.run_state/lookdev.json)' });
+        return bridgePostJson('/api/lookdev', lookDevState, { toastOk: () => '光影与材质配置已保存至项目（.run_state/lookdev.json）' });
       },
       bridgeRebuild: async () => {
-        showToast('Rebuilding 3D geometry...', 'warn', 8000);
+        showToast('正在触发 3D 实体重编...', 'warn', 8000);
         return bridgePostJson('/api/rebuild', { async: true, trigger: 'workbench_button' });
       },
       bridgeSimulate: async () => {
-        showToast('Running real FEA simulation...', 'warn', 10000);
+        showToast('正在触发真实 FEA 应力仿真...', 'warn', 10000);
         return bridgePostJson('/api/simulate', { async: true, trigger: 'workbench_button' });
       },
       bridgePatchParam: async (paramId) => {
@@ -4077,14 +4105,14 @@
         if (!sl) return null;
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
-        if (doRebuild) showToast(`Patching ${paramId}=${sl.value} & rebuilding 3D...`, 'warn', 8000);
+        if (doRebuild) showToast(`已修改 ${paramId}=${sl.value}，正在重编 3D...`, 'warn', 8000);
         return bridgePostJson('/api/patch', {
           patches: [{ patch_id: `wb_${paramId}_${Date.now()}`, target_param: paramId, operation: 'set', new_value: Number(sl.value), rationale: 'Workbench WB-3 live slider edit' }],
           reason: `wb3_slider_${paramId}`,
           auto_rebuild: doRebuild,
           async_rebuild: doRebuild,
         }, {
-          toastOk: (d) => doRebuild ? `Saved ${d.revision_id} — rebuilding 3D...` : `Applied ${paramId}=${sl.value} (${d.revision_id})`,
+          toastOk: (d) => doRebuild ? `已保存 ${d.revision_id}，正在重编 3D 模型...` : `已应用 ${paramId}=${sl.value}（${d.revision_id}）`,
         });
       },
       bridgeApplyReviewPatch: async (patchIdx) => {
@@ -4093,32 +4121,32 @@
         if (!dp) return null;
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild);
-        showToast(`Applying FEA patch ${dp.target_param} -> ${dp.new_value}...`, 'warn', 9000);
+        showToast(`正在应用 FEA 补丁 ${dp.target_param} → ${dp.new_value}...`, 'warn', 9000);
         return bridgePostJson('/api/patch', {
           patches: [dp],
           reason: `review_patch_${dp.patch_id || dp.target_param}`,
           auto_rebuild: doRebuild,
           async_rebuild: doRebuild,
         }, {
-          toastOk: (d) => doRebuild ? `Patched to ${d.revision_id} — rebuilding 3D...` : `Patched ${dp.target_param}=${dp.new_value} (${d.revision_id})`,
+          toastOk: (d) => doRebuild ? `已应用补丁生成 ${d.revision_id}，正在重编 3D...` : `已应用补丁 ${dp.target_param}=${dp.new_value}（${d.revision_id}）`,
         });
       },
       bridgeLockParam: async (paramId, locked) => bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }, {
-        toastOk: () => `${paramId} ${locked ? 'LOCKED' : 'UNLOCKED'}`,
+        toastOk: () => `参数 ${paramId} ${locked ? '已锁定' : '已解锁'}`,
       }),
       bridgeRewind: async (revisionId) => {
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
-        if (doRebuild) showToast(`Rewinding to ${revisionId} & rebuilding 3D...`, 'warn', 8000);
+        if (doRebuild) showToast(`正在回滚至 ${revisionId} 并重编 3D...`, 'warn', 8000);
         return bridgePostJson('/api/rewind', { revision_id: revisionId, auto_rebuild: doRebuild, async_rebuild: doRebuild }, {
-          toastOk: () => doRebuild ? `Rewound to ${revisionId} — rebuilding 3D...` : `Rewound to ${revisionId}`,
+          toastOk: () => doRebuild ? `已回滚至 ${revisionId}，正在重编 3D 模型...` : `已回滚至 ${revisionId}`,
         });
       },
       bridgeLoopAction: async (loopId, action, gateMode) => bridgePostJson('/api/loop', { loop_id: loopId, action, gate_mode: gateMode }, {
-        toastOk: () => `${loopId}: ${action.toUpperCase()}`,
+        toastOk: () => `${LOOP_ZH[loopId] || loopId}：${action === 'approve' ? '已批准通过' : '已重新打开'}`,
       }),
       bridgeToggleReviewer: async (reviewerId, enabled) => bridgePostJson('/api/reviewer', { reviewer_id: reviewerId, enabled: Boolean(enabled) }, {
-        toastOk: () => `Reviewer ${reviewerId}: ${enabled ? 'ON' : 'OFF'}`,
+        toastOk: () => `评审插件「${DOMAIN_ZH[reviewerId] || reviewerId}」：${enabled ? '已开启' : '已关闭'}`,
       }),
       setJointValue: (jointId, val) => {
         contractJointValues.set(jointId, Number(val));
