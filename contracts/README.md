@@ -13,7 +13,7 @@
 | `schemas/build-bundle.schema.json` | `1.0.0` | `procedural-3d-build`（打包阶段） | `compute-render`、`asset-realtime-delivery` | `validators/validate_bundle.py` |
 | `schemas/render-job.schema.json` | `1.0.0` | `compute-render`（作业编排） | `compute-render`（分片与 Adapter 执行） | `validators/validate_render_job.py` |
 | `schemas/delivery-spec.schema.json` | `1.0.0` | `asset-realtime-delivery`（交付编排） | `asset-realtime-delivery`（导出与预算验收） | `validators/validate_delivery_spec.py` |
-| `schemas/scene.schema.json` | `1.0.0` | `procedural-3d-build`（场景装配） | `procedural-3d-build`（实例化装配）、`compute-render`、`asset-realtime-delivery` | `validators/validate_scene.py` |
+| `schemas/scene.schema.json` | `1.0.0` / `1.1.0` | `procedural-3d-build`（场景装配，支持 `true_physical` / `showcase_diorama` 双尺度模式） | `procedural-3d-build`（实例化装配）、`compute-render`、`asset-realtime-delivery` | `validators/validate_scene.py` |
 
 ---
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpecBuilder-3D — Interactive Engineering Viewer v3.0</title>
+  <title>SpecBuilder-3D — Interactive Engineering Workbench v3.5 (WB-1)</title>
   <style>
     /* =========================================================================
        THEME TOKENS — 4+1 Built-in Engineering Layout Presets
@@ -759,6 +759,97 @@
       border-bottom: 1px solid var(--border);
     }
 
+    /* 3D -> 2D Spatial Overlays (Review / Stress Hotspot Pins) */
+    #overlay-pin-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .pin-group { pointer-events: auto; cursor: pointer; }
+    .pin-badge-critical { fill: #dc2626; stroke: #fecaca; stroke-width: 1.2; }
+    .pin-badge-warn { fill: #d97706; stroke: #fef08a; stroke-width: 1.2; }
+    .pin-badge-info { fill: #0284c7; stroke: #bae6fd; stroke-width: 1.2; }
+    .pin-text {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      fill: #ffffff;
+      letter-spacing: 0.03em;
+    }
+
+    /* WB-1 Right Panel Tabs & Scrollable Engineering Tables */
+    .wb-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+    }
+    .wb-tab-bar button {
+      padding: 3px 4px;
+      font-size: 8.5px;
+      letter-spacing: 0.04em;
+    }
+    .wb-pane { display: none; }
+    .wb-pane.active { display: block; }
+    .wb-svg-pane {
+      width: 100%;
+      height: 205px;
+      overflow: auto;
+      background: #07111f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+    .wb-svg-pane svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .wb-scroll-table {
+      max-height: 205px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wb-param-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      gap: 6px;
+    }
+    .wb-badge {
+      font-size: 8px;
+      padding: 1px 4px;
+      border-radius: 2px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .wb-badge.locked { background: #dc2626; color: #fff; }
+    .wb-badge.pass { background: #16a34a; color: #fff; }
+    .wb-badge.revise { background: #d97706; color: #fff; }
+    .wb-badge.veto { background: #dc2626; color: #fff; }
+    .wb-badge.scale { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+    .dynamic-joints-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 68px;
+      overflow-y: auto;
+    }
+
     /* Drag & Drop Overlay */
     #drop-overlay {
       position: fixed;
@@ -796,7 +887,8 @@
 <body>
   <div id="stage"><div id="canvas-host"></div></div>
   <svg id="callout-layer"></svg>
-  <div id="drop-overlay">Drop .GLB or parts.json to Load</div>
+  <svg id="overlay-pin-layer"></svg>
+  <div id="drop-overlay">Drop .GLB, parts.json, blueprint .SVG, or review .JSON</div>
 
   <div class="hud-root">
     <!-- ==================== TOP BAR ==================== -->
@@ -835,6 +927,7 @@
         <button data-cam="shoulder">Shoulder</button>
         <button data-cam="top">Plan</button>
         <button id="btn-callouts">Callouts</button>
+        <button id="btn-pins" class="active" title="Toggle 3D Review & Stress Hotspot Pins">Pins</button>
         <button id="btn-orbit" class="active">Orbit</button>
         <button id="btn-reset">Reset</button>
       </div>
@@ -861,7 +954,15 @@
           </div>
           <div class="btn-row" style="margin-top:6px;">
             <label class="file-btn" style="flex:1;">Load .GLB<input id="file-input" type="file" accept=".glb,.gltf" hidden /></label>
-            <label class="file-btn" style="flex:1;">Load parts.json<input id="parts-input" type="file" accept=".json" hidden /></label>
+            <label class="file-btn" style="flex:1;">parts.json<input id="parts-input" type="file" accept=".json" hidden /></label>
+          </div>
+          <div class="btn-row" style="margin-top:4px;">
+            <label class="file-btn" style="flex:1;">2D .SVG<input id="svg-input" type="file" accept=".svg" hidden /></label>
+            <label class="file-btn" style="flex:1;">Review JSON<input id="review-input" type="file" accept=".json" hidden /></label>
+          </div>
+          <div id="scene-scale-bar" style="display:none;margin-top:5px;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span class="wb-badge scale" id="scene-scale-badge">TRUE PHYSICAL</span>
+            <div id="scene-bookmarks" style="display:flex;gap:3px;flex-wrap:wrap;"></div>
           </div>
         </div>
 
@@ -922,10 +1023,33 @@
         <div class="panel">
           <div class="panel-head">
             <span id="schematic-title">HEAD SECTION · TOP PLAN</span>
-            <span class="tag" id="schematic-tag">2-WAY SYNC</span>
+            <span class="tag" id="schematic-tag">WB-1 SYNC</span>
           </div>
-          <div class="schematic-wrap">
-            <svg id="schematic-svg" viewBox="-115 -115 230 230"></svg>
+          <div class="wb-tab-bar" id="wb-tab-bar">
+            <button data-tab="plan" class="active">2D Plan</button>
+            <button data-tab="cad">CAD SVG</button>
+            <button data-tab="params">Params</button>
+            <button data-tab="review">Review</button>
+          </div>
+          <div id="wb-pane-plan" class="wb-pane active">
+            <div class="schematic-wrap">
+              <svg id="schematic-svg" viewBox="-115 -115 230 230"></svg>
+            </div>
+          </div>
+          <div id="wb-pane-cad" class="wb-pane">
+            <div class="wb-svg-pane" id="cad-svg-host">
+              <span style="font-family:var(--font-mono);font-size:9.5px;color:#94a3b8;text-align:center;">Load blueprint.svg or 2D HLR drawing (.svg) to inspect side-by-side.</span>
+            </div>
+          </div>
+          <div id="wb-pane-params" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-params-list">
+              <span style="color:var(--ink-muted);">Load parts.json v1.2 to view named parameters, datums &amp; BOM.</span>
+            </div>
+          </div>
+          <div id="wb-pane-review" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-review-list">
+              <span style="color:var(--ink-muted);">Load engineering-review.json to inspect scores, vetoes &amp; 3D pins.</span>
+            </div>
           </div>
           <div class="gauge-row">
             <svg width="56" height="56" viewBox="0 0 60 60">
@@ -1002,7 +1126,8 @@
           <span class="tag" id="kin-tag">LIVE</span>
         </div>
         <canvas class="wave-canvas" id="wave-canvas" width="320" height="52"></canvas>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div id="contract-joints-container" class="dynamic-joints-wrap" style="display:none;"></div>
+        <div id="legacy-joints-container" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="slider-block">
             <div class="slider-label"><span id="kin1-label">Deflector Azimuth</span><b id="deflector-val">0°</b></div>
             <input id="deflector-slider" type="range" min="-20" max="20" value="0" />
@@ -1331,16 +1456,22 @@
     let selectedName = null;
     let isolatedMode = false;
     let calloutsOn = false;
+    let pinsOn = true;
     let ignitionOn = false;
     let shadowsOn = true;
+    let currentReviewData = null;
+    let currentSceneContract = null;
+    const contractJointValues = new Map();
 
     const basePositions = new Map();
     const baseRotations = new Map();
+    const baseQuaternions = new Map();
     const originalEmissives = new Map();
     const originalMaterialProps = new Map();
     const calloutTargets = [];
 
     const calloutSvg = document.getElementById('callout-layer');
+    const overlayPinSvg = document.getElementById('overlay-pin-layer');
     const treeEl = document.getElementById('tree');
     const treeSearch = document.getElementById('tree-search');
     const explodeSlider = document.getElementById('explode-slider');
@@ -1780,6 +1911,239 @@
     }
 
     // =========================================================================
+    // 7B. WB-1 ENGINEERING DRAWER TABS, PARAMS/BOM, CAD SVG, 3D SPATIAL PINS
+    // =========================================================================
+    function switchWbTab(tabId) {
+      document.querySelectorAll('#wb-tab-bar button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.wb-pane').forEach((p) => {
+        p.classList.toggle('active', p.id === `wb-pane-${tabId}`);
+      });
+    }
+    document.querySelectorAll('#wb-tab-bar button').forEach((btn) => {
+      btn.addEventListener('click', () => switchWbTab(btn.dataset.tab));
+    });
+
+    function loadCadSvgText(svgText, label = 'blueprint.svg') {
+      const hostEl = document.getElementById('cad-svg-host');
+      if (!svgText || !svgText.includes('<svg')) return;
+      hostEl.innerHTML = svgText;
+      document.getElementById('schematic-tag').textContent = label.slice(0, 14).toUpperCase();
+      switchWbTab('cad');
+      logCmd(`cad_svg("${label}")`);
+    }
+
+    function renderParamsAndBomPane() {
+      const el = document.getElementById('wb-params-list');
+      if (!currentPartsSpec) {
+        el.innerHTML = '<span style="color:var(--ink-muted);">Load parts.json v1.2 to view named parameters, datums &amp; BOM.</span>';
+        return;
+      }
+      const rows = [];
+      const params = currentPartsSpec.parameters || [];
+      if (params.length > 0) {
+        rows.push('<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">NAMED PARAMETERS (READ-ONLY WB-1)</div>');
+        for (const p of params) {
+          const lockTag = p.locked ? '<span class="wb-badge locked">LOCKED</span>' : '';
+          const rng = (p.min !== undefined || p.max !== undefined) ? `[${p.min ?? '-'}..${p.max ?? '-'}]` : '';
+          rows.push(
+            `<div class="wb-param-row">` +
+            `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:8.5px;">${rng}</span></span>` +
+            `<span style="font-weight:700;color:var(--ink);white-space:nowrap;">${p.value} ${p.unit || ''}</span>` +
+            `</div>`
+          );
+        }
+      }
+      const datums = currentPartsSpec.datums || [];
+      if (datums.length > 0) {
+        rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">SHARED DATUMS</div>');
+        for (const d of datums) {
+          rows.push(
+            `<div class="wb-param-row"><span><b>${d.id}</b> (${d.kind})</span><span style="color:var(--ink-muted);font-size:8.5px;">${d.expression || (d.count ? `${d.count}x` : 'curve')}</span></div>`
+          );
+        }
+      }
+      const secs = currentPartsSpec.sections || [];
+      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">BOM (${secs.reduce((a, s) => a + (s.parts || []).length, 0)} PARTS)</div>`);
+      for (const s of secs) {
+        for (const p of (s.parts || [])) {
+          rows.push(
+            `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${p.id}')">` +
+            `<span><b>${p.id}</b></span><span style="color:var(--ink-muted);font-size:8.5px;">${p.material_id}</span></div>`
+          );
+        }
+      }
+      el.innerHTML = rows.join('');
+    }
+
+    function applyReviewReport(rev) {
+      currentReviewData = rev;
+      const el = document.getElementById('wb-review-list');
+      if (!rev) {
+        el.innerHTML = '<span style="color:var(--ink-muted);">No engineering-review.json loaded.</span>';
+        overlayPinSvg.innerHTML = '';
+        return;
+      }
+      const vcls = rev.verdict === 'PASS' ? 'pass' : (rev.verdict === 'HARD_VETO' ? 'veto' : 'revise');
+      const rows = [
+        `<div class="wb-param-row"><span><b>${rev.domain || 'review'}</b> · R${rev.round || 1}</span><span><span class="wb-badge ${vcls}">${rev.verdict}</span> <b>${rev.overall_score ?? '-'}/10</b></span></div>`
+      ];
+      for (const hv of (rev.hard_vetoes || [])) {
+        rows.push(`<div class="wb-param-row" style="border-color:#dc2626;"><span><b style="color:#dc2626;">VETO: ${hv.code}</b><br>${hv.message}</span></div>`);
+      }
+      for (const ov of (rev.spatial_overlays || [])) {
+        const valStr = ov.value !== undefined ? `${ov.value} ${ov.unit || ''}` : '';
+        rows.push(
+          `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${ov.part_id || ''}')">` +
+          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:8.5px;">${ov.kind} · ${ov.part_id || 'global'}</span></span>` +
+          `<span style="font-weight:700;">${valStr}</span></div>`
+        );
+      }
+      for (const sf of (rev.spatial_findings || [])) {
+        rows.push(
+          `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${sf.part_id || ''}')">` +
+          `<span><b>${sf.part_id || 'finding'}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:8.5px;">${sf.observation}</span></span></div>`
+        );
+      }
+      el.innerHTML = rows.join('');
+      switchWbTab('review');
+      logCmd(`review("${rev.review_id || 'loaded'}", ${rev.verdict})`);
+    }
+
+    function applySceneContract(sc) {
+      currentSceneContract = sc;
+      const bar = document.getElementById('scene-scale-bar');
+      const badge = document.getElementById('scene-scale-badge');
+      const bmHost = document.getElementById('scene-bookmarks');
+      if (!sc) { bar.style.display = 'none'; return; }
+      bar.style.display = 'flex';
+      const sm = sc.scale_mode || 'true_physical';
+      badge.textContent = sm === 'showcase_diorama' ? 'SHOWCASE DIORAMA' : 'TRUE PHYSICAL 1:1';
+      bmHost.innerHTML = '';
+      for (const bm of (sc.camera_bookmarks || [])) {
+        const b = document.createElement('button');
+        b.style.padding = '2px 5px';
+        b.style.fontSize = '8.5px';
+        b.textContent = bm.name.slice(0, 12);
+        b.onclick = () => {
+          const upZ = (sc.coordinate_system && sc.coordinate_system.up_axis === '+Z');
+          const p = bm.position, t = bm.target;
+          camera.position.set(p[0], upZ ? p[2] : p[1], upZ ? -p[1] : p[2]);
+          controls.target.set(t[0], upZ ? t[2] : t[1], upZ ? -t[1] : t[2]);
+          controls.update();
+          logCmd(`bookmark("${bm.id}")`);
+        };
+        bmHost.appendChild(b);
+      }
+    }
+
+    function updateSpatialOverlayPins() {
+      const overlays = (currentReviewData && Array.isArray(currentReviewData.spatial_overlays))
+        ? currentReviewData.spatial_overlays : [];
+      if (!pinsOn || overlays.length === 0) {
+        if (overlayPinSvg.childElementCount > 0) overlayPinSvg.innerHTML = '';
+        return;
+      }
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const ns = 'http://www.w3.org/2000/svg';
+      const upZ = !currentPartsSpec || !currentPartsSpec.coordinate_system || currentPartsSpec.coordinate_system.up_axis === '+Z';
+      const v = new THREE.Vector3();
+
+      overlayPinSvg.innerHTML = '';
+      overlays.forEach((ov, idx) => {
+        if (!Array.isArray(ov.world_xyz) || ov.world_xyz.length !== 3) return;
+        const [wx, wy, wz] = ov.world_xyz;
+        // Map Blender +Z up -> glTF +Y up [x, z, -y]
+        v.set(wx, upZ ? wz : wy, upZ ? -wy : wz);
+        v.project(camera);
+        if (v.z > 1.0) return;
+        const sx = (v.x * 0.5 + 0.5) * w;
+        const sy = (-v.y * 0.5 + 0.5) * h;
+        if (sx < 10 || sx > w - 10 || sy < 10 || sy > h - 10) return;
+
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('class', 'pin-group');
+        const sevCls = ov.severity === 'critical' ? 'pin-badge-critical' : (ov.severity === 'warn' ? 'pin-badge-warn' : 'pin-badge-info');
+        const valText = ov.value !== undefined ? ` ${ov.value}${ov.unit || ''}` : '';
+        const textStr = `${ov.label}${valText}`.slice(0, 26);
+        const bw = textStr.length * 6.0 + 14;
+
+        const circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', sx.toFixed(1));
+        circle.setAttribute('cy', sy.toFixed(1));
+        circle.setAttribute('r', '5');
+        circle.setAttribute('class', sevCls);
+        g.appendChild(circle);
+
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', (sx + 8).toFixed(1));
+        rect.setAttribute('y', (sy - 10).toFixed(1));
+        rect.setAttribute('width', bw.toFixed(1));
+        rect.setAttribute('height', '18');
+        rect.setAttribute('rx', '3');
+        rect.setAttribute('class', sevCls);
+        g.appendChild(rect);
+
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', (sx + 14).toFixed(1));
+        txt.setAttribute('y', (sy + 2.5).toFixed(1));
+        txt.setAttribute('class', 'pin-text');
+        txt.textContent = textStr;
+        g.appendChild(txt);
+
+        g.addEventListener('click', () => {
+          if (ov.part_id) selectNode(ov.part_id);
+          switchWbTab('review');
+        });
+        overlayPinSvg.appendChild(g);
+      });
+    }
+
+    function buildContractJointSliders() {
+      const dynHost = document.getElementById('contract-joints-container');
+      const legHost = document.getElementById('legacy-joints-container');
+      const arts = (currentPartsSpec && Array.isArray(currentPartsSpec.articulations)) ? currentPartsSpec.articulations : [];
+      if (arts.length === 0) {
+        dynHost.style.display = 'none';
+        legHost.style.display = 'grid';
+        return;
+      }
+      dynHost.style.display = 'flex';
+      legHost.style.display = 'none';
+      dynHost.innerHTML = '';
+      for (const art of arts) {
+        if (!contractJointValues.has(art.id)) contractJointValues.set(art.id, 0);
+        const unit = art.joint_type === 'prismatic' ? (currentPartsSpec.units === 'millimeters' ? 'mm' : 'm') : '°';
+        const row = document.createElement('div');
+        row.className = 'slider-block';
+        const lbl = document.createElement('div');
+        lbl.className = 'slider-label';
+        const valB = document.createElement('b');
+        valB.textContent = `${contractJointValues.get(art.id)}${unit}`;
+        lbl.innerHTML = `<span>${art.id.replace(/_/g, ' ')}</span>`;
+        lbl.appendChild(valB);
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.min = String(art.min_value);
+        inp.max = String(art.max_value);
+        inp.step = art.joint_type === 'prismatic' ? '0.01' : '1';
+        inp.value = String(contractJointValues.get(art.id));
+        inp.dataset.jointId = art.id;
+        inp.addEventListener('input', () => {
+          const v = Number(inp.value);
+          contractJointValues.set(art.id, v);
+          valB.textContent = `${v}${unit}`;
+          applyKinematics();
+        });
+        row.appendChild(lbl);
+        row.appendChild(inp);
+        dynHost.appendChild(row);
+      }
+    }
+
+    // =========================================================================
     // 8. SELECTION, INSPECTOR, TREE & KINEMATICS
     // =========================================================================
     function getMeshTriCount(obj) {
@@ -1867,6 +2231,31 @@
 
     function applyKinematics() {
       if (!currentRoot) return;
+      const arts = (currentPartsSpec && Array.isArray(currentPartsSpec.articulations)) ? currentPartsSpec.articulations : [];
+      if (arts.length > 0) {
+        const upZ = !currentPartsSpec.coordinate_system || currentPartsSpec.coordinate_system.up_axis === '+Z';
+        const qDelta = new THREE.Quaternion();
+        for (const art of arts) {
+          const obj = currentRoot.getObjectByName(art.part_id);
+          if (!obj) continue;
+          const val = Number(contractJointValues.get(art.id) ?? 0);
+          const ax = art.axis || [0, 0, 1];
+          // Map Blender +Z up axis -> glTF +Y up [ax, az, -ay]
+          const gltfAxis = new THREE.Vector3(ax[0], upZ ? ax[2] : ax[1], upZ ? -ax[1] : ax[2]).normalize();
+          if (art.joint_type === 'revolute' && baseQuaternions.has(obj.uuid)) {
+            qDelta.setFromAxisAngle(gltfAxis, THREE.MathUtils.degToRad(val));
+            obj.quaternion.copy(baseQuaternions.get(obj.uuid)).premultiply(qDelta);
+          } else if (art.joint_type === 'prismatic' && basePositions.has(obj.uuid)) {
+            const expT = Number(explodeSlider.value) / 100;
+            const baseP = basePositions.get(obj.uuid).clone();
+            const ev = EXPLODE_VECTORS[obj.name];
+            if (ev) baseP.addScaledVector(ev, expT);
+            obj.position.copy(baseP).addScaledVector(gltfAxis, val);
+          }
+        }
+        return;
+      }
+
       const defDeg = Number(deflectorSlider.value);
       const craneDeg = Number(craneSlider.value);
       deflectorVal.textContent = `${defDeg}°`;
@@ -2112,7 +2501,10 @@
         }
       }
       hydrateMaterialsFromContract();
+      buildContractJointSliders();
+      renderParamsAndBomPane();
       render2DSchematic();
+      applyKinematics();
       logCmd(`contract("${spec.project_id || 'parts.json'}")`);
     }
 
@@ -2125,6 +2517,7 @@
           if (currentRoot) scene.remove(currentRoot);
           basePositions.clear();
           baseRotations.clear();
+          baseQuaternions.clear();
           originalEmissives.clear();
           originalMaterialProps.clear();
 
@@ -2132,6 +2525,7 @@
           currentRoot.traverse((obj) => {
             basePositions.set(obj.uuid, obj.position.clone());
             baseRotations.set(obj.uuid, obj.rotation.clone());
+            baseQuaternions.set(obj.uuid, obj.quaternion.clone());
             if (obj.isMesh && obj.material) {
               obj.material = obj.material.clone();
               obj.castShadow = true;
@@ -2280,6 +2674,13 @@
       logCmd(`callouts(${calloutsOn})`);
     });
 
+    document.getElementById('btn-pins').addEventListener('click', (e) => {
+      pinsOn = !pinsOn;
+      e.target.classList.toggle('active', pinsOn);
+      if (!pinsOn) overlayPinSvg.innerHTML = '';
+      logCmd(`pins(${pinsOn})`);
+    });
+
     document.getElementById('btn-orbit').addEventListener('click', (e) => {
       controls.autoRotate = !controls.autoRotate;
       e.target.classList.toggle('active', controls.autoRotate);
@@ -2349,10 +2750,22 @@
     document.getElementById('parts-input').addEventListener('change', async (ev) => {
       const f = ev.target.files[0];
       if (!f) return;
-      applyPartsContract(JSON.parse(await f.text()));
+      const parsed = JSON.parse(await f.text());
+      if (parsed.placements && parsed.asset_catalog) applySceneContract(parsed);
+      else applyPartsContract(parsed);
+    });
+    document.getElementById('svg-input').addEventListener('change', async (ev) => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      loadCadSvgText(await f.text(), f.name);
+    });
+    document.getElementById('review-input').addEventListener('change', async (ev) => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      applyReviewReport(JSON.parse(await f.text()));
     });
 
-    // Drag & Drop .glb / parts.json
+    // Drag & Drop .glb / parts.json / blueprint .svg / review .json / scene .json
     const dropOverlay = document.getElementById('drop-overlay');
     window.addEventListener('dragover', (e) => { e.preventDefault(); dropOverlay.classList.add('show'); });
     window.addEventListener('dragleave', (e) => { if (e.relatedTarget === null) dropOverlay.classList.remove('show'); });
@@ -2361,7 +2774,13 @@
       dropOverlay.classList.remove('show');
       for (const f of e.dataTransfer.files) {
         if (f.name.endsWith('.glb') || f.name.endsWith('.gltf')) loadGlbUrl(URL.createObjectURL(f), f.name);
-        if (f.name.endsWith('.json')) applyPartsContract(JSON.parse(await f.text()));
+        else if (f.name.endsWith('.svg')) loadCadSvgText(await f.text(), f.name);
+        else if (f.name.endsWith('.json')) {
+          const obj = JSON.parse(await f.text());
+          if (obj.verdict && obj.criteria_scores) applyReviewReport(obj);
+          else if (obj.placements && obj.asset_catalog) applySceneContract(obj);
+          else applyPartsContract(obj);
+        }
       }
     });
 
@@ -2607,8 +3026,34 @@
       drawWaveform(t);
       renderer.render(scene, camera);
       updateCalloutsOverlay();
+      updateSpatialOverlayPins();
     }
     animate();
+
+    // Workbench v3.5 programmatic API (used by inline handlers, tests, and Batch I live bridge)
+    window.__SPECBUILDER_WB__ = {
+      version: '3.5-wb1',
+      selectPart: (pid) => { if (pid) selectNode(pid); },
+      switchTab: switchWbTab,
+      applyPartsContract,
+      applyReviewReport,
+      applySceneContract,
+      loadCadSvgText,
+      loadGlbUrl,
+      setJointValue: (jointId, val) => {
+        contractJointValues.set(jointId, Number(val));
+        const inp = document.querySelector(`#contract-joints-container input[data-joint-id="${jointId}"]`);
+        if (inp) inp.value = String(val);
+        applyKinematics();
+      },
+      getState: () => ({
+        version: '3.5-wb1',
+        preset: currentPreset,
+        selectedName,
+        jointCount: currentPartsSpec && currentPartsSpec.articulations ? currentPartsSpec.articulations.length : 0,
+        pinCount: currentReviewData && currentReviewData.spatial_overlays ? currentReviewData.spatial_overlays.length : 0,
+      }),
+    };
 
     // =========================================================================
     // 13. BOOTSTRAP FROM URL QUERY PARAMS (?preset=...&asset=...&model=...&parts=...&explode=...&ignition=1&tour=1)
@@ -2651,6 +3096,18 @@
     }
     if (partsParam) {
       fetch(partsParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
+    }
+    const blueprintParam = params.get('blueprint');
+    if (blueprintParam) {
+      fetch(blueprintParam).then((r) => (r.ok ? r.text() : null)).then((t) => { if (t) loadCadSvgText(t, blueprintParam.split('/').pop()); }).catch(() => {});
+    }
+    const reviewParam = params.get('review');
+    if (reviewParam) {
+      fetch(reviewParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyReviewReport(d); }).catch(() => {});
+    }
+    const sceneParam = params.get('scene');
+    if (sceneParam) {
+      fetch(sceneParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applySceneContract(d); }).catch(() => {});
     }
     if (modelParam) {
       loadGlbUrl(modelParam, modelParam.split('/').pop());

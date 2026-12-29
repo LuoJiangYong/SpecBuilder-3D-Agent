@@ -169,6 +169,105 @@ def render_previews(
             return json.loads(report_path.read_text(encoding="utf-8"))
 
 
+def render_dual_pass(
+    project_dir: Path,
+    *,
+    output_dir: Path,
+    render_pass: str,
+    parts_spec_rel: str = "parts.json",
+    entrypoint_rel: str = "build.py",
+    views: list[str] | None = None,
+    res: int = 512,
+    samples: int = 12,
+    seed: int = 42,
+    sections_filter: list[str] | None = None,
+    focus: tuple[float, float, float] | None = None,
+    zoom: float = 1.0,
+    blender_bin: str | None = None,
+    lock_file: Path | None = None,
+    timeout_seconds: int = 180,
+) -> dict[str, Any]:
+    """Render structured dual-pass review packs (`geometry` = clay + wire; `lookdev` = lit PBR material)."""
+    if render_pass not in {"geometry", "lookdev"}:
+        return {"ok": False, "errors": [{"code": "INVALID_PASS", "message": f"render_pass must be 'geometry' or 'lookdev', got '{render_pass}'"}]}
+
+    out_root = output_dir.resolve()
+    chosen_views = views or (["q_front", "side", "front", "top"] if render_pass == "geometry" else ["q_front", "q_back", "side"])
+    sub_reports: dict[str, Any] = {}
+    errors: list[dict[str, Any]] = []
+
+    if render_pass == "geometry":
+        clay_rep = render_previews(
+            project_dir,
+            output_dir=out_root / "clay",
+            parts_spec_rel=parts_spec_rel,
+            entrypoint_rel=entrypoint_rel,
+            views=chosen_views,
+            res=res,
+            samples=samples,
+            seed=seed,
+            clay=True,
+            sections_filter=sections_filter,
+            focus=focus,
+            zoom=zoom,
+            blender_bin=blender_bin,
+            lock_file=lock_file,
+            timeout_seconds=timeout_seconds,
+        )
+        wire_rep = render_previews(
+            project_dir,
+            output_dir=out_root / "wire",
+            parts_spec_rel=parts_spec_rel,
+            entrypoint_rel=entrypoint_rel,
+            views=chosen_views[:2],
+            res=res,
+            samples=max(4, samples // 2),
+            seed=seed,
+            wire=True,
+            sections_filter=sections_filter,
+            focus=focus,
+            zoom=zoom,
+            blender_bin=blender_bin,
+            lock_file=lock_file,
+            timeout_seconds=timeout_seconds,
+        )
+        sub_reports = {"clay": clay_rep, "wire": wire_rep}
+        if not clay_rep.get("ok"):
+            errors.extend(clay_rep.get("errors", []))
+        if not wire_rep.get("ok"):
+            errors.extend(wire_rep.get("errors", []))
+    else:
+        mat_rep = render_previews(
+            project_dir,
+            output_dir=out_root / "material",
+            parts_spec_rel=parts_spec_rel,
+            entrypoint_rel=entrypoint_rel,
+            views=chosen_views,
+            res=res,
+            samples=samples,
+            seed=seed,
+            clay=False,
+            wire=False,
+            sections_filter=sections_filter,
+            focus=focus,
+            zoom=zoom,
+            blender_bin=blender_bin,
+            lock_file=lock_file,
+            timeout_seconds=timeout_seconds,
+        )
+        sub_reports = {"material": mat_rep}
+        if not mat_rep.get("ok"):
+            errors.extend(mat_rep.get("errors", []))
+
+    return {
+        "ok": len(errors) == 0,
+        "render_pass": render_pass,
+        "output_dir": str(out_root),
+        "passes": sub_reports,
+        "errors": errors,
+    }
+
+
 def _make_flat_material(name: str, rgba: tuple[float, float, float, float], roughness: float = 0.65) -> Any:
     import bpy  # type: ignore
 
@@ -370,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--clay", action="store_true")
     parser.add_argument("--wire", action="store_true")
+    parser.add_argument("--pass", dest="render_pass", type=str, default="", choices=["", "geometry", "lookdev"], help="Structured dual-pass mode: geometry (clay+wire) or lookdev (material)")
     parser.add_argument("--colors", type=str, default="", choices=["", "section", "object"])
     parser.add_argument("--sections", type=str, default="")
     parser.add_argument("--focus", type=str, default="")
@@ -387,24 +487,42 @@ def main(argv: list[str] | None = None) -> int:
         parts = [float(x.strip()) for x in args.focus.split(",")]
         focus_tuple = (parts[0], parts[1], parts[2])
 
-    rep = render_previews(
-        args.project_dir,
-        output_dir=args.output_dir,
-        parts_spec_rel=args.parts_spec,
-        entrypoint_rel=args.entrypoint,
-        views=[v.strip() for v in args.views.split(",") if v.strip()],
-        res=args.res,
-        samples=args.samples,
-        seed=args.seed,
-        clay=args.clay,
-        wire=args.wire,
-        colors=args.colors,
-        sections_filter=[s.strip() for s in args.sections.split(",") if s.strip()] if args.sections else None,
-        focus=focus_tuple,
-        zoom=args.zoom,
-        blender_bin=args.blender_bin,
-        lock_file=args.lock_file,
-    )
+    if args.render_pass:
+        rep = render_dual_pass(
+            args.project_dir,
+            output_dir=args.output_dir,
+            render_pass=args.render_pass,
+            parts_spec_rel=args.parts_spec,
+            entrypoint_rel=args.entrypoint,
+            views=[v.strip() for v in args.views.split(",") if v.strip()],
+            res=args.res,
+            samples=args.samples,
+            seed=args.seed,
+            sections_filter=[s.strip() for s in args.sections.split(",") if s.strip()] if args.sections else None,
+            focus=focus_tuple,
+            zoom=args.zoom,
+            blender_bin=args.blender_bin,
+            lock_file=args.lock_file,
+        )
+    else:
+        rep = render_previews(
+            args.project_dir,
+            output_dir=args.output_dir,
+            parts_spec_rel=args.parts_spec,
+            entrypoint_rel=args.entrypoint,
+            views=[v.strip() for v in args.views.split(",") if v.strip()],
+            res=args.res,
+            samples=args.samples,
+            seed=args.seed,
+            clay=args.clay,
+            wire=args.wire,
+            colors=args.colors,
+            sections_filter=[s.strip() for s in args.sections.split(",") if s.strip()] if args.sections else None,
+            focus=focus_tuple,
+            zoom=args.zoom,
+            blender_bin=args.blender_bin,
+            lock_file=args.lock_file,
+        )
     print(json.dumps(rep, ensure_ascii=False, indent=2))
     return 0 if rep["ok"] else 1
 

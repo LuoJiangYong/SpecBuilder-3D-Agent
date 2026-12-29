@@ -164,6 +164,26 @@
         }
       }
     },
+    "tolerance_chains": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "interface_ids", "nominal_gap"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+          "interface_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^iface_[a-z0-9_]{1,58}$" }
+          },
+          "nominal_gap": { "type": "number", "minimum": 0 },
+          "stackup_mode": { "type": "string", "enum": ["worst_case", "rss"], "default": "worst_case" },
+          "description": { "type": "string" }
+        }
+      }
+    },
     "articulations": {
       "type": "array",
       "default": [],

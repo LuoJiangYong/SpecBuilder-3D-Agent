@@ -137,11 +137,17 @@ def validate_scene_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
         "placements",
         "budgets",
     }
-    allowed = required | {"domain_profile", "ground_z", "zones", "corridors"}
+    allowed = required | {"domain_profile", "scale_mode", "scale_notes", "ground_z", "zones", "corridors", "camera_bookmarks"}
     check_allowed_keys(data, allowed, required, "$", issues)
 
-    if data.get("schema_version") != "1.0.0":
-        issues.append(ValidationIssue("UNSUPPORTED_SCHEMA_VERSION", "$.schema_version", "Expected schema_version '1.0.0'"))
+    if data.get("schema_version") not in {"1.0.0", "1.1.0"}:
+        issues.append(ValidationIssue("UNSUPPORTED_SCHEMA_VERSION", "$.schema_version", "Expected schema_version '1.0.0' or '1.1.0'"))
+
+    scale_mode = data.get("scale_mode", "true_physical")
+    if scale_mode not in {"true_physical", "showcase_diorama"}:
+        issues.append(ValidationIssue("INVALID_ENUM", "$.scale_mode", "scale_mode must be 'true_physical' or 'showcase_diorama'"))
+    if "scale_notes" in data and not isinstance(data["scale_notes"], str):
+        issues.append(ValidationIssue("INVALID_TYPE", "$.scale_notes", "scale_notes must be a string"))
 
     scene_id = data.get("scene_id")
     if not isinstance(scene_id, str) or not ID_RE.match(scene_id):
@@ -281,6 +287,14 @@ def validate_scene_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             if not is_number(scale) or float(scale) <= 0:
                 issues.append(ValidationIssue("INVALID_NUMBER", f"{ppath}.scale", "scale must be > 0"))
                 continue
+            if scale_mode == "true_physical" and abs(float(scale) - 1.0) > EPS and "scale_mode" in data:
+                issues.append(
+                    ValidationIssue(
+                        "TRUE_PHYSICAL_SCALE_MISMATCH",
+                        f"{ppath}.scale",
+                        f"Instance '{iid}' uses scale={scale} in explicit 'true_physical' mode; switch scale_mode to 'showcase_diorama' if display rescaling is intentional.",
+                    )
+                )
             if pos is None or rot is None:
                 continue
 
@@ -352,11 +366,40 @@ def validate_scene_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             )
         )
 
+    # Optional camera_bookmarks (v1.1+)
+    bookmarks = data.get("camera_bookmarks", [])
+    if not isinstance(bookmarks, list):
+        issues.append(ValidationIssue("INVALID_TYPE", "$.camera_bookmarks", "camera_bookmarks must be an array"))
+    else:
+        bm_ids: set[str] = set()
+        for bidx, bm in enumerate(bookmarks):
+            bpath = f"$.camera_bookmarks[{bidx}]"
+            if not isinstance(bm, dict):
+                issues.append(ValidationIssue("INVALID_TYPE", bpath, "camera_bookmark must be an object"))
+                continue
+            check_allowed_keys(bm, {"id", "name", "position", "target", "scale_mode"}, {"id", "name", "position", "target"}, bpath, issues)
+            bid = bm.get("id")
+            if not isinstance(bid, str) or not ID_RE.match(bid):
+                issues.append(ValidationIssue("INVALID_ID", f"{bpath}.id", "Invalid camera_bookmark id"))
+            elif bid in bm_ids:
+                issues.append(ValidationIssue("DUPLICATE_ID", f"{bpath}.id", f"Duplicate camera_bookmark id '{bid}'"))
+            else:
+                bm_ids.add(bid)
+            _validate_vec3(bm.get("position"), f"{bpath}.position", issues)
+            _validate_vec3(bm.get("target"), f"{bpath}.target", issues)
+            if "scale_mode" in bm and bm["scale_mode"] not in {"true_physical", "showcase_diorama"}:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{bpath}.scale_mode", "Invalid bookmark scale_mode"))
+
+    diorama_scaled = sum(1 for pl in (placements if isinstance(placements, list) else []) if isinstance(pl, dict) and is_number(pl.get("scale", 1.0)) and abs(float(pl.get("scale", 1.0)) - 1.0) > EPS)
+
     stats = {
         "unique_assets": len(catalog),
         "instances": len(placed_boxes),
         "zones": len(zone_ids),
         "corridors": len(corridors),
+        "scale_mode": scale_mode,
+        "diorama_scaled_instances": diorama_scaled,
+        "camera_bookmarks": len(bookmarks) if isinstance(bookmarks, list) else 0,
     }
     return issues, stats
 

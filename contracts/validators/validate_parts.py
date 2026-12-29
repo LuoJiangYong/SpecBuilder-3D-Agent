@@ -381,6 +381,7 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
         "assumptions",
         "conflict_resolutions",
         "interfaces",
+        "tolerance_chains",
         "articulations",
     }
     check_allowed_keys(data, top_allowed, top_required, "$", issues)
@@ -652,6 +653,7 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
 
     # Interfaces
     interface_ids: set[str] = set()
+    interface_tolerances: dict[str, float] = {}
     interface_part_refs: list[tuple[str, str]] = []
     interfaces = data.get("interfaces", [])
     if not isinstance(interfaces, list):
@@ -683,6 +685,8 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
             tol = iface.get("tolerance")
             if not is_number(tol) or float(tol) < 0:
                 issues.append(ValidationIssue("INVALID_NUMBER", f"{ipath}.tolerance", "tolerance must be >= 0"))
+            elif isinstance(iid, str) and iid in interface_ids:
+                interface_tolerances[iid] = float(tol)
             if "interface_type" in iface and iface["interface_type"] not in ALLOWED_INTERFACE_TYPES:
                 issues.append(ValidationIssue("INVALID_ENUM", f"{ipath}.interface_type", f"interface_type must be one of {sorted(ALLOWED_INTERFACE_TYPES)}"))
             if "mate_type" in iface and iface["mate_type"] not in ALLOWED_MATE_TYPES:
@@ -1185,6 +1189,57 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     )
                 )
 
+    # Tolerance stack-up chains (worst-case & RSS GD&T verification)
+    tol_chains = data.get("tolerance_chains", [])
+    tol_chains_checked = 0
+    if not isinstance(tol_chains, list):
+        issues.append(ValidationIssue("INVALID_TYPE", "$.tolerance_chains", "tolerance_chains must be an array"))
+    else:
+        seen_tc: set[str] = set()
+        for tidx, tc in enumerate(tol_chains):
+            tpath = f"$.tolerance_chains[{tidx}]"
+            if not isinstance(tc, dict):
+                issues.append(ValidationIssue("INVALID_TYPE", tpath, "tolerance_chain must be an object"))
+                continue
+            check_allowed_keys(tc, {"id", "interface_ids", "nominal_gap", "stackup_mode", "description"}, {"id", "interface_ids", "nominal_gap"}, tpath, issues)
+            tcid = tc.get("id")
+            if not isinstance(tcid, str) or not ID_RE.match(tcid):
+                issues.append(ValidationIssue("INVALID_ID", f"{tpath}.id", "Invalid tolerance_chain id"))
+            elif tcid in seen_tc:
+                issues.append(ValidationIssue("DUPLICATE_ID", f"{tpath}.id", f"Duplicate tolerance_chain id '{tcid}'"))
+            else:
+                seen_tc.add(tcid)
+            mode = tc.get("stackup_mode", "worst_case")
+            if mode not in {"worst_case", "rss"}:
+                issues.append(ValidationIssue("INVALID_ENUM", f"{tpath}.stackup_mode", "stackup_mode must be 'worst_case' or 'rss'"))
+            ngap = tc.get("nominal_gap")
+            if not is_number(ngap) or float(ngap) < 0.0:
+                issues.append(ValidationIssue("INVALID_NUMBER", f"{tpath}.nominal_gap", "nominal_gap must be >= 0"))
+                ngap = None
+            iids = tc.get("interface_ids")
+            if not isinstance(iids, list) or len(iids) == 0 or not all(isinstance(x, str) for x in iids):
+                issues.append(ValidationIssue("INVALID_LIST", f"{tpath}.interface_ids", "interface_ids must be a non-empty array of interface IDs"))
+            else:
+                tols: list[float] = []
+                all_found = True
+                for jidx, iid in enumerate(iids):
+                    if iid not in interface_ids:
+                        issues.append(ValidationIssue("UNKNOWN_INTERFACE_REF", f"{tpath}.interface_ids[{jidx}]", f"Unknown interface '{iid}'"))
+                        all_found = False
+                    else:
+                        tols.append(interface_tolerances.get(iid, 0.0))
+                if all_found and ngap is not None:
+                    tol_chains_checked += 1
+                    stackup = sum(tols) if mode == "worst_case" else math.sqrt(sum(t * t for t in tols))
+                    if stackup > float(ngap) + EPS:
+                        issues.append(
+                            ValidationIssue(
+                                "TOLERANCE_STACKUP_OVERFLOW",
+                                tpath,
+                                f"Tolerance chain '{tcid}' ({mode}) stackup {stackup:.6f} exceeds nominal_gap {float(ngap):.6f}",
+                            )
+                        )
+
     # Triangle budget roll-up
     allocated_tris = sum(p["triangle_budget"] for p in parts_map.values() if p["triangle_budget"] is not None)
     if total_tri_budget is not None and allocated_tris > total_tri_budget:
@@ -1201,6 +1256,7 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
         "parts": len(parts_map),
         "materials": len(material_ids),
         "interfaces": len(interface_ids),
+        "tolerance_chains": tol_chains_checked,
         "parameters": len(param_ids),
         "datums": len(datum_ids),
         "typed_overlaps": sum(len(p["typed_overlaps"]) for p in parts_map.values()),

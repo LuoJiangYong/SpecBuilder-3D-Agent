@@ -804,6 +804,113 @@ def rewind_revision(
     }
 
 
+def open_hero_bakeoff(
+    ledger_path: Path,
+    *,
+    project_dir: Path,
+    section_id: str,
+    candidate_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Create isolated dual-Builder bake-off candidate sandboxes for a Hero Section."""
+    ledger = _load_ledger(ledger_path)
+    parts_file = Path(ledger["parts_file"])
+    if not parts_file.is_file():
+        return {"ok": False, "errors": [{"code": "PARTS_FILE_NOT_FOUND", "message": f"Missing {parts_file}"}]}
+    parts_data = json.loads(parts_file.read_text(encoding="utf-8"))
+    sec = next((s for s in parts_data.get("sections", []) if s["id"] == section_id), None)
+    if sec is None:
+        return {"ok": False, "errors": [{"code": "UNKNOWN_SECTION_ID", "message": f"Section '{section_id}' not found"}]}
+
+    cands = candidate_ids or ["cand_a", "cand_b"]
+    if len(cands) < 2:
+        return {"ok": False, "errors": [{"code": "INVALID_CANDIDATES", "message": "Hero bake-off requires at least 2 candidate IDs"}]}
+
+    script_rel = Path(sec["script_file"]).as_posix()
+    orig_script = project_dir.resolve() / script_rel
+    bakeoff_root = ledger_path.parent / "bakeoff" / section_id
+    cand_records: dict[str, dict[str, Any]] = {}
+
+    for cid in cands:
+        cdir = bakeoff_root / cid
+        cdir.mkdir(parents=True, exist_ok=True)
+        cscript = cdir / Path(script_rel).name
+        if orig_script.is_file():
+            shutil.copy2(orig_script, cscript)
+        else:
+            cscript.write_text(f"# Hero bake-off candidate {cid} for {section_id}\n", encoding="utf-8")
+        cand_records[cid] = {
+            "candidate_id": cid,
+            "sandbox_dir": str(cdir),
+            "script_path": str(cscript),
+            "status": "open",
+        }
+
+    bakeoffs = ledger.setdefault("bakeoffs", {})
+    bakeoffs[section_id] = {
+        "section_id": section_id,
+        "target_script_file": script_rel,
+        "opened_at": _utc_now(),
+        "status": "open",
+        "winner": None,
+        "candidates": cand_records,
+    }
+    _save_ledger(ledger_path, ledger)
+    _append_event(ledger_path, "hero_bakeoff_opened", {"section_id": section_id, "candidates": list(cand_records.keys())})
+    return {
+        "ok": True,
+        "section_id": section_id,
+        "target_script_file": script_rel,
+        "candidates": cand_records,
+        "errors": [],
+    }
+
+
+def select_hero_winner(
+    ledger_path: Path,
+    *,
+    project_dir: Path,
+    section_id: str,
+    winner_id: str,
+    rationale: str = "",
+) -> dict[str, Any]:
+    """Promote the blind-review winning Hero candidate script into the live project section."""
+    ledger = _load_ledger(ledger_path)
+    bo = ledger.get("bakeoffs", {}).get(section_id)
+    if bo is None:
+        return {"ok": False, "errors": [{"code": "BAKEOFF_NOT_FOUND", "message": f"No open bake-off for section '{section_id}'"}]}
+    cand = bo.get("candidates", {}).get(winner_id)
+    if cand is None:
+        return {"ok": False, "errors": [{"code": "UNKNOWN_CANDIDATE", "message": f"Unknown candidate '{winner_id}'"}]}
+
+    src_script = Path(cand["script_path"])
+    if not src_script.is_file():
+        return {"ok": False, "errors": [{"code": "CANDIDATE_SCRIPT_MISSING", "message": f"Missing candidate script: {src_script}"}]}
+
+    dst_script = project_dir.resolve() / bo["target_script_file"]
+    dst_script.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src_script, dst_script)
+    win_sha = _sha256_file(dst_script)
+
+    bo["status"] = "resolved"
+    bo["winner"] = winner_id
+    bo["winner_sha256"] = win_sha
+    bo["rationale"] = rationale
+    bo["resolved_at"] = _utc_now()
+    for cid, cinfo in bo["candidates"].items():
+        cinfo["status"] = "winner" if cid == winner_id else "discarded"
+
+    _save_ledger(ledger_path, ledger)
+    _append_event(ledger_path, "hero_bakeoff_resolved", {"section_id": section_id, "winner": winner_id, "sha256": win_sha})
+    return {
+        "ok": True,
+        "section_id": section_id,
+        "winner": winner_id,
+        "promoted_script": str(dst_script),
+        "winner_sha256": win_sha,
+        "errors": [],
+    }
+
+
 def load_reviewer_registry(registry_path: Path | None = None) -> dict[str, dict[str, Any]]:
     """Load extensible decoupled reviewer plugin definitions from reviewers/registry.json."""
     reg_file = registry_path or (Path(__file__).resolve().parents[1] / "reviewers" / "registry.json")
@@ -1069,6 +1176,19 @@ def main(argv: list[str] | None = None) -> int:
     p_tog.add_argument("--reviewer", type=str, required=True)
     p_tog.add_argument("--disable", action="store_true")
 
+    p_bo = sub.add_parser("open-bakeoff", help="Open Hero dual-Builder bake-off sandboxes for a section")
+    p_bo.add_argument("--ledger", type=Path, required=True)
+    p_bo.add_argument("--project-dir", type=Path, required=True)
+    p_bo.add_argument("--section-id", type=str, required=True)
+    p_bo.add_argument("--candidates", type=str, default="cand_a,cand_b")
+
+    p_win = sub.add_parser("select-winner", help="Promote winning Hero bake-off candidate into the section script")
+    p_win.add_argument("--ledger", type=Path, required=True)
+    p_win.add_argument("--project-dir", type=Path, required=True)
+    p_win.add_argument("--section-id", type=str, required=True)
+    p_win.add_argument("--winner", type=str, required=True)
+    p_win.add_argument("--rationale", type=str, default="")
+
     p_env = sub.add_parser("pack-envelope", help="Create isolated role context envelope directory")
     p_env.add_argument("--role", type=str, required=True)
     p_env.add_argument("--parts", type=Path, required=True)
@@ -1161,6 +1281,17 @@ def main(argv: list[str] | None = None) -> int:
         rep = lock_parameter(args.ledger, param_id=args.param, locked=not args.unlock)
     elif args.cmd == "toggle-reviewer":
         rep = toggle_reviewer(args.ledger, reviewer_id=args.reviewer, enabled=not args.disable)
+    elif args.cmd == "open-bakeoff":
+        cands = [c.strip() for c in args.candidates.split(",") if c.strip()]
+        rep = open_hero_bakeoff(args.ledger, project_dir=args.project_dir, section_id=args.section_id, candidate_ids=cands)
+    elif args.cmd == "select-winner":
+        rep = select_hero_winner(
+            args.ledger,
+            project_dir=args.project_dir,
+            section_id=args.section_id,
+            winner_id=args.winner,
+            rationale=args.rationale,
+        )
     else:
         rep = build_context_envelope(
             role=args.role,
