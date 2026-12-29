@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.2.0",
+  "project_id": "cantilever_bracket_brep",
+  "asset_class": "mechanical_assembly",
+  "domain_profile": "mechanical_assembly",
+  "units": "millimeters",
+  "coordinate_system": {
+    "up_axis": "+Z",
+    "forward_axis": "+X",
+    "handedness": "right"
+  },
+  "global_bounds": {
+    "shape": "aabb",
+    "min": [0.0, -25.0, 0.0],
+    "max": [125.0, 25.0, 55.0]
+  },
+  "parameters": [
+    {
+      "id": "beam_length_mm",
+      "value": 100.0,
+      "type": "float",
+      "unit": "mm",
+      "min": 60.0,
+      "max": 120.0,
+      "step": 5.0,
+      "group": "arm",
+      "locked": true,
+      "description": "Cantilever beam overhang length along +X",
+      "affects_parts": ["cantilever_bracket_body"],
+      "ui_widget": "number"
+    },
+    {
+      "id": "beam_width_mm",
+      "value": 30.0,
+      "type": "float",
+      "unit": "mm",
+      "min": 20.0,
+      "max": 45.0,
+      "step": 2.0,
+      "group": "arm",
+      "locked": false,
+      "description": "Cantilever beam width along Y",
+      "affects_parts": ["cantilever_bracket_body"],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "beam_thickness_mm",
+      "value": 4.0,
+      "type": "float",
+      "unit": "mm",
+      "min": 3.0,
+      "max": 22.0,
+      "step": 0.5,
+      "group": "structure",
+      "locked": false,
+      "description": "Primary bending wall thickness of cantilever arm (FEA-tuned parameter)",
+      "affects_parts": ["cantilever_bracket_body"],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "flange_thickness_mm",
+      "value": 10.0,
+      "type": "float",
+      "unit": "mm",
+      "min": 6.0,
+      "max": 20.0,
+      "step": 1.0,
+      "group": "mount",
+      "locked": false,
+      "description": "Wall-side mounting flange thickness along X",
+      "affects_parts": ["cantilever_bracket_body"],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "flange_height_mm",
+      "value": 45.0,
+      "type": "float",
+      "unit": "mm",
+      "min": 30.0,
+      "max": 54.0,
+      "step": 1.0,
+      "group": "mount",
+      "locked": false,
+      "description": "Mounting flange height along +Z",
+      "affects_parts": ["cantilever_bracket_body"],
+      "ui_widget": "slider"
+    }
+  ],
+  "datums": [
+    {
+      "id": "root_section_modulus_mm3",
+      "kind": "curve_1d",
+      "expression": "beam_width_mm * (beam_thickness_mm ** 2) / 6.0",
+      "affects_parts": ["cantilever_bracket_body"],
+      "description": "Analytical rectangular section modulus W = b*t^2/6 at cantilever root"
+    }
+  ],
+  "assumptions": [
+    "L-shaped Al 6061-T6 structural mounting bracket fixed at x=0 mounting plate, tip-loaded downward (-Z) at x=max.",
+    "Initial beam_thickness_mm=4.0 mm intentionally under-designed under 1200 N tip load to verify closed-loop FEA -> design-patch -> rebuild -> PASS."
+  ],
+  "materials": [
+    {
+      "id": "al_6061_t6",
+      "name": "Aluminum 6061-T6 CNC",
+      "finish": "bead_blasted_anodized",
+      "base_color_hex": "#B8C2CC",
+      "metallic": 0.92,
+      "roughness": 0.28,
+      "density_kg_m3": 2700.0,
+      "youngs_modulus_gpa": 68.9,
+      "poisson_ratio": 0.33,
+      "yield_strength_mpa": 276.0,
+      "thermal_conductivity_w_mk": 167.0
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "iface_wall_mount",
+      "position": [0.0, 0.0, 22.5],
+      "normal": [-1.0, 0.0, 0.0],
+      "tolerance": 0.1,
+      "interface_type": "structural_mount",
+      "mate_type": "planar_mate",
+      "owner_part_id": "cantilever_bracket_body",
+      "description": "Fixed wall datum plane at X=0"
+    }
+  ],
+  "sections": [
+    {
+      "id": "10_bracket",
+      "name": "Monolithic CNC Cantilever Bracket",
+      "script_file": "build_brep.py",
+      "envelope": {
+        "shape": "aabb",
+        "min": [0.0, -25.0, 0.0],
+        "max": [125.0, 25.0, 55.0]
+      },
+      "parts": [
+        {
+          "id": "cantilever_bracket_body",
+          "name": "Cantilever Bracket Solid",
+          "bounds": {
+            "shape": "aabb",
+            "min": [0.0, -22.5, 0.0],
+            "max": [120.0, 22.5, 54.0]
+          },
+          "material_id": "al_6061_t6",
+          "depends_on": [],
+          "interface_refs": ["iface_wall_mount"],
+          "structural_role": "ground_base",
+          "param_refs": ["beam_length_mm", "beam_width_mm", "beam_thickness_mm", "flange_thickness_mm", "flange_height_mm"],
+          "drawing_hints": {
+            "profile_2d": "extrude_xz",
+            "cutaway_hatch": true,
+            "elevation_datums": [0.0, 45.0]
+          },
+          "triangle_budget": 12000
+        }
+      ]
+    }
+  ],
+  "quality_gates": {
+    "max_blind_rounds": 3,
+    "max_subagent_calls": 20,
+    "total_triangle_budget": 20000
+  }
+}

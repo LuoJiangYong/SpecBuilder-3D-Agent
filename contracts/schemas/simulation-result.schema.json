@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/simulation-result.schema.json",
+  "title": "Engineering Simulation Result Contract",
+  "description": "Strict real-solver result contract capturing physical/FEA metrics, 3D stress/physics hotspots, and parametric design patches for closed-loop revision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "project_id",
+    "study_type",
+    "solver_adapter",
+    "solver_version",
+    "strict_real_solve",
+    "verdict",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "job_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "project_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "study_type": {
+      "type": "string",
+      "enum": ["rigid_body_kinematics", "static_fea", "modal_fea", "thermal_fea", "buckling_fea", "mujoco_dynamics"]
+    },
+    "solver_adapter": {
+      "type": "string",
+      "enum": ["blender_bmesh", "gmsh_calculix", "mujoco"]
+    },
+    "solver_version": { "type": "string", "minLength": 1 },
+    "strict_real_solve": { "type": "boolean", "const": true },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "SOLVER_NOT_READY", "SOLVER_ERROR"]
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "hotspots": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "world_xyz", "metric", "value", "unit", "severity"],
+        "properties": {
+          "part_id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "world_xyz": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          },
+          "metric": { "type": "string", "minLength": 1 },
+          "value": { "type": "number" },
+          "unit": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["info", "warn", "critical"] }
+        }
+      }
+    },
+    "recommended_patches": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "errors": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    }
+  }
+}

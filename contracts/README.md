@@ -14,6 +14,8 @@
 | `schemas/render-job.schema.json` | `1.0.0` | `compute-render`（作业编排） | `compute-render`（分片与 Adapter 执行） | `validators/validate_render_job.py` |
 | `schemas/delivery-spec.schema.json` | `1.0.0` | `asset-realtime-delivery`（交付编排） | `asset-realtime-delivery`（导出与预算验收） | `validators/validate_delivery_spec.py` |
 | `schemas/scene.schema.json` | `1.0.0` / `1.1.0` | `procedural-3d-build`（场景装配，支持 `true_physical` / `showcase_diorama` 双尺度模式） | `procedural-3d-build`（实例化装配）、`compute-render`、`asset-realtime-delivery` | `validators/validate_scene.py` |
+| `schemas/simulation-job.schema.json` | `1.0.0` | `engineering-simulation`（仿真作业编排） | `engineering-simulation`（刚体运动学 / Gmsh+CalculiX FEA / MuJoCo 求解器） | `validators/validate_simulation_job.py` |
+| `schemas/simulation-result.schema.json` | `1.0.0` | `engineering-simulation`（真求解器输出） | `procedural-3d-build`（参数反改补丁）、实时工作台（3D 应力热点标注） | `validators/validate_simulation_result.py` |
 
 ---
 
@@ -39,4 +41,6 @@ python contracts/validators/validate_engineering_review.py path/to/review.json -
 python contracts/validators/validate_bundle.py path/to/manifest.json --bundle-root path/to/bundle_dir
 python contracts/validators/validate_render_job.py path/to/render-job.json
 python contracts/validators/validate_delivery_spec.py path/to/delivery-spec.json
+python contracts/validators/validate_simulation_job.py path/to/simulation-job.json
+python contracts/validators/validate_simulation_result.py path/to/simulation-result.json
 ```

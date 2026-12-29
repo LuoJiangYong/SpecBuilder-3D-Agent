@@ -40,13 +40,14 @@
   - **L3 隔离盲审闸门**：仅在 L1/L2 全通过后启动；盲审裁判不知实现代码，对照参考基准输出可定位到具体 `part_id` 的缺陷清单。
   - **预算熔断**：所有迭代循环必须受 `max_blind_rounds` 与 `max_subagent_calls` 硬上限约束，超限即挂起移交人工。
 
-### 公理 5：资产、算力与交付正交（Orthogonality of Logic, Compute & Delivery）
-- **根因**：建模逻辑、渲染算力来源与终端展示引擎的演进频率完全不同。
-- **硬规则**：本仓库由 **3 个正交独立 Skill + 1 套纯数据契约（`contracts/`）** 组成：
-  1. `skills/procedural-3d-build/`：只负责契约建模、L1/L2/L3 质量收敛与打包 `build_bundle`。
+### 公理 5：资产、算力、仿真与交付正交（Orthogonality of Logic, Compute, Simulation & Delivery）
+- **根因**：建模逻辑、渲染算力来源、物理/应力仿真求解器与终端展示引擎的演进频率完全不同。
+- **硬规则**：本仓库由 **4 个正交独立 Skill + 1 套纯数据契约（`contracts/`）** 组成：
+  1. `skills/procedural-3d-build/`：只负责契约建模、2D 工程蓝图/图纸导出、L1/L2/L3 质量收敛与打包 `build_bundle`。
   2. `skills/compute-render/`：只负责消费 `build_bundle` + `render-job`，经可插拔 Compute Adapter 分片渲染、安全回收与强制销毁（`auto_teardown: true`）。
   3. `skills/asset-realtime-delivery/`：只负责消费资产 + `parts.json` 语义树 + `delivery-spec`，经可插拔 Target Adapter 减面烘焙并交付实时引擎。
-  - **跨 Skill 零引用铁律**：任何 `skills/<A>/` 内的文档、提示词或脚本均**禁止**引用、读取或 import `skills/<B>/` 的内部文件；Skill 间唯一合法接口是 `contracts/` 定义的契约文件。删除任意两个 Skill 目录后，剩余单个 Skill 仍必须能基于契约独立运行。
+  4. `skills/engineering-simulation/`：只负责消费资产（`build_bundle` / `.STEP` / `.STL`）+ `parts.json` + `simulation-job`，经真实无头求解器（`blender_bmesh` / `gmsh_calculix` / `mujoco`，严禁伪造数值）产出 `simulation-result` 与参数反改补丁（`engineering-review`）。
+  - **跨 Skill 零引用铁律**：任何 `skills/<A>/` 内的文档、提示词或脚本均**禁止**引用、读取或 import `skills/<B>/` 的内部文件；Skill 间唯一合法接口是 `contracts/` 定义的契约文件。删除任意三个 Skill 目录后，剩余单个 Skill 仍必须能基于契约独立运行。
 
 ---
 

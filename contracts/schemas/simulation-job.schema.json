@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specbuilder-3d-agent.local/contracts/simulation-job.schema.json",
+  "title": "Engineering Simulation Job Contract",
+  "description": "Declarative contract for real rigid-body, kinematic, and FEA structural/thermal simulation jobs with mandatory strict_real_solve and auto_teardown safety gates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "project_id",
+    "study_type",
+    "solver_adapter",
+    "source_ref",
+    "parts_spec_path",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "job_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "project_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "study_type": {
+      "type": "string",
+      "enum": ["rigid_body_kinematics", "static_fea", "modal_fea", "thermal_fea", "buckling_fea", "mujoco_dynamics"]
+    },
+    "solver_adapter": {
+      "type": "string",
+      "enum": ["blender_bmesh", "gmsh_calculix", "mujoco"]
+    },
+    "source_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "path"],
+      "properties": {
+        "type": { "type": "string", "enum": ["project_dir", "build_bundle", "step_file", "stl_file"] },
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "parts_spec_path": { "type": "string", "minLength": 1 },
+    "load_cases": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+          "fixed_face": { "type": "string", "enum": ["x_min", "x_max", "y_min", "y_max", "z_min", "z_max"] },
+          "load_face": { "type": "string", "enum": ["x_min", "x_max", "y_min", "y_max", "z_min", "z_max"] },
+          "force_n": { "type": "number" },
+          "load_dof": { "type": "integer", "enum": [0, 1, 2, 3] },
+          "gravity_m_s2": { "type": "number", "minimum": 0 },
+          "target_param_on_fail": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" }
+        }
+      }
+    },
+    "targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_fos": { "type": "number", "exclusiveMinimum": 0 },
+        "max_deflection_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_tip_over_angle_deg": { "type": "number", "minimum": 0 },
+        "mesh_size_mm": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "material_override": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "material_id": { "type": "string", "minLength": 1 },
+        "density_kg_m3": { "type": "number", "exclusiveMinimum": 0 },
+        "youngs_modulus_gpa": { "type": "number", "exclusiveMinimum": 0 },
+        "poisson_ratio": { "type": "number", "minimum": 0, "exclusiveMaximum": 0.5 },
+        "yield_strength_mpa": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_wall_time_minutes", "auto_teardown", "strict_real_solve"],
+      "properties": {
+        "max_wall_time_minutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "auto_teardown": { "type": "boolean", "const": true },
+        "strict_real_solve": { "type": "boolean", "const": true }
+      }
+    },
+    "output_dir": { "type": "string", "minLength": 1 }
+  }
+}

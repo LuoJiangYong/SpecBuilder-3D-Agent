@@ -46,7 +46,8 @@
 
 ### 2.3 建模引擎与可选开关（诚实标注状态）
 - **`blender`（`ready` / 推荐）**：无头 Blender 5.x `bmesh` 确定性网格引擎 + L2 BVH 碰撞/接口/运动学体检，见 [../engines/blender-headless.md](../engines/blender-headless.md)。
-- **`cadquery`（`planned`）**：参数化 B-Rep/STEP 实体内核后端，见 [../engines/cadquery-brep.md](../engines/cadquery-brep.md)（当前规划中，不可执行）。
+- **`cadquery` / `ocp_brep` (`build123d`)（`optional` — 需隔离 CAD venv）**：参数化 OpenCASCADE B-Rep 实体内核（`.STEP` + `ezdxf` 分层 `.DXF` + 真 FEA 输入），见 [../engines/ocp-brep.md](../engines/ocp-brep.md) 与 [../engines/cadquery-brep.md](../engines/cadquery-brep.md)（缺失隔离 venv 时诚实报 `BREP_KERNEL_NOT_INSTALLED`）。
+- **`hybrid_brep_to_blender`（`optional` — 需隔离 CAD venv + Blender）**：精密件走 B-Rep，外观材质灯光与 WebGL GLB 交由无头 Blender，见 [../engines/hybrid-brep-to-blender.md](../engines/hybrid-brep-to-blender.md)。
 - **`openscad`（`planned`）**：CSG 脚本后端（当前规划中，不可执行）。
 - **Hero 关键段双 Builder 赛马开关（`hero_dual_builder_bakeoff`）**：默认关闭；仅对 1–2 个决定全局识别度的 Hero Section 启用，双独立 Builder 在同份契约下竞标建造并由盲审择优合入（受 `max_subagent_calls` 硬配额约束）。
 
