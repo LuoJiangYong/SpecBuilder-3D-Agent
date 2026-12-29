@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Extensible plugin registry for decoupled single-domain engineering reviewers in procedural-3d-build. Add a new reviewer by adding a prompt .md file here and registering it without modifying orchestrator core code.",
+  "reviewers": [
+    {
+      "id": "concept_art",
+      "domain": "concept_art",
+      "stages": ["stage0_concept"],
+      "default_weight": 1.0,
+      "required_inputs": ["concept_images", "reference_manifest"],
+      "forbidden_inputs": ["build_scripts", "parts_json_internals"],
+      "prompt_file": "concept_art.md",
+      "hard_veto_codes": ["NON_HARD_SURFACE_ORGANIC", "TEXT_OR_WATERMARK_POLLUTION", "UNMANUFACTURABLE_SILHOUETTE"],
+      "description": "Evaluates concept gallery art direction, visual hierarchy, silhouette clarity, and parametric decomposability."
+    },
+    {
+      "id": "cross_view",
+      "domain": "cross_view",
+      "stages": ["stage0_ortho"],
+      "default_weight": 1.2,
+      "required_inputs": ["ortho_images", "concept_images", "reference_manifest"],
+      "forbidden_inputs": ["build_scripts"],
+      "prompt_file": "cross_view.md",
+      "hard_veto_codes": ["CROSS_VIEW_SCALE_MISMATCH", "MISSING_MAJOR_FEATURE_ACROSS_VIEWS", "PERSPECTIVE_DISTORTION_IN_ORTHO"],
+      "description": "Audits dimensional and feature consistency across front, side, top, and rear orthographic reference plates."
+    },
+    {
+      "id": "blueprint_cad",
+      "domain": "blueprint_cad",
+      "stages": ["stage1_blueprint", "stage2_drawing"],
+      "default_weight": 1.3,
+      "required_inputs": ["parts_json", "blueprint_svg", "drawing_2d_svg", "reference_images"],
+      "forbidden_inputs": ["build_scripts"],
+      "prompt_file": "blueprint_cad.md",
+      "hard_veto_codes": ["UNRESOLVED_VIEW_CONFLICT", "MISSING_INTERFACE_MATING_OWNER", "TOLERANCE_STACKUP_OVERFLOW"],
+      "description": "Audits CAD blueprints, 2D orthographic/section drawings, datum curves, tolerances, and BOM completeness."
+    },
+    {
+      "id": "geometry",
+      "domain": "geometry",
+      "stages": ["stage2_geometry"],
+      "default_weight": 1.3,
+      "required_inputs": ["clay_renders", "wire_renders", "part_catalog", "score_rubric"],
+      "forbidden_inputs": ["build_scripts", "material_renders", "answer_keys"],
+      "prompt_file": "geometry.md",
+      "hard_veto_codes": ["VISIBLE_INTERPENETRATION", "FLOATING_DISCONNECTED_PART", "SEVERE_NORMAL_OR_MANIFOLD_ARTIFACT"],
+      "description": "Blind geometry reviewer judging clay/wire renders for mating accuracy, bevel quality, proportions, and clean topology."
+    },
+    {
+      "id": "contour",
+      "domain": "contour",
+      "stages": ["stage2_geometry", "stage2_drawing"],
+      "default_weight": 1.2,
+      "required_inputs": ["blind_sheets", "overlay_diff_images", "part_catalog", "score_rubric"],
+      "forbidden_inputs": ["build_scripts", "answer_keys"],
+      "prompt_file": "contour.md",
+      "hard_veto_codes": ["MAJOR_SILHOUETTE_DRIFT", "MISSING_SIGNATURE_MASSING"],
+      "description": "Evaluates side-by-side silhouette alignment, aspect ratios, and macro/meso/micro visual rhythm against locked references."
+    },
+    {
+      "id": "physics",
+      "domain": "physics",
+      "stages": ["stage2_geometry", "stage3_simulation"],
+      "default_weight": 1.1,
+      "required_inputs": ["parts_json", "simulation_result", "cutaway_renders"],
+      "forbidden_inputs": ["build_scripts"],
+      "prompt_file": "physics.md",
+      "hard_veto_codes": ["UNSTABLE_CG_TIP_OVER", "LOAD_PATH_BREAK", "KINEMATIC_COLLISION"],
+      "description": "Reviews mass distribution, center-of-gravity stability, structural load paths, and articulated kinematic envelopes."
+    },
+    {
+      "id": "material",
+      "domain": "material",
+      "stages": ["stage4_lookdev"],
+      "default_weight": 1.0,
+      "required_inputs": ["material_renders", "closeup_renders", "part_catalog", "reference_images"],
+      "forbidden_inputs": ["build_scripts", "answer_keys"],
+      "prompt_file": "material.md",
+      "hard_veto_codes": ["UNASSIGNED_DEFAULT_SHADER", "PLASTIC_METAL_MISMATCH", "TEXTURE_SCALE_DISTORTION"],
+      "description": "Evaluates PBR material separation, metallic/roughness contrast, dielectric optics, and industrial finish plausibility."
+    },
+    {
+      "id": "lighting",
+      "domain": "lighting",
+      "stages": ["stage4_lookdev"],
+      "default_weight": 0.9,
+      "required_inputs": ["material_renders", "l2_5_qa_report", "reference_images"],
+      "forbidden_inputs": ["build_scripts", "answer_keys"],
+      "prompt_file": "lighting.md",
+      "hard_veto_codes": ["CRUSHED_BLACK_METAL_LOSS", "BLOWN_HIGHLIGHT_CLIPPING", "SUBJECT_BORDER_CLIPPING"],
+      "description": "Evaluates studio/environment illumination, metallic specular readability, rim separation, and exposure balance."
+    },
+    {
+      "id": "stress_fea",
+      "domain": "stress_fea",
+      "stages": ["stage3_simulation"],
+      "default_weight": 1.4,
+      "required_inputs": ["parts_json", "simulation_result", "stress_plots"],
+      "forbidden_inputs": ["build_scripts"],
+      "prompt_file": "stress_fea.md",
+      "hard_veto_codes": ["FOS_BELOW_TARGET", "MAX_DEFLECTION_EXCEEDED", "SOLVER_DIVERGENCE"],
+      "description": "Audits real FEA von Mises stress, safety factor (FoS), deflection limits, and emits parametric wall/rib reinforcement patches."
+    },
+    {
+      "id": "render_pipeline",
+      "domain": "render_pipeline",
+      "stages": ["stage4_render_pipeline"],
+      "default_weight": 0.9,
+      "required_inputs": ["material_renders", "l2_5_qa_report", "delivery_metrics"],
+      "forbidden_inputs": ["build_scripts"],
+      "prompt_file": "render_pipeline.md",
+      "hard_veto_codes": ["SEVERE_FIREFLY_OR_NOISE", "COLOR_MANAGEMENT_MISMATCH", "REALTIME_BUDGET_BREACH"],
+      "description": "Checks Cycles sampling cleanliness, denoising artifacts, shadow acne, and offline-to-WebGL material parity."
+    }
+  ]
+}

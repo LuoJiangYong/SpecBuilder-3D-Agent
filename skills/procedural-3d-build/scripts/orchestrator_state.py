@@ -804,16 +804,29 @@ def rewind_revision(
     }
 
 
+def load_reviewer_registry(registry_path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Load extensible decoupled reviewer plugin definitions from reviewers/registry.json."""
+    reg_file = registry_path or (Path(__file__).resolve().parents[1] / "reviewers" / "registry.json")
+    if not reg_file.is_file():
+        return {}
+    raw = json.loads(reg_file.read_text(encoding="utf-8"))
+    return {r["id"]: r for r in raw.get("reviewers", []) if isinstance(r, dict) and "id" in r}
+
+
 def build_context_envelope(
     *,
     role: str,
     parts_file: Path,
     out_dir: Path,
     section_id: str | None = None,
+    reviewer_id: str | None = None,
     blind_sheets_dir: Path | None = None,
     score_file: Path | None = None,
     blueprint_svg: Path | None = None,
+    drawing_svg: Path | None = None,
+    simulation_result: Path | None = None,
     reference_files: list[Path] | None = None,
+    extra_input_files: list[Path] | None = None,
 ) -> dict[str, Any]:
     """Create a physically isolated input directory containing ONLY role-permitted artifacts."""
     if role not in VALID_ROLES:
@@ -826,6 +839,94 @@ def build_context_envelope(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     copied: list[str] = []
+
+    if role == "reviewer":
+        if not reviewer_id:
+            return {"ok": False, "errors": [{"code": "MISSING_REVIEWER_ID", "message": "reviewer_id is required when role='reviewer'"}]}
+        reg = load_reviewer_registry()
+        rspec = reg.get(reviewer_id)
+        if rspec is None:
+            return {"ok": False, "errors": [{"code": "UNKNOWN_REVIEWER_ID", "message": f"Reviewer '{reviewer_id}' not found in reviewers/registry.json"}]}
+        req_inputs = set(rspec.get("required_inputs", []))
+        forb_inputs = set(rspec.get("forbidden_inputs", []))
+
+        # Copy reviewer plugin prompt & metadata manifest
+        reviewers_dir = Path(__file__).resolve().parents[1] / "reviewers"
+        prompt_src = reviewers_dir / rspec["prompt_file"]
+        if prompt_src.is_file():
+            shutil.copy2(prompt_src, out_dir / "REVIEWER_PROMPT.md")
+            copied.append("REVIEWER_PROMPT.md")
+        (out_dir / "reviewer_spec.json").write_text(json.dumps(rspec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        copied.append("reviewer_spec.json")
+
+        # Provide part_catalog when requested (never leaks .py build code)
+        if "part_catalog" in req_inputs:
+            part_catalog = [
+                {"section_id": s["id"], "part_id": p["id"], "name": p["name"], "material_id": p.get("material_id")}
+                for s in parts_data.get("sections", [])
+                for p in s.get("parts", [])
+            ]
+            (out_dir / "part_catalog.json").write_text(json.dumps(part_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            copied.append("part_catalog.json")
+
+        # Provide parts.json ONLY when explicitly required and not forbidden
+        if "parts_json" in req_inputs and "parts_json_internals" not in forb_inputs:
+            shutil.copy2(parts_file, out_dir / "parts.json")
+            copied.append("parts.json")
+
+        if score_file and score_file.is_file() and "score_rubric" in req_inputs:
+            shutil.copy2(score_file, out_dir / "SCORE.md")
+            copied.append("SCORE.md")
+
+        if blueprint_svg and blueprint_svg.is_file() and "blueprint_svg" in req_inputs:
+            shutil.copy2(blueprint_svg, out_dir / blueprint_svg.name)
+            copied.append(blueprint_svg.name)
+
+        if drawing_svg and drawing_svg.is_file() and "drawing_2d_svg" in req_inputs:
+            shutil.copy2(drawing_svg, out_dir / drawing_svg.name)
+            copied.append(drawing_svg.name)
+
+        if simulation_result and simulation_result.is_file() and "simulation_result" in req_inputs:
+            shutil.copy2(simulation_result, out_dir / simulation_result.name)
+            copied.append(simulation_result.name)
+
+        if blind_sheets_dir and blind_sheets_dir.is_dir():
+            for img in sorted(blind_sheets_dir.glob("*.png")):
+                # Enforce forbidden_inputs: never leak answer keys or .py files
+                if "answer_keys" in forb_inputs and "key" in img.name.lower():
+                    continue
+                shutil.copy2(img, out_dir / img.name)
+                copied.append(img.name)
+
+        for rf in reference_files or []:
+            if rf.is_file() and rf.suffix.lower() != ".py":
+                dst = out_dir / "references" / rf.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(rf, dst)
+                copied.append(f"references/{rf.name}")
+
+        for ef in extra_input_files or []:
+            if not ef.is_file():
+                continue
+            # Hard constitutional guard: never leak .py build scripts or answer key json into a reviewer envelope
+            if "build_scripts" in forb_inputs and ef.suffix.lower() == ".py":
+                continue
+            if "answer_keys" in forb_inputs and "key" in ef.name.lower():
+                continue
+            dst = out_dir / "inputs" / ef.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ef, dst)
+            copied.append(f"inputs/{ef.name}")
+
+        return {
+            "ok": True,
+            "role": role,
+            "reviewer_id": reviewer_id,
+            "domain": rspec["domain"],
+            "out_dir": str(out_dir),
+            "files": copied,
+            "errors": [],
+        }
 
     if role == "builder":
         if not section_id:
@@ -973,9 +1074,13 @@ def main(argv: list[str] | None = None) -> int:
     p_env.add_argument("--parts", type=Path, required=True)
     p_env.add_argument("--out-dir", type=Path, required=True)
     p_env.add_argument("--section-id", type=str, default=None)
+    p_env.add_argument("--reviewer", dest="reviewer_id", type=str, default=None, help="Reviewer plugin ID from reviewers/registry.json")
     p_env.add_argument("--blind-sheets-dir", type=Path, default=None)
     p_env.add_argument("--score-file", type=Path, default=None)
     p_env.add_argument("--blueprint-svg", type=Path, default=None)
+    p_env.add_argument("--drawing-svg", type=Path, default=None)
+    p_env.add_argument("--simulation-result", type=Path, default=None)
+    p_env.add_argument("--extra-inputs", nargs="*", type=Path, default=None)
 
     args = parser.parse_args(argv)
     if args.cmd == "init":
@@ -1062,9 +1167,13 @@ def main(argv: list[str] | None = None) -> int:
             parts_file=args.parts,
             out_dir=args.out_dir,
             section_id=args.section_id,
+            reviewer_id=args.reviewer_id,
             blind_sheets_dir=args.blind_sheets_dir,
             score_file=args.score_file,
             blueprint_svg=args.blueprint_svg,
+            drawing_svg=args.drawing_svg,
+            simulation_result=args.simulation_result,
+            extra_input_files=args.extra_inputs,
         )
 
     print(json.dumps(rep, ensure_ascii=False, indent=2))

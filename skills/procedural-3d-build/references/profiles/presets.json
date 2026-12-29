@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Executable domain profile presets for SpecBuilder-3D-Agent routing, L1/L2 tolerances, drawing scales, and default reviewer panels.",
+  "profiles": {
+    "mechanical_assembly": {
+      "asset_class": "mechanical_assembly",
+      "units": "meters",
+      "coordinate_system": { "up_axis": "+Z", "forward_axis": "+X", "handedness": "right" },
+      "default_interface_tolerance": 0.002,
+      "floating_tolerance": 0.004,
+      "default_triangle_budget": 80000,
+      "hero_triangle_budget": 180000,
+      "recommended_draw_calls": 48,
+      "min_fos_target": 1.5,
+      "default_reviewers": ["blueprint_cad", "geometry", "contour", "physics", "material"],
+      "profile_doc": "references/routing-options.md"
+    },
+    "consumer_electronics": {
+      "asset_class": "industrial_product",
+      "units": "millimeters",
+      "coordinate_system": { "up_axis": "+Z", "forward_axis": "+X", "handedness": "right" },
+      "default_interface_tolerance": 0.15,
+      "floating_tolerance": 0.4,
+      "default_triangle_budget": 45000,
+      "hero_triangle_budget": 120000,
+      "recommended_draw_calls": 32,
+      "min_fos_target": 1.3,
+      "default_reviewers": ["blueprint_cad", "geometry", "contour", "material", "lighting"],
+      "profile_doc": "references/profiles/consumer-electronics.md"
+    },
+    "computing_hardware": {
+      "asset_class": "industrial_product",
+      "units": "millimeters",
+      "coordinate_system": { "up_axis": "+Z", "forward_axis": "+X", "handedness": "right" },
+      "default_interface_tolerance": 0.2,
+      "floating_tolerance": 0.5,
+      "default_triangle_budget": 65000,
+      "hero_triangle_budget": 160000,
+      "recommended_draw_calls": 48,
+      "min_fos_target": 1.4,
+      "default_reviewers": ["blueprint_cad", "geometry", "contour", "physics", "material"],
+      "profile_doc": "references/profiles/computing-hardware.md"
+    },
+    "heavy_machinery": {
+      "asset_class": "mechanical_assembly",
+      "units": "meters",
+      "coordinate_system": { "up_axis": "+Z", "forward_axis": "+X", "handedness": "right" },
+      "default_interface_tolerance": 0.008,
+      "floating_tolerance": 0.02,
+      "default_triangle_budget": 140000,
+      "hero_triangle_budget": 320000,
+      "recommended_draw_calls": 80,
+      "min_fos_target": 2.0,
+      "default_reviewers": ["blueprint_cad", "geometry", "contour", "physics", "stress_fea", "material", "lighting"],
+      "profile_doc": "references/profiles/heavy-machinery.md"
+    },
+    "industrial_scene": {
+      "asset_class": "architectural",
+      "units": "meters",
+      "coordinate_system": { "up_axis": "+Z", "forward_axis": "+X", "handedness": "right" },
+      "default_interface_tolerance": 0.02,
+      "floating_tolerance": 0.05,
+      "default_triangle_budget": 250000,
+      "hero_triangle_budget": 500000,
+      "recommended_draw_calls": 120,
+      "min_fos_target": 1.5,
+      "default_reviewers": ["blueprint_cad", "contour", "physics", "lighting", "render_pipeline"],
+      "profile_doc": "references/profiles/industrial-scene.md"
+    },
+    "architectural_shell": {
+      "asset_class": "architectural",
+      "units": "meters",
+      "coordinate_system": { "up_axis": "+Z", "forward_axis": "+X", "handedness": "right" },
+      "default_interface_tolerance": 0.015,
+      "floating_tolerance": 0.03,
+      "default_triangle_budget": 120000,
+      "hero_triangle_budget": 280000,
+      "recommended_draw_calls": 64,
+      "min_fos_target": 2.0,
+      "default_reviewers": ["blueprint_cad", "geometry", "contour", "lighting"],
+      "profile_doc": "references/routing-options.md"
+    }
+  }
+}
