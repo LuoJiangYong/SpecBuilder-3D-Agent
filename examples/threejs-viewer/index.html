@@ -2696,7 +2696,11 @@
         const resolvedD = (bridgeState && bridgeState.resolved_datums) || {};
         for (const d of datums) {
           const dLabel = formatIdentifierZh(d.id, d.label);
-          const valStr = resolvedD[d.id] !== undefined ? `${Number(resolvedD[d.id]).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : '曲线'));
+          const rd = resolvedD[d.id];
+          const numVal = (rd && typeof rd === 'object' && typeof rd.evaluated_value === 'number')
+            ? rd.evaluated_value
+            : (typeof rd === 'number' ? rd : null);
+          const valStr = numVal !== null ? `${Number(numVal).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : '曲线'));
           rows.push(
             `<div class="wb-param-row"><span title="${d.id}" style="overflow:hidden;text-overflow:ellipsis;"><b>${dLabel}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${valStr}</span></div>`
           );
