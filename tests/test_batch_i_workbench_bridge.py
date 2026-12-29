@@ -293,6 +293,25 @@ class TestWorkbenchBridgeAndWb3Viewer(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
 
+    def test_build_pages_site_generates_drawings_bracket_glbs_and_valid_fea_reviews(self) -> None:
+        pages_mod = _load("bi_pages", REPO_ROOT / "scripts" / "build_pages_site.py")
+        rev_val = _load("bi_rev_val", REPO_ROOT / "contracts" / "validators" / "validate_engineering_review.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "_site"
+            rep = pages_mod.build_pages_site(out, fetch_releases=False, sync_showcase_svg=False)
+            self.assertTrue(rep["ok"], msg=rep)
+            self.assertTrue((out / "index.html").is_file())
+            self.assertEqual(len(rep["drawings_built"]), 7)
+            for rel_svg in rep["drawings_built"]:
+                self.assertIn("<svg", (out / rel_svg).read_text(encoding="utf-8"))
+            for glb_info in rep["bracket_glbs"]:
+                raw = Path(glb_info["path"]).read_bytes()
+                self.assertEqual(raw[:4], b"glTF")
+                self.assertGreater(len(raw), 500)
+            for rel_rev in rep["reviews_built"]:
+                issues, _ = rev_val.validate_engineering_review_data(json.loads((out / rel_rev).read_text(encoding="utf-8")))
+                self.assertEqual(issues, [], msg=issues)
+
 
 if __name__ == "__main__":
     unittest.main()

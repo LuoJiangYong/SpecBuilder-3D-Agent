@@ -808,6 +808,7 @@
     }
     .wb-live-pill.connected { display: inline-flex; align-items: center; gap: 4px; }
     .wb-live-pill.busy { background: #d97706; }
+    .wb-live-pill.sandbox { background: #0f766e; }
     .wb-param-edit {
       display: flex;
       flex-direction: column;
@@ -1096,6 +1097,7 @@
           <option value="crawler">04 · 极地指挥车 (8件)</option>
           <option value="base_scene">05 · 冰原基地场景 (16例)</option>
           <option value="jet_engine">06 · 涡扇发动机 v4.4 (10件)</option>
+          <option value="bracket_fea">07 · 悬臂支架 FEA 闭环 (B-Rep)</option>
         </select>
         <div class="preset-strip" id="preset-strip" title="切换界面主题预设">
           <button data-preset="sand" class="active">暖沙</button>
@@ -1104,6 +1106,7 @@
           <button data-preset="kinematics">运动</button>
           <button data-preset="night">极夜</button>
         </div>
+        <button id="btn-lang" class="wb-mini-btn" title="切换中英文界面 / Switch ZH-EN" style="padding:4px 7px;font-size:10px;white-space:nowrap;">EN</button>
         <div class="lab-telemetry-bar" id="lab-telemetry-bar">
           <span>完整性</span>
           <div class="led-blocks" id="led-blocks"></div>
@@ -1735,6 +1738,9 @@
     let currentReviewData = null;
     let currentSceneContract = null;
     let bridgeConnected = false;
+    let pagesSandboxMode = false;
+    let currentLang = 'zh';
+    let activeAssetKey = '';
     let bridgeState = null;
     let bridgeEventSource = null;
     const contractJointValues = new Map();
@@ -2636,34 +2642,40 @@
 
     function renderParamsAndBomPane() {
       const el = document.getElementById('wb-params-list');
+      const isEn = currentLang === 'en';
       if (!currentPartsSpec) {
-        el.innerHTML = '<span style="color:var(--ink-muted);">载入 parts.json v1.2 查看命名参数、共享基准与 BOM 清单。</span>';
+        el.innerHTML = isEn
+          ? '<span style="color:var(--ink-muted);">Load parts.json v1.2 to inspect parameters, datums &amp; BOM.</span>'
+          : '<span style="color:var(--ink-muted);">载入 parts.json v1.2 查看命名参数、共享基准与 BOM 清单。</span>';
         return;
       }
+      const isInteractive = bridgeConnected || pagesSandboxMode;
       const rows = [];
       const caps = (bridgeState && bridgeState.capabilities) || {};
       const params = currentPartsSpec.parameters || [];
-      if (bridgeConnected && (caps.can_rebuild || caps.can_simulate)) {
+      if (isInteractive && (caps.can_rebuild || caps.can_simulate)) {
         const rbBtn = caps.can_rebuild
-          ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRebuild()">重编 3D</button>` : '';
+          ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRebuild()">${isEn ? 'Rebuild 3D' : '重编 3D'}</button>` : '';
         const simBtn = caps.can_simulate
-          ? `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">运行 FEA</button>` : '';
+          ? `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">${isEn ? 'Run FEA' : '运行 FEA'}</button>` : '';
         const autoChk = caps.can_rebuild
           ? `<label style="display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:var(--ink-muted);cursor:pointer;">` +
-            `<input type="checkbox" ${autoRebuildEnabled ? 'checked' : ''} onchange="window.__SPECBUILDER_WB__.setAutoRebuild(this.checked)" />自动重编 3D</label>` : '';
+            `<input type="checkbox" ${autoRebuildEnabled ? 'checked' : ''} onchange="window.__SPECBUILDER_WB__.setAutoRebuild(this.checked)" />${isEn ? 'Auto-3D' : '自动重编 3D'}</label>` : '';
         rows.push(`<div class="wb-action-strip">${rbBtn}${simBtn}${autoChk}</div>`);
       }
       if (params.length > 0) {
         const hdr = bridgeConnected
-          ? '<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">实时参数调节（WB-3 已联动）</div>'
-          : '<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">命名参数列表（WB-1 只读）</div>';
+          ? `<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">${isEn ? 'LIVE PARAMETERS (WB-3 BRIDGE)' : '实时参数调节（WB-3 已联动）'}</div>`
+          : (pagesSandboxMode
+            ? `<div style="font-weight:700;color:#0f766e;margin-bottom:2px;">${isEn ? 'INTERACTIVE PARAMETERS (PAGES DEMO)' : '在线参数交互（Pages 沙箱）'}</div>`
+            : `<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">${isEn ? 'NAMED PARAMETERS (READ-ONLY)' : '命名参数列表（WB-1 只读）'}</div>`);
         rows.push(hdr);
         for (const p of params) {
           const isLocked = Boolean(p.locked);
-          const lockTag = isLocked ? '<span class="wb-badge locked">已锁定</span>' : '';
-          const pLabel = formatIdentifierZh(p.id, p.label);
+          const lockTag = isLocked ? `<span class="wb-badge locked">${isEn ? 'LOCKED' : '已锁定'}</span>` : '';
+          const pLabel = isEn ? p.id : formatIdentifierZh(p.id, p.label);
           const rng = (p.min !== undefined || p.max !== undefined) ? `[${p.min ?? '-'}..${p.max ?? '-'}]` : '';
-          if (bridgeConnected && (p.type === 'float' || p.type === 'int')) {
+          if (isInteractive && (p.type === 'float' || p.type === 'int')) {
             const pmin = p.min !== undefined ? p.min : 0;
             const pmax = p.max !== undefined ? p.max : Math.max(10, Number(p.value) * 2);
             const pstep = p.step !== undefined ? p.step : (p.type === 'int' ? 1 : 0.1);
@@ -2672,12 +2684,12 @@
               `<div class="wb-param-edit-top"><span title="${p.id}"><b>${pLabel}</b> ${lockTag}</span>` +
               `<span style="display:flex;gap:3px;align-items:center;flex-shrink:0;">` +
               `<b id="wb-pval-${p.id}">${p.value}</b>${p.unit || ''}` +
-              `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? '解锁' : '锁定'}</button>` +
+              `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? (isEn ? 'Unlock' : '解锁') : (isEn ? 'Lock' : '锁定')}</button>` +
               `</span></div>` +
               `<div class="wb-param-slider-row">` +
               `<input type="range" id="wb-pslider-${p.id}" min="${pmin}" max="${pmax}" step="${pstep}" value="${p.value}" ${isLocked ? 'disabled' : ''} ` +
               `oninput="document.getElementById('wb-pval-${p.id}').textContent=this.value" />` +
-              `<button class="wb-mini-btn accent-btn" ${isLocked ? 'disabled' : ''} onclick="window.__SPECBUILDER_WB__.bridgePatchParam('${p.id}')">应用</button>` +
+              `<button class="wb-mini-btn accent-btn" ${isLocked ? 'disabled' : ''} onclick="window.__SPECBUILDER_WB__.bridgePatchParam('${p.id}')">${isEn ? 'Apply' : '应用'}</button>` +
               `</div></div>`
             );
           } else {
@@ -2692,26 +2704,27 @@
       }
       const datums = currentPartsSpec.datums || [];
       if (datums.length > 0) {
-        rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">共享基准 (Shared Datums)</div>');
+        rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">${isEn ? 'SHARED DATUMS' : '共享基准 (Shared Datums)'}</div>`);
         const resolvedD = (bridgeState && bridgeState.resolved_datums) || {};
         for (const d of datums) {
-          const dLabel = formatIdentifierZh(d.id, d.label);
+          const dLabel = isEn ? d.id : formatIdentifierZh(d.id, d.label);
           const rd = resolvedD[d.id];
           const numVal = (rd && typeof rd === 'object' && typeof rd.evaluated_value === 'number')
             ? rd.evaluated_value
             : (typeof rd === 'number' ? rd : null);
-          const valStr = numVal !== null ? `${Number(numVal).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : '曲线'));
+          const valStr = numVal !== null ? `${Number(numVal).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : (isEn ? 'curve' : '曲线')));
           rows.push(
             `<div class="wb-param-row"><span title="${d.id}" style="overflow:hidden;text-overflow:ellipsis;"><b>${dLabel}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${valStr}</span></div>`
           );
         }
       }
       const secs = currentPartsSpec.sections || [];
-      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">零件清单 BOM (${secs.reduce((a, s) => a + (s.parts || []).length, 0)} 件)</div>`);
+      const totalParts = secs.reduce((a, s) => a + (s.parts || []).length, 0);
+      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">${isEn ? `BOM (${totalParts} PARTS)` : `零件清单 BOM (${totalParts} 件)`}</div>`);
       for (const s of secs) {
         for (const p of (s.parts || [])) {
-          const partLabel = formatIdentifierZh(p.id, /[^\x00-\x7F]/.test(p.name || '') ? p.name : null);
-          const matLabel = formatIdentifierZh(p.material_id);
+          const partLabel = isEn ? p.id : formatIdentifierZh(p.id, /[^\x00-\x7F]/.test(p.name || '') ? p.name : null);
+          const matLabel = isEn ? p.material_id : formatIdentifierZh(p.material_id);
           rows.push(
             `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${p.id}')">` +
             `<span title="${p.id}" style="overflow:hidden;text-overflow:ellipsis;"><b>${partLabel}</b></span><span title="${p.material_id}" style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${matLabel}</span></div>`
@@ -2735,39 +2748,43 @@
     function applyReviewReport(rev, autoSwitch = false) {
       currentReviewData = rev;
       const el = document.getElementById('wb-review-list');
+      const isEn = currentLang === 'en';
       if (!rev) {
-        el.innerHTML = '<span style="color:var(--ink-muted);">尚未载入评审结果 (engineering-review.json)。</span>';
+        el.innerHTML = isEn
+          ? '<span style="color:var(--ink-muted);">No engineering-review.json loaded. Select asset 07 (Cantilever Bracket FEA) to inspect a real CalculiX closed loop.</span>'
+          : '<span style="color:var(--ink-muted);">当前资产未载入评审 JSON；切换资产「07 · 悬臂支架 FEA 闭环」即可在线体验真实 CalculiX 应力反改闭环。</span>';
         overlayPinSvg.innerHTML = '';
         return;
       }
+      const isInteractive = bridgeConnected || pagesSandboxMode;
       const caps = (bridgeState && bridgeState.capabilities) || {};
       const vcls = rev.verdict === 'PASS' ? 'pass' : (rev.verdict === 'HARD_VETO' ? 'veto' : 'revise');
-      const verdictTxt = VERDICT_ZH[rev.verdict] || rev.verdict;
-      const domainTxt = DOMAIN_ZH[rev.domain] || rev.domain || '综合评审';
+      const verdictTxt = isEn ? rev.verdict : (VERDICT_ZH[rev.verdict] || rev.verdict);
+      const domainTxt = isEn ? (rev.domain || 'review') : (DOMAIN_ZH[rev.domain] || rev.domain || '综合评审');
       const rows = [];
-      if (bridgeConnected && caps.can_simulate) {
+      if (isInteractive && caps.can_simulate) {
         rows.push(
           `<div class="wb-action-strip">` +
-          `<button class="wb-mini-btn accent-btn" style="flex:1;" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">重新运行真实 FEA 仿真</button>` +
+          `<button class="wb-mini-btn accent-btn" style="flex:1;" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">${isEn ? 'Re-Run Real FEA Simulation' : '重新运行真实 FEA 仿真'}</button>` +
           `</div>`
         );
       }
       rows.push(
-        `<div class="wb-param-row"><span><b>${domainTxt}</b> · 第 ${rev.round || 1} 轮</span><span><span class="wb-badge ${vcls}">${verdictTxt}</span> <b>${rev.overall_score ?? '-'}/10</b></span></div>`
+        `<div class="wb-param-row"><span><b>${domainTxt}</b> · ${isEn ? `R${rev.round || 1}` : `第 ${rev.round || 1} 轮`}</span><span><span class="wb-badge ${vcls}">${verdictTxt}</span> <b>${rev.overall_score ?? '-'}/10</b></span></div>`
       );
       for (const hv of (rev.hard_vetoes || [])) {
-        rows.push(`<div class="wb-param-row" style="border-color:#dc2626;"><span><b style="color:#dc2626;">硬否决 VETO：${hv.code}</b><br>${hv.message}</span></div>`);
+        rows.push(`<div class="wb-param-row" style="border-color:#dc2626;"><span><b style="color:#dc2626;">${isEn ? `VETO: ${hv.code}` : `硬否决 VETO：${hv.code}`}</b><br>${hv.message}</span></div>`);
       }
       const dPatches = Array.isArray(rev.design_patches) ? rev.design_patches : [];
       if (dPatches.length > 0) {
-        rows.push('<div style="font-weight:700;color:#16a34a;margin-top:2px;">推荐设计反改补丁 (Design Patches)</div>');
+        rows.push(`<div style="font-weight:700;color:#16a34a;margin-top:2px;">${isEn ? 'RECOMMENDED DESIGN PATCHES' : '推荐设计反改补丁 (Design Patches)'}</div>`);
         dPatches.forEach((dp, idx) => {
-          const btnHtml = bridgeConnected
-            ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeApplyReviewPatch(${idx})">应用并重编 3D</button>`
-            : '<span class="wb-badge scale">离线只读</span>';
+          const btnHtml = isInteractive
+            ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeApplyReviewPatch(${idx})">${isEn ? 'Apply &amp; Rebuild' : '应用并重编 3D'}</button>`
+            : `<span class="wb-badge scale">${isEn ? 'OFFLINE' : '离线只读'}</span>`;
           rows.push(
             `<div class="wb-param-edit" style="border-color:#16a34a;">` +
-            `<div class="wb-param-edit-top"><span title="${dp.target_param}"><b>${paramDisplayLabel(dp.target_param)}</b> → <b>${dp.new_value}</b></span>${btnHtml}</div>` +
+            `<div class="wb-param-edit-top"><span title="${dp.target_param}"><b>${isEn ? dp.target_param : paramDisplayLabel(dp.target_param)}</b> → <b>${dp.new_value}</b></span>${btnHtml}</div>` +
             `<div style="color:var(--ink-muted);font-size:9px;">${dp.rationale || dp.patch_id || ''}</div>` +
             `</div>`
           );
@@ -2777,19 +2794,19 @@
         const valStr = ov.value !== undefined ? `${ov.value} ${ov.unit || ''}` : '';
         rows.push(
           `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${ov.part_id || ''}')">` +
-          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:9px;">热点标注 · ${ov.part_id || '全局'}</span></span>` +
+          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:9px;">${isEn ? 'Hotspot' : '热点标注'} · ${ov.part_id || (isEn ? 'global' : '全局')}</span></span>` +
           `<span style="font-weight:700;white-space:nowrap;">${valStr}</span></div>`
         );
       }
       for (const sf of (rev.spatial_findings || [])) {
         rows.push(
           `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${sf.part_id || ''}')">` +
-          `<span><b>${sf.part_id || '缺陷发现'}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:9px;">${sf.observation}</span></span></div>`
+          `<span><b>${sf.part_id || (isEn ? 'finding' : '缺陷发现')}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:9px;">${sf.observation}</span></span></div>`
         );
       }
       el.innerHTML = rows.join('');
       if (currentAssetKind === 'generic_contract') {
-        const scoreNum = rev.verdict === 'PASS' ? '通过' : (rev.verdict === 'HARD_VETO' ? '否决' : `${rev.overall_score ?? '-'}`);
+        const scoreNum = rev.verdict === 'PASS' ? (isEn ? 'PASS' : '通过') : (rev.verdict === 'HARD_VETO' ? (isEn ? 'VETO' : '否决') : `${rev.overall_score ?? '-'}`);
         document.getElementById('hero-kpi-num').textContent = scoreNum;
         document.getElementById('hero-kpi-unit').textContent = `${domainTxt} · ${rev.overall_score ?? '-'}/10`;
       }
@@ -3781,50 +3798,68 @@
     const ASSET_CATALOG = {
       sulawesi03: {
         pagesGlb: 'models/sulawesi03_planetary_engine.glb', pagesParts: 'contracts/planetary_engine_parts.json',
+        pagesSvg: 'drawings/sulawesi03_blueprint.svg', pagesReview: '',
         glb: 'sulawesi03_planetary_engine.glb', parts: 'planetary_engine_parts.json',
         altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_planetary_engine.glb', altParts: '/examples/planetary-engine/parts.json',
       },
       cn373: {
         pagesGlb: 'models/cn373_ore_hauler.glb', pagesParts: 'contracts/cn373_parts.json',
+        pagesSvg: 'drawings/cn373_blueprint.svg', pagesReview: '',
         glb: 'cn373_ore_hauler.glb', parts: 'cn373_parts.json',
         altGlb: '/output/planetary-engine-demo/05_web_glb/cn373_ore_hauler.glb', altParts: '/examples/cn373-ore-hauler/parts.json',
       },
       pylon: {
         pagesGlb: 'models/permafrost_relay_pylon.glb', pagesParts: 'contracts/pylon_parts.json',
+        pagesSvg: 'drawings/pylon_blueprint.svg', pagesReview: '',
         glb: 'permafrost_relay_pylon.glb', parts: 'pylon_parts.json',
         altGlb: '/output/planetary-engine-demo/05_web_glb/permafrost_relay_pylon.glb', altParts: '/examples/permafrost-relay-pylon/parts.json',
       },
       crawler: {
         pagesGlb: 'models/ueg_command_crawler.glb', pagesParts: 'contracts/crawler_parts.json',
+        pagesSvg: 'drawings/crawler_blueprint.svg', pagesReview: '',
         glb: 'ueg_command_crawler.glb', parts: 'crawler_parts.json',
         altGlb: '/output/planetary-engine-demo/05_web_glb/ueg_command_crawler.glb', altParts: '/examples/ueg-command-crawler/parts.json',
       },
       base_scene: {
         pagesGlb: 'models/sulawesi03_base_scene.glb', pagesParts: '',
+        pagesSvg: 'drawings/sulawesi03_blueprint.svg', pagesReview: '',
         glb: 'sulawesi03_base_scene.glb', parts: '',
         altGlb: '/output/planetary-engine-demo/05_web_glb/sulawesi03_base_scene.glb', altParts: '',
       },
       jet_engine: {
         pagesGlb: 'models/jet_engine_v4_baked.glb', pagesParts: 'contracts/jet_engine_parts.json',
+        pagesSvg: 'drawings/jet_engine_blueprint.svg', pagesReview: '',
         glb: 'jet_engine_v4_baked.glb', parts: 'jet_engine_parts.json',
         altGlb: '/output/jet-engine-demo/05_web_glb/jet_engine_v4_baked.glb', altParts: '/examples/jet-engine/parts.json',
       },
+      bracket_fea: {
+        pagesGlb: 'models/cantilever_bracket_rev0.glb', pagesParts: 'contracts/cantilever_bracket_rev0_parts.json',
+        pagesSvg: 'drawings/cantilever_bracket_rev0.svg', pagesReview: 'reviews/cantilever_bracket_rev0_review.json',
+        pagesSvgRev1: 'drawings/cantilever_bracket_rev1.svg', pagesReviewRev1: 'reviews/cantilever_bracket_rev1_review.json',
+        glb: 'models/cantilever_bracket_rev0.glb', parts: 'contracts/cantilever_bracket_rev0_parts.json',
+        altGlb: '/output/wb-live-demo/cantilever_bracket.glb', altParts: '/examples/cantilever-bracket-brep/parts.json',
+      },
     };
 
-    const IS_LOOPBACK_BRIDGE =
-      window.location.hostname === '127.0.0.1' ||
-      window.location.hostname === 'localhost' ||
-      new URLSearchParams(window.location.search).get('bridge') === '1';
+    const IS_EXPLICIT_BRIDGE = new URLSearchParams(window.location.search).get('bridge') === '1';
+    const IS_LOCAL_HOST = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
     const IS_PAGES_HOST =
-      !IS_LOOPBACK_BRIDGE &&
+      !IS_EXPLICIT_BRIDGE &&
       (window.location.hostname.endsWith('github.io') || (!window.location.pathname.includes('05_web_glb') && !window.location.pathname.includes('examples/threejs-viewer')));
 
     function resolveAssetUrls(key) {
       const item = ASSET_CATALOG[key];
       if (!item) return null;
-      if (IS_PAGES_HOST) return { glb: item.pagesGlb, parts: item.pagesParts };
-      if (window.location.pathname.includes('05_web_glb')) return { glb: item.glb, parts: item.parts };
-      return { glb: item.altGlb, parts: item.altParts };
+      if (IS_PAGES_HOST) {
+        return {
+          glb: item.pagesGlb,
+          parts: item.pagesParts,
+          svg: item.pagesSvg || '',
+          review: item.pagesReview || '',
+        };
+      }
+      if (window.location.pathname.includes('05_web_glb')) return { glb: item.glb, parts: item.parts, svg: '', review: '' };
+      return { glb: item.altGlb, parts: item.altParts, svg: item.pagesSvg || '', review: item.pagesReview || '' };
     }
 
     let physicsBundle = null;
@@ -3850,16 +3885,40 @@
       document.getElementById('ph-joints').textContent = `${okCount}/${sweeps.length} CLEAR`;
     }
 
-    document.getElementById('asset-switcher').addEventListener('change', async (ev) => {
-      const key = ev.target.value;
+    async function loadCatalogAsset(key) {
       const resolved = resolveAssetUrls(key);
       if (!resolved) return;
+      activeAssetKey = key;
       stopTour();
+      applyReviewReport(null, false);
       if (resolved.parts) {
-        fetch(resolved.parts).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
+        try {
+          const r = await fetch(resolved.parts);
+          if (r.ok) {
+            const d = await r.json();
+            applyPartsContract(d);
+            if (!bridgeConnected) initPagesSandboxForContract(d, key);
+          }
+        } catch (_) {}
+      }
+      if (resolved.svg) {
+        fetch(resolved.svg).then((r) => (r.ok ? r.text() : null)).then((txt) => {
+          if (txt && txt.includes('<svg')) {
+            document.getElementById('cad-svg-host').innerHTML = txt;
+          }
+        }).catch(() => {});
+      }
+      if (resolved.review) {
+        fetch(resolved.review).then((r) => (r.ok ? r.json() : null)).then((rv) => {
+          if (rv && rv.criteria_scores) applyReviewReport(rv, key === 'bracket_fea');
+        }).catch(() => {});
       }
       loadGlbUrl(resolved.glb, resolved.glb.split('/').pop());
       updatePhysicsStrip(key);
+    }
+
+    document.getElementById('asset-switcher').addEventListener('change', (ev) => {
+      if (ev.target.value) loadCatalogAsset(ev.target.value);
     });
 
     // =========================================================================
@@ -3935,38 +3994,297 @@
     animate();
 
     // =========================================================================
-    // 7C. WB-2/3 LIVE BRIDGE CLIENT (HTTP JSON + SSE HOT-RELOAD & REWIND)
+    // 7C. WB-3 LIVE BRIDGE + GITHUB PAGES INTERACTIVE SANDBOX + ZH/EN I18N
     // =========================================================================
+    function computeSandboxDatums(partsObj) {
+      const pmap = {};
+      for (const p of (partsObj.parameters || [])) {
+        if (p && p.id !== undefined) pmap[p.id] = Number(p.value);
+      }
+      const out = {};
+      for (const d of (partsObj.datums || [])) {
+        if (!d || !d.id) continue;
+        if (d.id === 'root_section_modulus_mm3' && pmap.beam_width_mm && pmap.beam_thickness_mm) {
+          out[d.id] = { id: d.id, kind: d.kind, evaluated_value: (pmap.beam_width_mm * pmap.beam_thickness_mm * pmap.beam_thickness_mm) / 6.0 };
+        }
+      }
+      return out;
+    }
+
+    function rebuildBracketInBrowser(partsObj, preserveCamera = true) {
+      if (!partsObj) return;
+      const pmap = {};
+      for (const p of (partsObj.parameters || [])) {
+        if (p && p.id) pmap[p.id] = Number(p.value);
+      }
+      const beamLen = (pmap.beam_length_mm ?? 100) / 1000;
+      const beamW = (pmap.beam_width_mm ?? 30) / 1000;
+      const beamT = (pmap.beam_thickness_mm ?? 4) / 1000;
+      const flangeT = (pmap.flange_thickness_mm ?? 10) / 1000;
+      const flangeH = (pmap.flange_height_mm ?? 45) / 1000;
+
+      const savedCamPos = preserveCamera ? camera.position.clone() : null;
+      const savedTarget = preserveCamera ? controls.target.clone() : null;
+
+      if (currentRoot) scene.remove(currentRoot);
+      basePositions.clear(); baseRotations.clear(); baseQuaternions.clear();
+      originalEmissives.clear(); originalMaterialProps.clear();
+
+      const grp = new THREE.Group();
+      grp.name = 'cantilever_bracket_brep';
+      const mkBox = (name, w, h, d, cx, cy, cz, hex) => {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mat = new THREE.MeshStandardMaterial({ name: `${name}_al_6061_t6`, color: hex, metalness: 0.84, roughness: 0.30 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = name;
+        mesh.position.set(cx, cy, cz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        basePositions.set(mesh.uuid, mesh.position.clone());
+        baseRotations.set(mesh.uuid, mesh.rotation.clone());
+        baseQuaternions.set(mesh.uuid, mesh.quaternion.clone());
+        originalMaterialProps.set(mesh.uuid, { opacity: 1.0, transparent: false, roughness: 0.30, metalness: 0.84, hasNativeBump: false });
+        return mesh;
+      };
+      grp.add(mkBox('wall_mount_flange', flangeT, flangeH, beamW, flangeT * 0.5, flangeH * 0.5, 0, 0xa4b0bd));
+      grp.add(mkBox('cantilever_beam_body', beamLen, beamT, beamW, flangeT + beamLen * 0.5, beamT * 0.5, 0, 0xc4d0dc));
+
+      currentRoot = grp;
+      currentAssetKind = 'generic_contract';
+      scene.add(currentRoot);
+      buildTreeUI(currentRoot);
+      rebuildCalloutTargets();
+      render2DSchematic();
+      renderSiteMap();
+      renderElevationProfile();
+      applyExplosion(Number(explodeSlider.value) / 100);
+      applyShadingModes();
+      applyLookDevMaterials();
+      if (preserveCamera && savedCamPos && savedTarget) {
+        camera.position.copy(savedCamPos);
+        controls.target.copy(savedTarget);
+        controls.update();
+      } else {
+        setCameraPreset('hero');
+      }
+    }
+
+    function initPagesSandboxForContract(spec, assetKey = '') {
+      if (bridgeConnected || !spec) return;
+      pagesSandboxMode = true;
+      const cloned = JSON.parse(JSON.stringify(spec));
+      const isBracket = assetKey === 'bracket_fea' || String(spec.project_id || '').includes('cantilever_bracket');
+      bridgeState = {
+        ok: true,
+        bridge_version: '4.1-pages-sandbox',
+        project_id: cloned.project_id || '',
+        current_revision: 'rev_0000',
+        parts: cloned,
+        resolved_datums: computeSandboxDatums(cloned),
+        revisions: [{ revision_id: 'rev_0000', reason: currentLang === 'en' ? 'initial_contract' : '初始契约快照', parts: JSON.parse(JSON.stringify(cloned)) }],
+        loops: {
+          L0_VISUAL_LOCK: { gate_mode: 'manual_gate', approved: true },
+          L1_BLUEPRINT: { gate_mode: 'manual_gate', approved: true },
+          L2_MODEL_DRAWING: { gate_mode: 'manual_gate', approved: false },
+          L3_SIM_REVISE: { gate_mode: 'auto_until_pass', approved: false },
+          L4_LOOKDEV_RENDER: { gate_mode: 'manual_gate', approved: false },
+        },
+        enabled_reviewers: {
+          concept_art: true, cross_view: true, blueprint_cad: true, geometry: true, contour: true,
+          physics: true, material: true, lighting: true, stress_fea: true, render_pipeline: true,
+        },
+        capabilities: { can_rebuild: isBracket, can_simulate: isBracket },
+        job_status: { busy: false },
+      };
+      updateBridgePill();
+      renderParamsAndBomPane();
+      renderLoopsAndRevisionsPane();
+      if (currentReviewData) applyReviewReport(currentReviewData, false);
+    }
+
+    async function pagesSandboxSyncBlueprintForBracket(partsObj) {
+      const item = ASSET_CATALOG.bracket_fea;
+      if (!item) return;
+      const thick = Number((partsObj.parameters || []).find((p) => p.id === 'beam_thickness_mm')?.value ?? 4);
+      const svgUrl = thick >= 14.0 ? item.pagesSvgRev1 : item.pagesSvg;
+      if (!svgUrl) return;
+      fetch(svgUrl).then((r) => (r.ok ? r.text() : null)).then((txt) => {
+        if (txt && txt.includes('<svg')) document.getElementById('cad-svg-host').innerHTML = txt;
+      }).catch(() => {});
+    }
+
+    async function pagesSandboxApplyPatch(patches, reason = 'pages_edit') {
+      if (!bridgeState || !bridgeState.parts) return { ok: false };
+      const nextParts = JSON.parse(JSON.stringify(bridgeState.parts));
+      for (const dp of patches) {
+        const param = (nextParts.parameters || []).find((p) => p.id === dp.target_param);
+        if (!param) continue;
+        if (param.locked) {
+          showToast(currentLang === 'en'
+            ? `Blocked: '${param.id}' is LOCKED. Unlock it first.`
+            : `操作被拦截：参数「${formatIdentifierZh(param.id, param.label)}」已锁定，请先解锁`, 'warn', 4200);
+          return { ok: false };
+        }
+        const v = Number(dp.new_value);
+        if (param.min !== undefined && v < param.min) {
+          showToast(currentLang === 'en' ? `Out of range: ${v} < ${param.min}` : `数值越界：${v} < 下限 ${param.min}`, 'err');
+          return { ok: false };
+        }
+        if (param.max !== undefined && v > param.max) {
+          showToast(currentLang === 'en' ? `Out of range: ${v} > ${param.max}` : `数值越界：${v} > 上限 ${param.max}`, 'err');
+          return { ok: false };
+        }
+        param.value = v;
+      }
+      const nextRev = `rev_${String(bridgeState.revisions.length).padStart(4, '0')}`;
+      bridgeState.current_revision = nextRev;
+      bridgeState.parts = nextParts;
+      bridgeState.resolved_datums = computeSandboxDatums(nextParts);
+      bridgeState.revisions.push({ revision_id: nextRev, reason, parts: JSON.parse(JSON.stringify(nextParts)) });
+      updateBridgePill();
+      applyPartsContract(nextParts);
+      renderLoopsAndRevisionsPane();
+      if (bridgeState.capabilities.can_rebuild && autoRebuildEnabled) {
+        rebuildBracketInBrowser(nextParts, true);
+        await pagesSandboxSyncBlueprintForBracket(nextParts);
+      }
+      showToast(currentLang === 'en'
+        ? `Pages Sandbox: applied ${nextRev} & updated 3D mesh`
+        : `Pages 沙箱已生成 ${nextRev} 并实时重编 3D 模型`, 'ok', 4200);
+      return { ok: true, revision_id: nextRev };
+    }
+
+    async function pagesSandboxSimulate() {
+      if (!bridgeState || !bridgeState.parts) return { ok: false };
+      const thick = Number((bridgeState.parts.parameters || []).find((p) => p.id === 'beam_thickness_mm')?.value ?? 4);
+      const item = ASSET_CATALOG.bracket_fea;
+      const revUrl = thick >= 14.0 ? item.pagesReviewRev1 : item.pagesReview;
+      try {
+        const rr = await fetch(revUrl);
+        if (rr.ok) {
+          const rv = await rr.json();
+          applyReviewReport(rv, true);
+          showToast(
+            thick >= 14.0
+              ? (currentLang === 'en'
+                ? 'Pages Real-Data Replay: PASS (120.24 MPa, FoS 2.30) · Run local workbench_bridge.py for live CalculiX solve'
+                : 'Pages 实测回放：通过 PASS（120.24 MPa · FoS 2.30）｜本地启动 workbench_bridge.py 可真机实时求解')
+              : (currentLang === 'en'
+                ? 'Pages Real-Data Replay: HARD_VETO (1405.89 MPa, FoS 0.20) · Click Apply & Rebuild to reinforce to 15 mm'
+                : 'Pages 实测回放：一票否决 HARD_VETO（1405.89 MPa · FoS 0.20）｜点击「应用并重编 3D」加厚至 15 mm'),
+            thick >= 14.0 ? 'ok' : 'warn',
+            5800
+          );
+          return { ok: true };
+        }
+      } catch (_) {}
+      return { ok: false };
+    }
+
+    async function pagesSandboxRewind(revId) {
+      if (!bridgeState) return { ok: false };
+      const snap = (bridgeState.revisions || []).find((r) => r.revision_id === revId);
+      if (!snap || !snap.parts) return { ok: false };
+      const restored = JSON.parse(JSON.stringify(snap.parts));
+      bridgeState.current_revision = revId;
+      bridgeState.parts = restored;
+      bridgeState.resolved_datums = computeSandboxDatums(restored);
+      updateBridgePill();
+      applyPartsContract(restored);
+      renderLoopsAndRevisionsPane();
+      if (bridgeState.capabilities.can_rebuild && autoRebuildEnabled) {
+        rebuildBracketInBrowser(restored, true);
+        await pagesSandboxSyncBlueprintForBracket(restored);
+      }
+      showToast(currentLang === 'en' ? `Rewound to ${revId} & synced 3D model` : `已时光机回滚至 ${revId} 并同步 3D 几何`, 'ok');
+      return { ok: true };
+    }
+
+    function applyUiLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'zh';
+      const isEn = currentLang === 'en';
+      const btn = document.getElementById('btn-lang');
+      if (btn) btn.textContent = isEn ? '中文' : 'EN';
+      const presetMap = isEn
+        ? { sand: 'Sand', monograph: 'Mono', lab: 'Lab', kinematics: 'Kin', night: 'Night' }
+        : { sand: '暖沙', monograph: '图鉴', lab: '蓝图', kinematics: '运动', night: '极夜' };
+      document.querySelectorAll('#preset-strip button').forEach((b) => { if (presetMap[b.dataset.preset]) b.textContent = presetMap[b.dataset.preset]; });
+      const camMap = isEn
+        ? { hero: 'Hero', elevation: 'Elev', side: 'Side', crown: 'Crown', shoulder: 'Shoulder', top: 'Plan' }
+        : { hero: '主视', elevation: '正视', side: '侧视', crown: '顶视', shoulder: '肩部', top: '平面' };
+      document.querySelectorAll('.cam-strip button[data-cam]').forEach((b) => { if (camMap[b.dataset.cam]) b.textContent = camMap[b.dataset.cam]; });
+      const tabMap = isEn
+        ? { plan: 'Plan', cad: 'SVG', params: 'Params', look: 'Look', review: 'Review', loops: 'Loops' }
+        : { plan: '平面', cad: '蓝图', params: '参数', look: '光影', review: '评审', loops: '闭环' };
+      document.querySelectorAll('#wb-tab-bar button').forEach((b) => { if (tabMap[b.dataset.tab]) b.textContent = tabMap[b.dataset.tab]; });
+      const shadeMap = isEn
+        ? { solid: 'Solid', glass: 'Glass', ghost: 'Ghost', wire: 'Wire' }
+        : { solid: '实体', glass: '透视', ghost: '线框壳', wire: '纯线框' };
+      document.querySelectorAll('#shading-strip button').forEach((b) => { if (shadeMap[b.dataset.shade]) b.textContent = shadeMap[b.dataset.shade]; });
+
+      const setTxt = (id, zh, en) => { const el = document.getElementById(id); if (el) el.textContent = isEn ? en : zh; };
+      setTxt('btn-tour', '自动漫游', 'Auto Tour');
+      setTxt('btn-callouts', '引线标注', 'Callouts');
+      setTxt('btn-pins', '热点 Pin', 'Pins');
+      setTxt('btn-orbit', '自动旋转', 'Orbit');
+      setTxt('btn-reset', '重置', 'Reset');
+      setTxt('btn-svg-expand', '放大查看 2D 工程图', 'Expand 2D Drawing');
+      setTxt('btn-ld-save', '保存', 'Save');
+      setTxt('btn-ld-reset', '重置', 'Reset');
+      setTxt('btn-isolate', '孤立', 'Isolate');
+      setTxt('btn-show-all', '全部', 'All');
+      const searchEl = document.getElementById('tree-search');
+      if (searchEl) searchEl.placeholder = isEn ? 'Filter section or part_id...' : '搜索分组或部件 part_id...';
+      const shBtn = document.getElementById('btn-shadows');
+      if (shBtn) shBtn.textContent = isEn ? (shadowsOn ? 'Shadow: ON' : 'Shadow: OFF') : (shadowsOn ? '阴影：开' : '阴影：关');
+      const igBtn = document.getElementById('btn-ignition');
+      if (igBtn) igBtn.textContent = isEn ? (ignitionOn ? 'Ignition: ON' : 'Ignition: OFF') : (ignitionOn ? '点火：开' : '点火：关');
+      syncLookDevUi();
+      updateBridgePill();
+      renderParamsAndBomPane();
+      renderLoopsAndRevisionsPane();
+      if (currentReviewData) applyReviewReport(currentReviewData, false);
+    }
+    document.getElementById('btn-lang').addEventListener('click', () => {
+      applyUiLanguage(currentLang === 'zh' ? 'en' : 'zh');
+      showToast(currentLang === 'en' ? 'Switched UI language to English' : '已切换为中文无衬线界面', 'ok', 2200);
+    });
+
     function renderLoopsAndRevisionsPane() {
       const el = document.getElementById('wb-loops-list');
-      if (!bridgeConnected || !bridgeState) {
-        el.innerHTML = '<span style="color:var(--ink-muted);">连接本地 workbench_bridge.py (?bridge=1) 控制 5-Loop 门禁与 rev_N 版本回滚。</span>';
+      const isEn = currentLang === 'en';
+      if ((!bridgeConnected && !pagesSandboxMode) || !bridgeState) {
+        el.innerHTML = isEn
+          ? '<span style="color:var(--ink-muted);">Connect local workbench_bridge.py (?bridge=1) or select a contract asset for 5-Loop gate control &amp; rewind.</span>'
+          : '<span style="color:var(--ink-muted);">连接本地 workbench_bridge.py (?bridge=1) 或切换契约资产，即可体验 5-Loop 门禁与 rev_N 版本回滚。</span>';
         return;
       }
       const rows = [];
       const revs = bridgeState.revisions || [];
-      rows.push('<div style="font-weight:700;color:#16a34a;">版本历史与时光机回滚 (Rewind)</div>');
-      const revOpts = revs.map((r) => `<option value="${r.revision_id}" ${r.revision_id === bridgeState.current_revision ? 'selected' : ''}>${r.revision_id} (${r.reason || '快照'})</option>`).join('');
+      rows.push(`<div style="font-weight:700;color:#16a34a;">${isEn ? 'REVISION HISTORY & TIME-TRAVEL REWIND' : '版本历史与时光机回滚 (Rewind)'}</div>`);
+      const revOpts = revs.map((r) => `<option value="${r.revision_id}" ${r.revision_id === bridgeState.current_revision ? 'selected' : ''}>${r.revision_id} (${r.reason || (isEn ? 'snap' : '快照')})</option>`).join('');
       rows.push(
         `<div class="wb-param-row"><select id="wb-rev-select" class="topbar-select" style="flex:1;">${revOpts}</select>` +
-        `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRewind(document.getElementById('wb-rev-select').value)">回滚版本</button></div>`
+        `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRewind(document.getElementById('wb-rev-select').value)">${isEn ? 'Rewind' : '回滚版本'}</button></div>`
       );
-      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">5 个用户可控 Loop 门禁</div>');
+      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">${isEn ? 'CONTROLLABLE 5-LOOP GATES' : '5 个用户可控 Loop 门禁'}</div>`);
       const modeZh = { manual_gate: '人工门禁', auto_until_pass: '自动循环', skip: '跳过' };
       for (const [lid, lcfg] of Object.entries(bridgeState.loops || {})) {
-        const badge = lcfg.approved ? '<span class="wb-badge pass">已批准</span>' : `<span class="wb-badge scale">${modeZh[lcfg.gate_mode] || lcfg.gate_mode}</span>`;
+        const badge = lcfg.approved
+          ? `<span class="wb-badge pass">${isEn ? 'APPROVED' : '已批准'}</span>`
+          : `<span class="wb-badge scale">${isEn ? lcfg.gate_mode : (modeZh[lcfg.gate_mode] || lcfg.gate_mode)}</span>`;
         rows.push(
-          `<div class="wb-param-row"><span><b>${LOOP_ZH[lid] || lid}</b><br>${badge}</span>` +
+          `<div class="wb-param-row"><span><b>${isEn ? lid : (LOOP_ZH[lid] || lid)}</b><br>${badge}</span>` +
           `<span style="display:flex;gap:3px;">` +
-          `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLoopAction('${lid}', '${lcfg.approved ? 'reopen' : 'approve'}')">${lcfg.approved ? '重开' : '批准'}</button>` +
+          `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLoopAction('${lid}', '${lcfg.approved ? 'reopen' : 'approve'}')">${lcfg.approved ? (isEn ? 'Reopen' : '重开') : (isEn ? 'Approve' : '批准')}</button>` +
           `</span></div>`
         );
       }
-      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">10 个独立多智能体评审插件</div>');
+      rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">${isEn ? '10 DECOUPLED REVIEWER PLUGINS' : '10 个独立多智能体评审插件'}</div>`);
       for (const [rid, en] of Object.entries(bridgeState.enabled_reviewers || {})) {
         rows.push(
-          `<div class="wb-param-row"><span><b>${DOMAIN_ZH[rid] || rid}</b> <span style="color:var(--ink-faint);font-size:8.5px;">${rid}</span></span>` +
-          `<button class="wb-mini-btn ${en ? 'active' : ''}" onclick="window.__SPECBUILDER_WB__.bridgeToggleReviewer('${rid}', ${!en})">${en ? '开启' : '关闭'}</button></div>`
+          `<div class="wb-param-row"><span><b>${isEn ? rid : (DOMAIN_ZH[rid] || rid)}</b> ${isEn ? '' : `<span style="color:var(--ink-faint);font-size:8.5px;">${rid}</span>`}</span>` +
+          `<button class="wb-mini-btn ${en ? 'active' : ''}" onclick="window.__SPECBUILDER_WB__.bridgeToggleReviewer('${rid}', ${!en})">${en ? (isEn ? 'ON' : '开启') : (isEn ? 'OFF' : '关闭')}</button></div>`
         );
       }
       el.innerHTML = rows.join('');
@@ -3974,17 +4292,25 @@
 
     function updateBridgePill() {
       const pill = document.getElementById('wb-live-pill');
-      if (!bridgeConnected || !bridgeState) return;
+      const isEn = currentLang === 'en';
+      if ((!bridgeConnected && !pagesSandboxMode) || !bridgeState) return;
       const busy = bridgeState.job_status && bridgeState.job_status.busy;
       const activeKind = busy && bridgeState.job_status.active_job ? bridgeState.job_status.active_job.kind : '';
       pill.classList.add('connected');
       pill.classList.toggle('busy', Boolean(busy));
+      pill.classList.toggle('sandbox', Boolean(pagesSandboxMode && !bridgeConnected));
       if (busy) {
         pill.textContent = activeKind === 'simulate'
-          ? `正在跑 FEA · ${bridgeState.current_revision}`
-          : `正在重编 3D · ${bridgeState.current_revision}`;
+          ? (isEn ? `RUNNING FEA · ${bridgeState.current_revision}` : `正在跑 FEA · ${bridgeState.current_revision}`)
+          : (isEn ? `REBUILDING 3D · ${bridgeState.current_revision}` : `正在重编 3D · ${bridgeState.current_revision}`);
+      } else if (pagesSandboxMode && !bridgeConnected) {
+        pill.textContent = isEn
+          ? `WB-3 PAGES DEMO · ${bridgeState.current_revision || 'rev_0000'}`
+          : `WB-3 PAGES 沙箱 · ${bridgeState.current_revision || 'rev_0000'}`;
       } else {
-        pill.textContent = `WB-3 实时联动 · ${bridgeState.current_revision || 'rev_0000'}`;
+        pill.textContent = isEn
+          ? `WB-3 LIVE · ${bridgeState.current_revision || 'rev_0000'}`
+          : `WB-3 实时联动 · ${bridgeState.current_revision || 'rev_0000'}`;
       }
     }
 
@@ -4134,22 +4460,34 @@
       setLookDev: (partial, applyLightPreset = false) => applyLookDevState(partial, applyLightPreset),
       bridgeSaveLookDev: async () => {
         if (!bridgeConnected) {
-          showToast('未连接本地工作台桥接，当前仅本地预览生效', 'warn');
+          showToast(currentLang === 'en' ? 'Look-Dev applied live in browser (run local bridge to persist to disk)' : '光影与微纹理已在浏览器实时生效（本地运行桥接可写入磁盘）', 'ok');
           return null;
         }
         return bridgePostJson('/api/lookdev', lookDevState, { toastOk: () => '光影与材质配置已保存至项目（.run_state/lookdev.json）' });
       },
       bridgeRebuild: async () => {
+        if (pagesSandboxMode && !bridgeConnected) {
+          if (bridgeState && bridgeState.parts) {
+            rebuildBracketInBrowser(bridgeState.parts, true);
+            await pagesSandboxSyncBlueprintForBracket(bridgeState.parts);
+            showToast(currentLang === 'en' ? 'Pages Sandbox: 3D mesh & blueprint synced' : 'Pages 沙箱：已按当前参数同步 3D 模型与 2D 蓝图', 'ok');
+          }
+          return { ok: true };
+        }
         showToast('正在触发 3D 实体重编...', 'warn', 8000);
         return bridgePostJson('/api/rebuild', { async: true, trigger: 'workbench_button' });
       },
       bridgeSimulate: async () => {
+        if (pagesSandboxMode && !bridgeConnected) return pagesSandboxSimulate();
         showToast('正在触发真实 FEA 应力仿真...', 'warn', 10000);
         return bridgePostJson('/api/simulate', { async: true, trigger: 'workbench_button' });
       },
       bridgePatchParam: async (paramId) => {
         const sl = document.getElementById(`wb-pslider-${paramId}`);
         if (!sl) return null;
+        if (pagesSandboxMode && !bridgeConnected) {
+          return pagesSandboxApplyPatch([{ patch_id: `pg_${paramId}`, target_param: paramId, operation: 'set', new_value: Number(sl.value) }], `slider_${paramId}`);
+        }
         const pName = paramDisplayLabel(paramId);
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
@@ -4167,6 +4505,9 @@
         const dPatches = (currentReviewData && Array.isArray(currentReviewData.design_patches)) ? currentReviewData.design_patches : [];
         const dp = dPatches[patchIdx];
         if (!dp) return null;
+        if (pagesSandboxMode && !bridgeConnected) {
+          return pagesSandboxApplyPatch([dp], `fea_patch_${dp.target_param}`);
+        }
         const pName = paramDisplayLabel(dp.target_param);
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild);
@@ -4180,10 +4521,22 @@
           toastOk: (d) => doRebuild ? `已应用补丁生成 ${d.revision_id}，正在重编 3D...` : `已应用补丁「${pName}」=${dp.new_value}（${d.revision_id}）`,
         });
       },
-      bridgeLockParam: async (paramId, locked) => bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }, {
-        toastOk: () => `参数「${paramDisplayLabel(paramId)}」${locked ? '已锁定' : '已解锁'}`,
-      }),
+      bridgeLockParam: async (paramId, locked) => {
+        if (pagesSandboxMode && !bridgeConnected && bridgeState && bridgeState.parts) {
+          const p = (bridgeState.parts.parameters || []).find((x) => x.id === paramId);
+          if (p) {
+            p.locked = Boolean(locked);
+            applyPartsContract(bridgeState.parts);
+            showToast(currentLang === 'en' ? `${paramId} ${locked ? 'LOCKED' : 'UNLOCKED'}` : `参数「${paramDisplayLabel(paramId)}」${locked ? '已锁定' : '已解锁'}`, 'ok');
+          }
+          return { ok: true };
+        }
+        return bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }, {
+          toastOk: () => `参数「${paramDisplayLabel(paramId)}」${locked ? '已锁定' : '已解锁'}`,
+        });
+      },
       bridgeRewind: async (revisionId) => {
+        if (pagesSandboxMode && !bridgeConnected) return pagesSandboxRewind(revisionId);
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
         if (doRebuild) showToast(`正在回滚至 ${revisionId} 并重编 3D...`, 'warn', 8000);
@@ -4191,12 +4544,29 @@
           toastOk: () => doRebuild ? `已回滚至 ${revisionId}，正在重编 3D 模型...` : `已回滚至 ${revisionId}`,
         });
       },
-      bridgeLoopAction: async (loopId, action, gateMode) => bridgePostJson('/api/loop', { loop_id: loopId, action, gate_mode: gateMode }, {
-        toastOk: () => `${LOOP_ZH[loopId] || loopId}：${action === 'approve' ? '已批准通过' : '已重新打开'}`,
-      }),
-      bridgeToggleReviewer: async (reviewerId, enabled) => bridgePostJson('/api/reviewer', { reviewer_id: reviewerId, enabled: Boolean(enabled) }, {
-        toastOk: () => `评审插件「${DOMAIN_ZH[reviewerId] || reviewerId}」：${enabled ? '已开启' : '已关闭'}`,
-      }),
+      bridgeLoopAction: async (loopId, action, gateMode) => {
+        if (pagesSandboxMode && !bridgeConnected && bridgeState && bridgeState.loops && bridgeState.loops[loopId]) {
+          bridgeState.loops[loopId].approved = (action === 'approve');
+          renderLoopsAndRevisionsPane();
+          showToast(currentLang === 'en' ? `${loopId}: ${action.toUpperCase()}` : `${LOOP_ZH[loopId] || loopId}：${action === 'approve' ? '已批准通过' : '已重新打开'}`, 'ok');
+          return { ok: true };
+        }
+        return bridgePostJson('/api/loop', { loop_id: loopId, action, gate_mode: gateMode }, {
+          toastOk: () => `${LOOP_ZH[loopId] || loopId}：${action === 'approve' ? '已批准通过' : '已重新打开'}`,
+        });
+      },
+      bridgeToggleReviewer: async (reviewerId, enabled) => {
+        if (pagesSandboxMode && !bridgeConnected && bridgeState && bridgeState.enabled_reviewers) {
+          bridgeState.enabled_reviewers[reviewerId] = Boolean(enabled);
+          renderLoopsAndRevisionsPane();
+          showToast(currentLang === 'en' ? `Reviewer ${reviewerId}: ${enabled ? 'ON' : 'OFF'}` : `评审插件「${DOMAIN_ZH[reviewerId] || reviewerId}」：${enabled ? '已开启' : '已关闭'}`, 'ok');
+          return { ok: true };
+        }
+        return bridgePostJson('/api/reviewer', { reviewer_id: reviewerId, enabled: Boolean(enabled) }, {
+          toastOk: () => `评审插件「${DOMAIN_ZH[reviewerId] || reviewerId}」：${enabled ? '已开启' : '已关闭'}`,
+        });
+      },
+      setLanguage: applyUiLanguage,
       setJointValue: (jointId, val) => {
         contractJointValues.set(jointId, Number(val));
         const inp = document.querySelector(`#contract-joints-container input[data-joint-id="${jointId}"]`);
@@ -4242,9 +4612,15 @@
     const resolvedInit = assetParam ? resolveAssetUrls(assetParam) : null;
     const modelParam = params.get('model') || (resolvedInit ? resolvedInit.glb : '');
     const partsParam = params.get('parts') || (resolvedInit ? resolvedInit.parts : '');
+    const blueprintParam = params.get('blueprint') || (resolvedInit ? resolvedInit.svg : '');
+    const reviewParam = params.get('review') || (resolvedInit ? resolvedInit.review : '');
 
+    if (params.get('lang') === 'en') {
+      applyUiLanguage('en');
+    }
     if (assetParam && document.getElementById('asset-switcher').querySelector(`option[value="${assetParam}"]`)) {
       document.getElementById('asset-switcher').value = assetParam;
+      activeAssetKey = assetParam;
     }
     if (physicsParam) {
       fetch(physicsParam).then((r) => (r.ok ? r.json() : null)).then((d) => {
@@ -4256,15 +4632,23 @@
       }).catch(() => {});
     }
     if (partsParam) {
-      fetch(partsParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyPartsContract(d); }).catch(() => {});
+      fetch(partsParam).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (d) {
+          applyPartsContract(d);
+          if (!bridgeConnected && !IS_EXPLICIT_BRIDGE) initPagesSandboxForContract(d, assetParam);
+        }
+      }).catch(() => {});
     }
-    const blueprintParam = params.get('blueprint');
     if (blueprintParam) {
-      fetch(blueprintParam).then((r) => (r.ok ? r.text() : null)).then((t) => { if (t) loadCadSvgText(t, blueprintParam.split('/').pop()); }).catch(() => {});
+      fetch(blueprintParam).then((r) => (r.ok ? r.text() : null)).then((t) => {
+        if (t && t.includes('<svg')) {
+          if (params.get('blueprint')) loadCadSvgText(t, blueprintParam.split('/').pop());
+          else document.getElementById('cad-svg-host').innerHTML = t;
+        }
+      }).catch(() => {});
     }
-    const reviewParam = params.get('review');
     if (reviewParam) {
-      fetch(reviewParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyReviewReport(d); }).catch(() => {});
+      fetch(reviewParam).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) applyReviewReport(d, assetParam === 'bracket_fea'); }).catch(() => {});
     }
     const sceneParam = params.get('scene');
     if (sceneParam) {
@@ -4273,8 +4657,15 @@
     if (modelParam) {
       loadGlbUrl(modelParam, modelParam.split('/').pop());
     }
-    if (params.get('bridge') === '1' || window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
-      connectLiveBridge();
+    if (IS_EXPLICIT_BRIDGE || IS_LOCAL_HOST) {
+      connectLiveBridge().then((connected) => {
+        if (!connected && currentPartsSpec && !pagesSandboxMode) {
+          initPagesSandboxForContract(currentPartsSpec, assetParam);
+        }
+      });
+    }
+    if (params.get('tab')) {
+      switchWbTab(params.get('tab'));
     }
     if (params.get('tour') === '1') {
       setTimeout(startTour, 1200);

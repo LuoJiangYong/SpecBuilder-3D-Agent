@@ -1,4 +1,4 @@
-name: Deploy Interactive 3D Viewer (GitHub Pages)
+name: Deploy Interactive 3D Workbench (GitHub Pages)
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
     paths:
       - "examples/threejs-viewer/**"
       - "examples/*/parts.json"
+      - "scripts/build_pages_site.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -28,28 +29,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble zero-Git-bloat static WebGL site
+      - name: Assemble zero-Git-bloat WB-3 Interactive Pages site
         env:
           RELEASE_PE: "https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.5.0-planetary-engine"
           RELEASE_JET: "https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.4.4-showcase"
         run: |
-          mkdir -p _site/models _site/contracts _site/data
-          touch _site/.nojekyll
+          # 1. Pure-stdlib assembly: WB-3 index.html, all 7 contracts, 7 2D CAD SVG blueprints,
+          #    Cantilever Bracket rev_0000/rev_0001 GLBs & real measured CalculiX FEA reviews
+          python scripts/build_pages_site.py --out-dir _site
 
-          # 1. Zero-build Three.js Viewer v3.1
-          cp examples/threejs-viewer/index.html _site/index.html
-
-          # 2. Pure JSON contracts (copied directly from Git)
-          cp examples/planetary-engine/parts.json _site/contracts/planetary_engine_parts.json
-          cp examples/cn373-ore-hauler/parts.json _site/contracts/cn373_parts.json
-          cp examples/permafrost-relay-pylon/parts.json _site/contracts/pylon_parts.json
-          cp examples/ueg-command-crawler/parts.json _site/contracts/crawler_parts.json
-          cp examples/jet-engine/parts.json _site/contracts/jet_engine_parts.json
-
-          # 3. Fetch verified .glb deliverables & physics summary from GitHub Releases (same-origin, zero CORS!)
+          # 2. Fetch verified flagship .glb deliverables & physics summary from GitHub Releases (same-origin, zero CORS)
           for f in \
             sulawesi03_planetary_engine.glb \
             cn373_ore_hauler.glb \
@@ -61,7 +58,7 @@ jobs:
           curl -fsSL --retry 3 "${RELEASE_PE}/physics_summary.json" -o "_site/data/physics_summary.json"
           curl -fsSL --retry 3 "${RELEASE_JET}/jet_engine_v4_baked.glb" -o "_site/models/jet_engine_v4_baked.glb"
 
-          ls -lh _site/ _site/models/ _site/contracts/ _site/data/
+          ls -lh _site/ _site/models/ _site/contracts/ _site/drawings/ _site/reviews/ _site/data/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
