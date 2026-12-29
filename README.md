@@ -7,7 +7,7 @@
 **English** · [简体中文](README.zh-CN.md) · **[🌐 Live Interactive 3D Viewer (GitHub Pages)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · [Viewer v3.1 Gallery](docs/showcase/VIEWER_GALLERY.md) · [Jet Engine Gallery](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
 
 [![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-119%2F119%20passing-brightgreen)](scripts/run_tests.py)
+[![Tests](https://img.shields.io/badge/tests-120%2F120%20passing-brightgreen)](scripts/run_tests.py)
 [![Python](https://img.shields.io/badge/python-3.11%2B%20stdlib--only-blue)](contracts/README.md)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20%7C%205.3%20headless-orange)](examples/README.md)
 [![Modal GPU](https://img.shields.io/badge/cloud%20GPU-Modal%20A10G%20%2F%20L4-purple)](skills/compute-render/adapters/modal.md)
@@ -154,7 +154,7 @@ Compatible with **Codex, Claude Code, Antigravity, Hermes**, and any standard `S
 git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
 cd SpecBuilder-3D-Agent
 
-# Run constitutional repo checks + all 119 unit, isolation, headless Blender & FEA tests
+# Run constitutional repo checks + all 120 unit, isolation, headless Blender & FEA tests
 python scripts/run_tests.py
 
 # Option 1 — Reproduce the Sulawesi 03 Planetary Engine 4-asset categorized archive + Viewer v4.0

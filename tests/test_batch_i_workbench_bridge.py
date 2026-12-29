@@ -1,4 +1,4 @@
-"""End-to-end HTTP + SSE tests for Batch I: pure-stdlib local Workbench Bridge & WB-2/3 v4.0 viewer."""
+"""End-to-end HTTP + SSE tests for Batch I / I+: pure-stdlib local Workbench Bridge & WB-3 v4.1 viewer."""
 
 from __future__ import annotations
 
@@ -41,23 +41,24 @@ def _http_json(url: str, *, method: str = "GET", payload: dict[str, Any] | None 
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with NO_PROXY_OPENER.open(req, timeout=10) as resp:
+        with NO_PROXY_OPENER.open(req, timeout=15) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         with exc:
             return exc.code, json.loads(exc.read().decode("utf-8"))
 
 
-def _http_text(url: str) -> tuple[int, str, str]:
+def _http_text(url: str, *, headers: dict[str, str] | None = None) -> tuple[int, str, str]:
+    req = urllib.request.Request(url, headers=headers or {})
     try:
-        with NO_PROXY_OPENER.open(url, timeout=10) as resp:
+        with NO_PROXY_OPENER.open(req, timeout=15) as resp:
             return resp.status, resp.headers.get("Content-Type", ""), resp.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         with exc:
             return exc.code, exc.headers.get("Content-Type", ""), exc.read().decode("utf-8")
 
 
-class TestWorkbenchBridgeAndWb23Viewer(unittest.TestCase):
+class TestWorkbenchBridgeAndWb3Viewer(unittest.TestCase):
     def test_workbench_bridge_live_patch_lock_loops_rewind_sse_and_security(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp) / "bracket"
@@ -76,26 +77,32 @@ class TestWorkbenchBridgeAndWb23Viewer(unittest.TestCase):
             t = threading.Thread(target=server.serve_forever, daemon=True)
             t.start()
             try:
-                # 1. Serves WB-2/3 viewer HTML at /
+                # 1. Serves WB-3 v4.1 viewer HTML at / with lighting, textures, closed-loop & SVG lightbox controls
                 st_html, ctype_html, html_body = _http_text(f"{base}/")
                 self.assertEqual(st_html, 200)
                 self.assertIn("text/html", ctype_html)
-                self.assertIn("Interactive Engineering Workbench v4.0 (WB-2/3)", html_body)
+                self.assertIn("Interactive Engineering Workbench v4.1 (WB-3)", html_body)
                 self.assertIn("connectLiveBridge", html_body)
+                self.assertIn("getProceduralTexturePack", html_body)
+                self.assertIn("bridgeApplyReviewPatch", html_body)
+                self.assertIn("svg-lightbox", html_body)
 
-                # 2. GET /api/state returns rev_0000, 5 params, 5 loops, and generated blueprint.svg
+                # 2. GET /api/state returns rev_0000, 5 params, 5 loops, lookdev defaults & blueprint.svg
                 st, state0 = _http_json(f"{base}/api/state")
                 self.assertEqual(st, 200)
+                self.assertEqual(state0["bridge_version"], "4.1-wb3")
                 self.assertEqual(state0["current_revision"], "rev_0000")
                 self.assertEqual(state0["resolved_parameters"]["beam_thickness_mm"], 4.0)
                 self.assertIn("blueprints/blueprint.svg", state0["artifacts"]["drawings"])
+                self.assertFalse(state0["capabilities"]["can_rebuild"])
+                self.assertEqual(state0["lookdev"]["lighting_preset"], "studio_soft")
 
                 st_svg0, ctype_svg, svg0 = _http_text(f"{base}/project/blueprints/blueprint.svg")
                 self.assertEqual(st_svg0, 200)
                 self.assertIn("svg", ctype_svg)
                 self.assertIn("<svg", svg0)
 
-                # 3. Lock beam_width_mm -> subsequent patch must be rejected with 409 PARAM_LOCKED
+                # 3. Lock beam_width_mm -> subsequent patch rejected with 409 PARAM_LOCKED
                 st_lk, rep_lk = _http_json(f"{base}/api/lock-param", method="POST", payload={"param_id": "beam_width_mm", "locked": True})
                 self.assertEqual(st_lk, 200)
                 self.assertIn("beam_width_mm", rep_lk["locked_params"])
@@ -108,7 +115,21 @@ class TestWorkbenchBridgeAndWb23Viewer(unittest.TestCase):
                 self.assertEqual(st_blk, 409)
                 self.assertEqual(rep_blk["errors"][0]["code"], "PARAM_LOCKED")
 
-                # 4. Live patch beam_thickness_mm 4.0 -> 12.0 creates rev_0001, computes DAG impact, hot-regenerates SVG
+                # 4. Security RCE guard: client-supplied shell command fields strictly rejected (400)
+                st_rce, rep_rce = _http_json(
+                    f"{base}/api/rebuild",
+                    method="POST",
+                    payload={"cmd": "echo pwned"},
+                )
+                self.assertEqual(st_rce, 400)
+                self.assertEqual(rep_rce["errors"][0]["code"], "UNTRUSTED_COMMAND_REJECTED")
+
+                # Without hook configured, /api/rebuild returns honest HOOK_NOT_CONFIGURED
+                st_nh, rep_nh = _http_json(f"{base}/api/rebuild", method="POST", payload={})
+                self.assertEqual(st_nh, 400)
+                self.assertEqual(rep_nh["errors"][0]["code"], "HOOK_NOT_CONFIGURED")
+
+                # 5. Live patch beam_thickness_mm 4.0 -> 12.0 creates rev_0001, computes DAG impact, hot-regenerates SVG
                 st_p, rep_p = _http_json(
                     f"{base}/api/patch",
                     method="POST",
@@ -123,7 +144,26 @@ class TestWorkbenchBridgeAndWb23Viewer(unittest.TestCase):
                 self.assertEqual(rep_p["state"]["resolved_parameters"]["beam_thickness_mm"], 12.0)
                 self.assertEqual(rep_p["dag_impact"]["impacted_parts"], ["cantilever_bracket_body"])
 
-                # 5. Approve Loop gate, set loop mode, and toggle reviewer plugin
+                # 6. Persist validated Look-Dev lighting & surface micro-texture settings
+                st_ld, rep_ld = _http_json(
+                    f"{base}/api/lookdev",
+                    method="POST",
+                    payload={
+                        "lighting_preset": "dramatic_rim",
+                        "texture_mode": "brushed_metal",
+                        "exposure": 1.25,
+                        "key_azimuth_deg": 120.0,
+                        "bump_strength": 0.55,
+                        "clearcoat": 0.4,
+                        "edge_creases": True,
+                    },
+                )
+                self.assertEqual(st_ld, 200, msg=rep_ld)
+                self.assertEqual(rep_ld["lookdev"]["lighting_preset"], "dramatic_rim")
+                self.assertEqual(rep_ld["lookdev"]["texture_mode"], "brushed_metal")
+                self.assertTrue(rep_ld["lookdev"]["edge_creases"])
+
+                # 7. Approve Loop gate, set loop mode, and toggle reviewer plugin
                 st_lp, rep_lp = _http_json(f"{base}/api/loop", method="POST", payload={"loop_id": "L1_BLUEPRINT", "action": "approve", "note": "looks good"})
                 self.assertEqual(st_lp, 200)
                 self.assertTrue(rep_lp["loop"]["approved"])
@@ -136,24 +176,119 @@ class TestWorkbenchBridgeAndWb23Viewer(unittest.TestCase):
                 self.assertEqual(st_rv, 200)
                 self.assertFalse(rep_rv["enabled_reviewers"]["lighting"])
 
-                # 6. Time-travel Rewind back to rev_0000 restores beam_thickness_mm == 4.0
+                # 8. Time-travel Rewind back to rev_0000 restores beam_thickness_mm == 4.0
                 st_rw, rep_rw = _http_json(f"{base}/api/rewind", method="POST", payload={"revision_id": "rev_0000"})
                 self.assertEqual(st_rw, 200, msg=rep_rw)
                 self.assertEqual(rep_rw["state"]["current_revision"], "rev_0000")
                 self.assertEqual(rep_rw["state"]["resolved_parameters"]["beam_thickness_mm"], 4.0)
 
-                # 7. SSE events stream contains all transitions
+                # 9. SSE events stream supports id: framing & Last-Event-ID incremental resume
                 st_ev, ctype_ev, ev_body = _http_text(f"{base}/api/events?once=1")
                 self.assertEqual(st_ev, 200)
                 self.assertIn("text/event-stream", ctype_ev)
+                self.assertIn("id: 1\n", ev_body)
                 self.assertIn("patch_applied", ev_body)
-                self.assertIn("gate_approved", ev_body)
+                self.assertIn("lookdev_updated", ev_body)
                 self.assertIn("revision_rewound", ev_body)
+                total_events = len(ctx.read_events_lines())
+                self.assertGreaterEqual(total_events, 4)
 
-                # 8. Path traversal strictly blocked with 403
+                # Resume from Last-Event-ID = total_events - 1 -> only the final event returned
+                st_res, _, res_body = _http_text(f"{base}/api/events?once=1", headers={"Last-Event-ID": str(total_events - 1)})
+                self.assertEqual(st_res, 200)
+                self.assertIn(f"id: {total_events}\n", res_body)
+                self.assertNotIn("id: 1\n", res_body)
+
+                # 10. Path traversal strictly blocked with 403
                 st_tr, _, tr_body = _http_text(f"{base}/project/../../AGENTS.md")
                 self.assertEqual(st_tr, 403)
                 self.assertIn("PATH_TRAVERSAL_BLOCKED", tr_body)
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_workbench_whitelisted_rebuild_and_simulate_hooks_closed_loop(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "bracket"
+            shutil.copytree(BRACKET_DIR, proj)
+
+            # Pure-stdlib mock hooks that read parts.json and emit deterministic artifact + review files
+            rebuild_script = proj / "_hook_rebuild.py"
+            rebuild_script.write_text(
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                "proj = Path(sys.argv[1])\n"
+                "parts = json.loads((proj / 'parts.json').read_text(encoding='utf-8'))\n"
+                "thick = next(p['value'] for p in parts['parameters'] if p['id'] == 'beam_thickness_mm')\n"
+                "(proj / 'rebuilt_thickness.txt').write_text(str(thick), encoding='utf-8')\n"
+                "print('REBUILT_MM=' + str(thick))\n",
+                encoding="utf-8",
+            )
+            sim_script = proj / "_hook_sim.py"
+            sim_script.write_text(
+                "import json, sys\n"
+                "from pathlib import Path\n"
+                "proj = Path(sys.argv[1])\n"
+                "thick = float((proj / 'rebuilt_thickness.txt').read_text(encoding='utf-8'))\n"
+                "verdict = 'PASS' if thick >= 12.0 else 'HARD_VETO'\n"
+                "rev = {'review_id': 'hook_fea', 'domain': 'stress_fea', 'verdict': verdict, 'overall_score': 9.0 if verdict == 'PASS' else 1.0, 'criteria_scores': {'fos': 9.0}}\n"
+                "(proj / 'fea_engineering_review.json').write_text(json.dumps(rev), encoding='utf-8')\n"
+                "print('SIM_VERDICT=' + verdict)\n",
+                encoding="utf-8",
+            )
+
+            server, _ = bridge_mod.create_workbench_server(
+                project_dir=proj,
+                viewer_html=VIEWER_HTML,
+                port=0,
+                auto_blueprint=True,
+                rebuild_cmd=[sys.executable, str(rebuild_script), "{project_dir}"],
+                simulate_cmd=[sys.executable, str(sim_script), "{project_dir}"],
+                hook_timeout_seconds=30,
+            )
+            host, port = server.server_address
+            base = f"http://{host}:{port}"
+            t = threading.Thread(target=server.serve_forever, daemon=True)
+            t.start()
+            try:
+                st0, state0 = _http_json(f"{base}/api/state")
+                self.assertEqual(st0, 200)
+                self.assertTrue(state0["capabilities"]["can_rebuild"])
+                self.assertTrue(state0["capabilities"]["can_simulate"])
+
+                # 1. Explicit rebuild + simulate on rev_0000 (4 mm -> HARD_VETO)
+                st_rb0, rep_rb0 = _http_json(f"{base}/api/rebuild", method="POST", payload={})
+                self.assertEqual(st_rb0, 200, msg=rep_rb0)
+                self.assertEqual((proj / "rebuilt_thickness.txt").read_text(encoding="utf-8"), "4.0")
+
+                st_sim0, rep_sim0 = _http_json(f"{base}/api/simulate", method="POST", payload={})
+                self.assertEqual(st_sim0, 200, msg=rep_sim0)
+                self.assertIn("fea_engineering_review.json", rep_sim0["state"]["artifacts"]["reviews"])
+                self.assertEqual(json.loads((proj / "fea_engineering_review.json").read_text(encoding="utf-8"))["verdict"], "HARD_VETO")
+
+                # 2. Patch 4 -> 15 mm with default auto_rebuild=True -> rebuild runs automatically!
+                st_p, rep_p = _http_json(
+                    f"{base}/api/patch",
+                    method="POST",
+                    payload={
+                        "patches": [{"patch_id": "fea_reinforce", "target_param": "beam_thickness_mm", "operation": "set", "new_value": 15.0, "rationale": "reinforce"}],
+                        "reason": "fea_patch",
+                    },
+                )
+                self.assertEqual(st_p, 200, msg=rep_p)
+                self.assertTrue(rep_p["rebuild"]["ok"])
+                self.assertEqual((proj / "rebuilt_thickness.txt").read_text(encoding="utf-8"), "15.0")
+
+                # 3. Re-simulate -> now PASS
+                st_sim1, rep_sim1 = _http_json(f"{base}/api/simulate", method="POST", payload={})
+                self.assertEqual(st_sim1, 200, msg=rep_sim1)
+                self.assertEqual(json.loads((proj / "fea_engineering_review.json").read_text(encoding="utf-8"))["verdict"], "PASS")
+
+                # 4. Rewind back to rev_0000 -> auto_rebuild rolls 3D artifact back to 4.0 mm!
+                st_rw, rep_rw = _http_json(f"{base}/api/rewind", method="POST", payload={"revision_id": "rev_0000"})
+                self.assertEqual(st_rw, 200, msg=rep_rw)
+                self.assertTrue(rep_rw["rebuild"]["ok"])
+                self.assertEqual((proj / "rebuilt_thickness.txt").read_text(encoding="utf-8"), "4.0")
             finally:
                 server.shutdown()
                 server.server_close()

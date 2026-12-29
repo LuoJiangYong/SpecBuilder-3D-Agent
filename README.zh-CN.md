@@ -2,12 +2,12 @@
 
 # SpecBuilder-3D-Agent
 
-**基于第一性原理的契约驱动、代码即资产、算力与交付正交的硬表面 3D 工程化多智能体套件**
+**基于第一性原理的契约驱动、代码即资产、算力/仿真/交付正交的硬表面 3D 工程化多智能体套件**
 
 [English](README.md) · **简体中文** · **[🌐 在线实时 3D 交互体验（GitHub Pages）](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · [交互页 4+1 版式画廊](docs/showcase/VIEWER_GALLERY.md) · [涡扇发动机画廊](docs/showcase/GALLERY.md) · [真机实测基准](docs/showcase/README.md) · [治理宪法 (`AGENTS.md`)](AGENTS.md)
 
 [![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)](scripts/run_tests.py)
+[![Tests](https://img.shields.io/badge/tests-120%2F120%20passing-brightgreen)](scripts/run_tests.py)
 [![Python](https://img.shields.io/badge/python-3.11%2B%20%E7%BA%AF%E6%A0%87%E5%87%86%E5%BA%93-blue)](contracts/README.md)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20%7C%205.3%20%E6%97%A0%E5%A4%B4%E5%AE%9E%E6%B5%8B-orange)](examples/README.md)
 [![Modal GPU](https://img.shields.io/badge/%E4%BA%91%E7%AB%AF%20GPU-Modal%20A10G%20%2F%20L4-purple)](skills/compute-render/adapters/modal.md)
@@ -71,28 +71,43 @@
 2. **资产即代码与确定性**：无头、幂等、确定性的 Python/`bmesh` 模块 + `deterministic_seed` + `sha256` 清单才是资产本体，`.blend`/`.glb`/渲染帧均只是编译产物。任意算力节点拿到 `44.4 KB` 代码包即可 100% 复现一致几何。
 3. **空间隔离与增量 DAG**：按物理包络切分模块（`sections/s10..s40`），Lead 管契约、Builder 管包络内脚本；局部修改经 [`dag_impact.py`](skills/procedural-3d-build/scripts/dag_impact.py) 仅重算受影响子图。
 4. **检验分离与成本递增漏斗**：严禁自建自审——**L1** 纯数学闸门（零耗时零花费）→ **L2** 无头 Blender 实际网格 BVH 碰撞/悬空/流形体检 → **L3** 防源码泄露盲审拼板。
-5. **资产、算力与交付正交（跨 Skill 零引用铁律）**：3 个物理独立 Skill 仅通过 [`contracts/`](contracts/README.md) 下的纯数据契约协作，CI 自动化隔离测试已验证**删除任意两个 Skill 目录后，剩余单个 Skill 仍可独立运行**。
+5. **资产、算力、仿真与交付正交（跨 Skill 零引用铁律）**：4 个物理独立 Skill 仅通过 [`contracts/`](contracts/README.md) 下的纯数据契约协作，CI 自动化隔离测试已验证**删除任意三个 Skill 目录后，剩余单个 Skill 仍可独立运行**。
 
 ```text
-[参考图 / 正交图 / 尺寸需求]
+[参考图 / 正交图 / 参数化变量定义]
               │
-              ▼  contracts/schemas/parts.schema.json
-┌──────────────────────────────────────────────────────────┐
-│ Skill 1: skills/procedural-3d-build/            [ready]  │
-│ L1 契约预检 → Stage 0B 蓝图 → 并行代码建模 → L2/L3 → 打包 │
-└──────────────────────────────────────────────────────────┘
+              ▼  contracts/schemas/parts.schema.json (v1.2 + 变量图 + GD&T 公差链)
+┌────────────────────────────────────────────────────────────────────────────┐
+│ Skill 1: skills/procedural-3d-build/                              [ready]  │
+│ 5 可控 Loop (L0..L4) · 10 独立评审插件 · rev_N 版本回滚 · 并发写入围栏      │
+│ Blender Mesh 与 OpenCASCADE/Build123d B-Rep · 真 3D→2D HLR SVG & 多层 DXF │
+│ WB-3 本地实时工程工作台（127.0.0.1 SSE 热更、自动重编 3D、光照与微纹理面板）│
+└────────────────────────────────────────────────────────────────────────────┘
               │
-              ▼  contracts/schemas/build-bundle.schema.json (44.4 KB)
-       ┌──────┴──────┐
-       ▼             ▼
-┌──────────────────────────────┐   ┌────────────────────────────────────┐
-│ Skill 2:                     │   │ Skill 3:                           │
-│ skills/compute-render/       │   │ skills/asset-realtime-delivery/    │
-│ [ready: local + modal GPU]   │   │ [ready: threejs_glb + Cycles 烘焙] │
-│ 分片渲染 + 严格 CFR MP4 +     │   │ 语义树保留减面、PBR 贴图烘焙与      │
-│ 预算门禁与强制 auto_teardown  │   │ 二进制 GLB 预算/节点自动校验        │
-└──────────────────────────────┘   └────────────────────────────────────┘
+              ▼  contracts/schemas/build-bundle.schema.json / .STEP / .STL
+    ┌─────────┼───────────────────────────┐
+    ▼         ▼                           ▼
+┌───────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────────┐
+│ Skill 2: compute-render/  │ │ Skill 3:                    │ │ Skill 4:                       │
+│ [ready: local + modal]    │ │ asset-realtime-delivery/    │ │ engineering-simulation/        │
+│ 分片渲染 + 严格 CFR MP4   │ │ [ready: threejs_glb + 烘焙] │ │ [ready: Blender BVH + CalculiX]│
+│ 预算硬门禁 & auto_teardown│ │ 语义树 GLB + 通用展示打包    │ │ 真实 Gmsh/CCX FEA → 自动反改补丁│
+└───────────────────────────┘ └─────────────────────────────┘ └────────────────────────────────┘
+                                                                             │
+                                          design_patch (engineering-review) ─┘  (rev_N → rev_N+1 真闭环)
 ```
+
+---
+
+## 确定性代码工程升级与真实 FEA 应力反改闭环（v1.2 / WB-3）
+
+- **参数化变量图与 5 个用户可控 Loop（`L0`–`L4`）**：[`parts.json` v1.2](contracts/schemas/parts.schema.json) 支持沙箱公式变量（`parameters`）、共享基准面/曲线（`datums`）、GD&T 公差链（`tolerance_chains`）与追加式修订快照（`rev_0000`, `rev_0001`, …），支持变量锁（`lock-param`）与时光机回滚（`rewind`）。
+- **10 个解耦可扩展多智能体评审插件**：[`skills/procedural-3d-build/reviewers/registry.json`](skills/procedural-3d-build/reviewers/registry.json) 覆盖概念图、跨视角一致性、CAD 工程蓝图、几何、轮廓、物理、材质、灯光、FEA 应力与渲染管线，由 [`score_aggregator.py`](skills/procedural-3d-build/scripts/score_aggregator.py) 统一聚合（Hard-Veto 一票否决 + `>1.5` 分歧仲裁）。
+- **真实 3D→2D 工程图纸导出**：支持无头 Blender 真实 HLR 消隐与剖视图 SVG（[`export_2d_drawing_blender.py`](skills/procedural-3d-build/scripts/export_2d_drawing_blender.py)）以及 OpenCASCADE B-Rep → 分层 R2018 `.DXF` + `.SVG`（[`export_2d_drawing_brep.py`](skills/procedural-3d-build/scripts/export_2d_drawing_brep.py)）。
+- **真实开源 B-Rep + CalculiX FEA 应力反改闭环（`STRICT_REAL_SOLVE`）**：已在 [`examples/cantilever-bracket-brep/`](examples/cantilever-bracket-brep/parts.json) 上以零授权隔离环境（`Build123d + ezdxf + Gmsh + CalculiX ccx`）端到端实机验证：
+  - `rev_0000`（梁厚 `4.0 mm`，`1,129` 个 `C3D10` 二阶四面体，Al 6061-T6 末端 `-1200 N`）：真实 CalculiX 峰值 Von Mises 应力 `1405.89 MPa`、`FoS = 0.196 < 2.0` → **`HARD_VETO`** → 定量输出 `design_patch`（`4.0 → 15.0 mm`）。
+  - `rev_0001`（梁厚 `15.0 mm`，`1,572` 个 `C3D10` 单元，同步重出 `.STEP` / `.DXF`）：真实 CalculiX 峰值应力降至 `120.24 MPa`、`FoS = 2.295 ≥ 2.0`、挠度 `0.817 mm` → **`PASS`**。
+- **WB-3 本地实时工程工作台（`v4.1`）**：通过纯标准库 [`workbench_bridge.py`](skills/procedural-3d-build/scripts/workbench_bridge.py)（严格绑定 `127.0.0.1` + 白名单 `--rebuild-cmd` / `--simulate-cmd` 钩子）连接浏览器交互页，支持滑块调参/一键应用 FEA 补丁并自动重编 3D 模型与 2D 图纸、实时光照与程序化 PBR 表面微纹理调节、5-Loop 门禁审批与 `rev_N` 时光机回滚。
 
 ---
 
@@ -139,10 +154,10 @@
 git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
 cd SpecBuilder-3D-Agent
 
-# 1. 运行仓库宪法边界检查 + 全部 91 项单测、单 Skill 物理隔离测试与无头 Blender 端到端测试
+# 1. 运行仓库宪法边界检查 + 全部 120 项单测、单 Skill 物理隔离测试、Blender 与真实 FEA 闭环测试
 python scripts/run_tests.py
 
-# 2. 体验一：一键生成《苏拉威西 03 行星发动机》4 资产分类归档并启动 v3.1 多版式交互页（含自动漫游）
+# 2. 体验一：一键生成《苏拉威西 03 行星发动机》4 资产分类归档并启动 v4.1 多版式交互页（含自动漫游）
 python examples/reproduce_planetary_engine_demo.py --out-dir output/planetary-engine-demo
 python -m http.server 8765 --bind 127.0.0.1 --directory output/planetary-engine-demo/05_web_glb
 # 浏览器打开（默认浅米色 + 自动漫游）：http://127.0.0.1:8765/index.html?model=sulawesi03_planetary_engine.glb&parts=planetary_engine_parts.json&preset=sand&tour=1
@@ -151,13 +166,18 @@ python -m http.server 8765 --bind 127.0.0.1 --directory output/planetary-engine-
 python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
 python -m http.server 8765 --bind 127.0.0.1 --directory output/jet-engine-demo/05_web_glb
 # 浏览器打开：http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb&preset=monograph
+
+# 4. 体验三：启动 WB-3 本地实时工程工作台（调参热更、自动重编 3D、光照/纹理面板、FEA 与回滚）
+python skills/procedural-3d-build/scripts/workbench_bridge.py --project-dir examples/cantilever-bracket-brep --port 8765
+# 浏览器打开：http://127.0.0.1:8765/?bridge=1
 ```
 
 ### 方式 B：单 Skill 按需独立安装（零锁定）
 得益于跨 Skill 零引用铁律，只需拷贝 `contracts/` + 任意单个 Skill 目录即可独立运行：
-- 仅需契约驱动建模与打包：`contracts/` + `skills/procedural-3d-build/`
+- 仅需契约建模、2D 图纸、多智能体评审与本地工作台：`contracts/` + `skills/procedural-3d-build/`
 - 仅需本地 / Modal 云端 GPU 分片渲染与 MP4 封装：`contracts/` + `skills/compute-render/`
-- 仅需 Three.js GLB 语义减面与 Cycles 烘焙导出：`contracts/` + `skills/asset-realtime-delivery/`
+- 仅需 Three.js GLB 语义减面、展示包与 Cycles 烘焙导出：`contracts/` + `skills/asset-realtime-delivery/`
+- 仅需无头运动学碰撞与真实 Gmsh/CalculiX FEA 应力反改：`contracts/` + `skills/engineering-simulation/`
 
 ### Modal 云端 GPU 分片渲染 + 严格 CFR MP4 封装
 ```bash

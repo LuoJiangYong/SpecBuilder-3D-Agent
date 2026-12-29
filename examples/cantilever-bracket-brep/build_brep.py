@@ -24,7 +24,71 @@ def _param_dict(parts_spec: dict[str, Any]) -> dict[str, float]:
     }
 
 
-def build_brep(parts_spec: dict[str, Any], output_dir: Path, seed: int = 42) -> dict[str, Any]:
+def _export_semantic_glb(
+    *,
+    output_dir: Path,
+    beam_len: float,
+    beam_w: float,
+    beam_t: float,
+    flange_t: float,
+    flange_h: float,
+) -> tuple[Path, str]:
+    import numpy as np  # type: ignore
+    import trimesh  # type: ignore
+    from build123d import Align, Box, BuildPart, Locations, export_stl  # type: ignore
+
+    def _part_mesh(name: str, dims: tuple[float, float, float], center: tuple[float, float, float], rgba: list[int]) -> Any:
+        with BuildPart() as part_bp:
+            with Locations(center):
+                Box(*dims, align=(Align.CENTER, Align.CENTER, Align.CENTER))
+        tmp_stl = output_dir / f"._tmp_{name}.stl"
+        export_stl(part_bp.part, str(tmp_stl), tolerance=0.05, angular_tolerance=0.1)
+        try:
+            mesh = trimesh.load(str(tmp_stl), force="mesh")
+        finally:
+            tmp_stl.unlink(missing_ok=True)
+        # Convert mm (+Z up) -> glTF meters (+Y up): (x, y, z) -> (x/1000, z/1000, -y/1000)
+        verts = mesh.vertices.copy() / 1000.0
+        mesh.vertices = np.column_stack([verts[:, 0], verts[:, 2], -verts[:, 1]])
+        mesh.visual = trimesh.visual.TextureVisuals(
+            material=trimesh.visual.material.PBRMaterial(
+                name=f"{name}_al_6061_t6",
+                baseColorFactor=rgba,
+                metallicFactor=0.84,
+                roughnessFactor=0.30,
+            )
+        )
+        return mesh
+
+    scene = trimesh.Scene()
+    flange = _part_mesh(
+        "wall_mount_flange",
+        (flange_t, beam_w, flange_h),
+        (flange_t * 0.5, 0.0, flange_h * 0.5),
+        [164, 176, 189, 255],
+    )
+    beam = _part_mesh(
+        "cantilever_beam_body",
+        (beam_len, beam_w, beam_t),
+        (flange_t + beam_len * 0.5, 0.0, beam_t * 0.5),
+        [196, 208, 220, 255],
+    )
+    scene.add_geometry(flange, node_name="wall_mount_flange", geom_name="wall_mount_flange")
+    scene.add_geometry(beam, node_name="cantilever_beam_body", geom_name="cantilever_beam_body")
+
+    glb_path = output_dir / "cantilever_bracket.glb"
+    tmp_glb = output_dir / "._tmp_cantilever_bracket.glb"
+    scene.export(str(tmp_glb))
+    tmp_glb.replace(glb_path)
+    return glb_path, hashlib.sha256(glb_path.read_bytes()).hexdigest()
+
+
+def build_brep(
+    parts_spec: dict[str, Any],
+    output_dir: Path,
+    seed: int = 42,
+    export_glb: bool = False,
+) -> dict[str, Any]:
     from build123d import Align, Box, BuildPart, Locations, export_step, export_stl  # type: ignore
 
     _ = seed
@@ -50,11 +114,27 @@ def build_brep(parts_spec: dict[str, Any], output_dir: Path, seed: int = 42) -> 
     output_dir.mkdir(parents=True, exist_ok=True)
     step_path = output_dir / "cantilever_bracket.step"
     stl_path = output_dir / "cantilever_bracket.stl"
-    export_step(solid, str(step_path))
-    export_stl(solid, str(stl_path), tolerance=0.05, angular_tolerance=0.1)
+    tmp_step = output_dir / "._tmp_cantilever_bracket.step"
+    tmp_stl = output_dir / "._tmp_cantilever_bracket.stl"
+    export_step(solid, str(tmp_step))
+    tmp_step.replace(step_path)
+    export_stl(solid, str(tmp_stl), tolerance=0.05, angular_tolerance=0.1)
+    tmp_stl.replace(stl_path)
+
+    glb_path: Path | None = None
+    glb_sha256: str | None = None
+    if export_glb:
+        glb_path, glb_sha256 = _export_semantic_glb(
+            output_dir=output_dir,
+            beam_len=beam_len,
+            beam_w=beam_w,
+            beam_t=beam_t,
+            flange_t=flange_t,
+            flange_h=flange_h,
+        )
 
     bb = solid.bounding_box()
-    return {
+    result: dict[str, Any] = {
         "ok": True,
         "project_id": parts_spec.get("project_id", "cantilever_bracket_brep"),
         "parameters_used": {
@@ -72,17 +152,22 @@ def build_brep(parts_spec: dict[str, Any], output_dir: Path, seed: int = 42) -> 
         "bbox_max_mm": [round(float(bb.max.X), 4), round(float(bb.max.Y), 4), round(float(bb.max.Z), 4)],
         "is_valid": bool(solid.is_valid),
     }
+    if glb_path is not None:
+        result["glb_path"] = str(glb_path)
+        result["glb_sha256"] = glb_sha256
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build parametric cantilever bracket B-Rep (.STEP + .STL).")
+    parser = argparse.ArgumentParser(description="Build parametric cantilever bracket B-Rep (.STEP + .STL + optional .GLB).")
     parser.add_argument("--parts", type=Path, default=Path(__file__).resolve().parent / "parts.json")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--export-glb", action="store_true", help="Also export semantic metallic glTF .glb (meters, +Y up)")
     args = parser.parse_args(argv)
 
     parts_spec = json.loads(args.parts.read_text(encoding="utf-8"))
-    rep = build_brep(parts_spec, output_dir=args.output_dir, seed=args.seed)
+    rep = build_brep(parts_spec, output_dir=args.output_dir, seed=args.seed, export_glb=args.export_glb)
     print(json.dumps(rep, ensure_ascii=False, indent=2))
     return 0 if rep["ok"] else 1
 

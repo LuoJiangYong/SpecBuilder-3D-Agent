@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpecBuilder-3D — Interactive Engineering Workbench v4.0 (WB-2/3)</title>
+  <title>SpecBuilder-3D — Interactive Engineering Workbench v4.1 (WB-3)</title>
   <style>
     /* =========================================================================
        THEME TOKENS — 4+1 Built-in Engineering Layout Presets
@@ -783,13 +783,13 @@
     /* WB-1/2/3 Right Panel Tabs & Scrollable Engineering Tables */
     .wb-tab-bar {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 3px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 2px;
     }
     .wb-tab-bar button {
-      padding: 3px 3px;
-      font-size: 8px;
-      letter-spacing: 0.03em;
+      padding: 3px 2px;
+      font-size: 7.5px;
+      letter-spacing: 0.02em;
     }
     .wb-live-pill {
       display: none;
@@ -803,6 +803,7 @@
       letter-spacing: 0.06em;
     }
     .wb-live-pill.connected { display: inline-flex; align-items: center; gap: 4px; }
+    .wb-live-pill.busy { background: #d97706; }
     .wb-param-edit {
       display: flex;
       flex-direction: column;
@@ -811,20 +812,48 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--surface-subtle);
+      min-width: 0;
     }
     .wb-param-edit-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 4px;
+      min-width: 0;
+    }
+    .wb-param-edit-top > span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .wb-param-slider-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      min-width: 0;
+    }
+    .wb-param-slider-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
     }
     .wb-mini-btn {
       padding: 2px 5px;
       font-size: 8px;
+      flex-shrink: 0;
+    }
+    .wb-action-strip {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
     }
     .wb-pane { display: none; }
     .wb-pane.active { display: block; }
     .wb-svg-pane {
+      position: relative;
       width: 100%;
       height: 205px;
       overflow: auto;
@@ -844,9 +873,10 @@
     .wb-scroll-table {
       max-height: 205px;
       overflow-y: auto;
+      overflow-x: hidden;
       font-family: var(--font-mono);
-      font-size: 9.5px;
-      line-height: 1.45;
+      font-size: 9px;
+      line-height: 1.4;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -859,7 +889,117 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--surface-subtle);
-      gap: 6px;
+      gap: 5px;
+      min-width: 0;
+    }
+    .wb-look-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 3px 5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+    }
+    .wb-look-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5px;
+      color: var(--ink-muted);
+    }
+    .wb-look-row-head b { color: var(--ink); }
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .look-quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .look-quick-row select {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      padding: 2px 4px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    #wb-toast {
+      position: fixed;
+      bottom: 112px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 60;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--active-bg);
+      color: var(--active-fg);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 560px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #wb-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #wb-toast.ok { background: #15803d; color: #fff; border-color: #16a34a; }
+    #wb-toast.warn { background: #b45309; color: #fff; border-color: #d97706; }
+    #wb-toast.err { background: #b91c1c; color: #fff; border-color: #dc2626; }
+    #svg-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 13, 24, 0.84);
+      padding: 24px;
+    }
+    #svg-lightbox.show { display: flex; }
+    .svg-lightbox-card {
+      width: min(94vw, 1180px);
+      height: min(90vh, 840px);
+      background: #07111f;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .svg-lightbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .svg-lightbox-body {
+      flex: 1;
+      overflow: auto;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .svg-lightbox-body svg {
+      max-width: 100%;
+      max-height: 100%;
+      height: auto;
     }
     .wb-badge {
       font-size: 8px;
@@ -919,6 +1059,16 @@
   <div id="stage"><div id="canvas-host"></div></div>
   <svg id="callout-layer"></svg>
   <svg id="overlay-pin-layer"></svg>
+  <div id="wb-toast" role="status" aria-live="polite"></div>
+  <div id="svg-lightbox">
+    <div class="svg-lightbox-card">
+      <div class="svg-lightbox-head">
+        <span id="svg-lightbox-title">2D ENGINEERING DRAWING (SVG)</span>
+        <button id="btn-svg-lightbox-close" style="padding:3px 8px;font-size:10px;background:#1e293b;color:#f8fafc;border-color:#475569;">Close (Esc)</button>
+      </div>
+      <div class="svg-lightbox-body" id="svg-lightbox-body"></div>
+    </div>
+  </div>
   <div id="drop-overlay">Drop .GLB, parts.json, blueprint .SVG, or review .JSON</div>
 
   <div class="hud-root">
@@ -1061,6 +1211,7 @@
             <button data-tab="plan" class="active">Plan</button>
             <button data-tab="cad">SVG</button>
             <button data-tab="params">Params</button>
+            <button data-tab="look">Look</button>
             <button data-tab="review">Review</button>
             <button data-tab="loops">Loops</button>
           </div>
@@ -1070,13 +1221,67 @@
             </div>
           </div>
           <div id="wb-pane-cad" class="wb-pane">
-            <div class="wb-svg-pane" id="cad-svg-host">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:3px;">
+              <button id="btn-svg-expand" class="wb-mini-btn" title="Open Full-Size 2D Engineering Drawing">Expand 2D Drawing</button>
+            </div>
+            <div class="wb-svg-pane" id="cad-svg-host" style="height:184px;">
               <span style="font-family:var(--font-mono);font-size:9.5px;color:#94a3b8;text-align:center;">Load blueprint.svg or 2D HLR drawing (.svg) to inspect side-by-side.</span>
             </div>
           </div>
           <div id="wb-pane-params" class="wb-pane">
             <div class="wb-scroll-table" id="wb-params-list">
               <span style="color:var(--ink-muted);">Load parts.json v1.2 to view named parameters, datums &amp; BOM.</span>
+            </div>
+          </div>
+          <div id="wb-pane-look" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-look-list">
+              <div class="wb-action-strip">
+                <select id="ld-light-preset" class="topbar-select" style="flex:1;" title="Studio Lighting Rig">
+                  <option value="studio_soft">Light: Studio Soft</option>
+                  <option value="high_key_cad">Light: High-Key CAD</option>
+                  <option value="dramatic_rim">Light: Dramatic Rim</option>
+                  <option value="warm_foundry">Light: Warm Foundry</option>
+                  <option value="night_lab">Light: Night Lab</option>
+                </select>
+                <select id="ld-tex-mode" class="topbar-select" style="flex:1;" title="Procedural Surface Micro-Texture">
+                  <option value="clean">Tex: Clean CAD</option>
+                  <option value="brushed_metal">Tex: Brushed Metal</option>
+                  <option value="cast_sandblast">Tex: Cast Sandblast</option>
+                  <option value="machined_carbon">Tex: Machined Weave</option>
+                  <option value="weathered">Tex: Weathered Patina</option>
+                </select>
+              </div>
+              <div class="wb-look-row">
+                <div class="wb-look-row-head"><span>Exposure</span><b id="ld-exp-val">1.08</b></div>
+                <input id="ld-exposure" type="range" min="0.4" max="2.2" step="0.02" value="1.08" />
+                <div class="wb-look-row-head"><span>Key Light Azimuth</span><b id="ld-az-val">42°</b></div>
+                <input id="ld-azimuth" type="range" min="0" max="360" step="1" value="42" />
+                <div class="wb-look-row-head"><span>Key Light Elevation</span><b id="ld-el-val">52°</b></div>
+                <input id="ld-elevation" type="range" min="10" max="85" step="1" value="52" />
+                <div class="wb-look-row-head"><span>Key Intensity</span><b id="ld-key-val">2.35</b></div>
+                <input id="ld-key-int" type="range" min="0" max="4.5" step="0.05" value="2.35" />
+                <div class="wb-look-row-head"><span>Rim / Fill Light</span><b id="ld-rim-val">0.85</b></div>
+                <input id="ld-rim-int" type="range" min="0" max="3.0" step="0.05" value="0.85" />
+                <div class="wb-look-row-head"><span>IBL Env / Shadow</span><b id="ld-env-val">1.00</b></div>
+                <input id="ld-env-int" type="range" min="0" max="2.5" step="0.05" value="1.00" />
+              </div>
+              <div class="wb-look-row">
+                <div class="wb-look-row-head"><span>Surface Micro-Bump</span><b id="ld-bump-val">0.25</b></div>
+                <input id="ld-bump" type="range" min="0" max="1.0" step="0.02" value="0.25" />
+                <div class="wb-look-row-head"><span>Texture Scale</span><b id="ld-scale-val">2.0×</b></div>
+                <input id="ld-tex-scale" type="range" min="0.5" max="8.0" step="0.25" value="2.0" />
+                <div class="wb-look-row-head"><span>Roughness Offset</span><b id="ld-rough-val">0.00</b></div>
+                <input id="ld-rough" type="range" min="-0.45" max="0.45" step="0.02" value="0.00" />
+                <div class="wb-look-row-head"><span>Metalness Offset</span><b id="ld-metal-val">0.00</b></div>
+                <input id="ld-metal" type="range" min="-0.45" max="0.45" step="0.02" value="0.00" />
+                <div class="wb-look-row-head"><span>Clearcoat Gloss</span><b id="ld-coat-val">0.00</b></div>
+                <input id="ld-clearcoat" type="range" min="0" max="1.0" step="0.05" value="0.00" />
+              </div>
+              <div class="wb-action-strip" style="margin-bottom:0;">
+                <button id="btn-ld-creases" class="wb-mini-btn" style="flex:1;">CAD Creases: OFF</button>
+                <button id="btn-ld-save" class="wb-mini-btn accent-btn" title="Persist Look-Dev settings to project">Save</button>
+                <button id="btn-ld-reset" class="wb-mini-btn">Reset</button>
+              </div>
             </div>
           </div>
           <div id="wb-pane-review" class="wb-pane">
@@ -1139,10 +1344,10 @@
         </div>
       </div>
 
-      <!-- Band 2: Shading Modes + Ignition -->
+      <!-- Band 2: Shading Modes, Lighting & Surface Texture Quick Controls -->
       <div class="panel">
         <div class="panel-head">
-          <span>VISUALIZATION &amp; RENDER MODE</span>
+          <span>VISUALIZATION, LIGHTING &amp; TEXTURE</span>
           <span class="tag" id="mode-tag">SOLID</span>
         </div>
         <div class="btn-grid-4" id="shading-strip">
@@ -1151,9 +1356,26 @@
           <button data-shade="ghost">Ghost</button>
           <button data-shade="wire">Wire</button>
         </div>
-        <div class="btn-grid-2">
-          <button id="btn-ignition">Plasma Ignition: OFF</button>
-          <button id="btn-shadows" class="active">Ground Shadow: ON</button>
+        <div class="btn-grid-3">
+          <button id="btn-ignition">Ignition: OFF</button>
+          <button id="btn-creases">Creases: OFF</button>
+          <button id="btn-shadows" class="active">Shadow: ON</button>
+        </div>
+        <div class="look-quick-row">
+          <select id="quick-light-select" title="Studio Lighting Rig">
+            <option value="studio_soft">Light: Studio Soft</option>
+            <option value="high_key_cad">Light: High-Key CAD</option>
+            <option value="dramatic_rim">Light: Dramatic Rim</option>
+            <option value="warm_foundry">Light: Warm Foundry</option>
+            <option value="night_lab">Light: Night Lab</option>
+          </select>
+          <select id="quick-tex-select" title="Surface Micro-Texture">
+            <option value="clean">Surface: Clean CAD</option>
+            <option value="brushed_metal">Surface: Brushed Metal</option>
+            <option value="cast_sandblast">Surface: Cast Sandblast</option>
+            <option value="machined_carbon">Surface: Machined Weave</option>
+            <option value="weathered">Surface: Weathered</option>
+          </select>
         </div>
       </div>
 
@@ -1394,10 +1616,12 @@
     keyLight.shadow.normalBias = 0.025;
     keyLight.shadow.radius = 4;
     scene.add(keyLight);
+    scene.add(keyLight.target);
 
     const rimLight = new THREE.DirectionalLight(0xd8b47b, 0.85);
     rimLight.position.set(-26, 16, -20);
     scene.add(rimLight);
+    scene.add(rimLight.target);
 
     const fillLight = new THREE.HemisphereLight(0xfffaf0, 0xc9bca4, 0.72);
     scene.add(fillLight);
@@ -1510,6 +1734,286 @@
     const originalEmissives = new Map();
     const originalMaterialProps = new Map();
     const calloutTargets = [];
+    const creaseLinesGroup = new THREE.Group();
+    creaseLinesGroup.name = '__specbuilder_creases__';
+    scene.add(creaseLinesGroup);
+
+    const LOOKDEV_LIGHT_PRESETS = {
+      studio_soft: { keyColor: 0xfff8eb, key_intensity: 2.35, rimColor: 0xd8b47b, rim_intensity: 0.85, fill_intensity: 0.72, env_intensity: 1.0, exposure: 1.08, key_azimuth_deg: 42, key_elevation_deg: 52, shadow_opacity: 0.22 },
+      high_key_cad: { keyColor: 0xffffff, key_intensity: 2.85, rimColor: 0xe2e8f0, rim_intensity: 1.15, fill_intensity: 1.05, env_intensity: 1.25, exposure: 1.16, key_azimuth_deg: 35, key_elevation_deg: 62, shadow_opacity: 0.14 },
+      dramatic_rim: { keyColor: 0xfff2dc, key_intensity: 3.10, rimColor: 0x60a5fa, rim_intensity: 2.10, fill_intensity: 0.35, env_intensity: 0.65, exposure: 1.02, key_azimuth_deg: 118, key_elevation_deg: 34, shadow_opacity: 0.36 },
+      warm_foundry: { keyColor: 0xffd7a3, key_intensity: 2.65, rimColor: 0xf97316, rim_intensity: 1.45, fill_intensity: 0.55, env_intensity: 0.85, exposure: 1.06, key_azimuth_deg: 215, key_elevation_deg: 40, shadow_opacity: 0.30 },
+      night_lab: { keyColor: 0xcfe8ff, key_intensity: 1.35, rimColor: 0x38bdf8, rim_intensity: 1.95, fill_intensity: 0.42, env_intensity: 0.55, exposure: 1.04, key_azimuth_deg: 300, key_elevation_deg: 44, shadow_opacity: 0.40 },
+    };
+
+    let lookDevState = {
+      lighting_preset: 'studio_soft',
+      exposure: 1.08,
+      key_azimuth_deg: 42,
+      key_elevation_deg: 52,
+      key_intensity: 2.35,
+      rim_intensity: 0.85,
+      fill_intensity: 0.72,
+      env_intensity: 1.0,
+      shadow_opacity: 0.22,
+      texture_mode: 'clean',
+      bump_strength: 0.25,
+      texture_scale: 2.0,
+      roughness_offset: 0.0,
+      metalness_offset: 0.0,
+      clearcoat: 0.0,
+      edge_creases: false,
+    };
+
+    const procTextureCache = new Map();
+    let autoRebuildEnabled = true;
+    let activeGlbRel = null;
+    let toastTimer = null;
+
+    function showToast(message, kind = 'ok', durationMs = 3800) {
+      const el = document.getElementById('wb-toast');
+      if (!el) return;
+      el.textContent = message;
+      el.className = `show ${kind}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('show'); }, durationMs);
+    }
+
+    function getProceduralTexturePack(mode) {
+      if (!mode || mode === 'clean') return null;
+      if (procTextureCache.has(mode)) return procTextureCache.get(mode);
+      const size = 256;
+      const cBump = document.createElement('canvas');
+      cBump.width = size; cBump.height = size;
+      const g = cBump.getContext('2d');
+      const img = g.createImageData(size, size);
+      const d = img.data;
+      // Deterministic PRNG so surface micro-detail is repeatable across sessions
+      let seed = mode === 'brushed_metal' ? 101 : (mode === 'cast_sandblast' ? 202 : (mode === 'machined_carbon' ? 303 : 404));
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+      for (let y = 0; y < size; y++) {
+        const rowStreak = rand() * 0.55 + 0.22;
+        for (let x = 0; x < size; x++) {
+          let v = 128;
+          if (mode === 'brushed_metal') {
+            const fine = Math.sin((y * 1.9 + Math.sin(x * 0.06) * 1.4)) * 26;
+            v = 128 + fine + (rowStreak - 0.5) * 78 + (rand() - 0.5) * 18;
+          } else if (mode === 'cast_sandblast') {
+            const grain = (rand() - 0.5) * 135;
+            const pit = (Math.sin(x * 0.28) * Math.cos(y * 0.28)) * 22;
+            v = 128 + grain + pit;
+          } else if (mode === 'machined_carbon') {
+            const cx = Math.floor(x / 8) % 2;
+            const cy = Math.floor(y / 8) % 2;
+            const diag = ((x + y) % 8) < 4 ? 1 : -1;
+            const weave = (cx ^ cy) ? diag * 42 : -diag * 28;
+            v = 128 + weave + (rand() - 0.5) * 20;
+          } else if (mode === 'weathered') {
+            const mottle = Math.sin(x * 0.05) * Math.cos(y * 0.07) * 44 + Math.sin((x + y) * 0.11) * 26;
+            const scratch = ((y * 7 + x) % 53 === 0) ? -48 : 0;
+            v = 128 + mottle + scratch + (rand() - 0.5) * 45;
+          }
+          const cl = Math.max(0, Math.min(255, Math.round(v)));
+          const idx = (y * size + x) * 4;
+          d[idx] = cl; d[idx + 1] = cl; d[idx + 2] = cl; d[idx + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(cBump);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      const pack = { bumpMap: tex, roughnessMap: tex };
+      procTextureCache.set(mode, pack);
+      return pack;
+    }
+
+    function ensureBoxUVs(geometry) {
+      if (!geometry || geometry.attributes.uv || !geometry.attributes.position) return;
+      const pos = geometry.attributes.position;
+      const norm = geometry.attributes.normal;
+      const uvs = new Float32Array(pos.count * 2);
+      const box = new THREE.Box3().setFromBufferAttribute(pos);
+      const sz = box.getSize(new THREE.Vector3());
+      const span = Math.max(sz.x, sz.y, sz.z, 0.01);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const nx = norm ? Math.abs(norm.getX(i)) : 0;
+        const ny = norm ? Math.abs(norm.getY(i)) : 1;
+        const nz = norm ? Math.abs(norm.getZ(i)) : 0;
+        if (nx >= ny && nx >= nz) {
+          uvs[i * 2] = (z - box.min.z) / span;
+          uvs[i * 2 + 1] = (y - box.min.y) / span;
+        } else if (ny >= nx && ny >= nz) {
+          uvs[i * 2] = (x - box.min.x) / span;
+          uvs[i * 2 + 1] = (z - box.min.z) / span;
+        } else {
+          uvs[i * 2] = (x - box.min.x) / span;
+          uvs[i * 2 + 1] = (y - box.min.y) / span;
+        }
+      }
+      geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    }
+
+    function rebuildEdgeCreases() {
+      while (creaseLinesGroup.children.length > 0) {
+        const ch = creaseLinesGroup.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+      if (!lookDevState.edge_creases || !currentRoot) return;
+      currentRoot.updateWorldMatrix(true, true);
+      const lineColor = currentPreset === 'night' ? 0x38bdf8 : 0x1e293b;
+      const lineMat = new THREE.LineBasicMaterial({ color: lineColor, transparent: true, opacity: 0.72 });
+      currentRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+        const edgesGeo = new THREE.EdgesGeometry(obj.geometry, 24);
+        const segs = new THREE.LineSegments(edgesGeo, lineMat.clone());
+        segs.matrixAutoUpdate = false;
+        segs.matrix.copy(obj.matrixWorld);
+        creaseLinesGroup.add(segs);
+      });
+      lineMat.dispose();
+    }
+
+    function positionKeyAndRimLights() {
+      const az = THREE.MathUtils.degToRad(Number(lookDevState.key_azimuth_deg) || 42);
+      const el = THREE.MathUtils.degToRad(Number(lookDevState.key_elevation_deg) || 52);
+      const dist = Math.max(modelRadius * 3.4, 0.4);
+      const horiz = dist * Math.cos(el);
+      keyLight.position.set(
+        modelCenter.x + horiz * Math.sin(az),
+        modelCenter.y + dist * Math.sin(el),
+        modelCenter.z + horiz * Math.cos(az)
+      );
+      keyLight.target.position.copy(modelCenter);
+      keyLight.target.updateMatrixWorld();
+
+      const rimAz = az + Math.PI * 0.85;
+      rimLight.position.set(
+        modelCenter.x + dist * 0.9 * Math.sin(rimAz),
+        modelCenter.y + dist * 0.45,
+        modelCenter.z + dist * 0.9 * Math.cos(rimAz)
+      );
+    }
+
+    function applyLookDevMaterials() {
+      if (!currentRoot) return;
+      const pack = getProceduralTexturePack(lookDevState.texture_mode);
+      const scale = Number(lookDevState.texture_scale) || 2.0;
+      if (pack) {
+        pack.bumpMap.repeat.set(scale, scale);
+        pack.bumpMap.needsUpdate = true;
+      }
+      const bumpScaleWorld = Math.max(0.00025, modelRadius * 0.018) * Number(lookDevState.bump_strength || 0);
+      const rOff = Number(lookDevState.roughness_offset || 0);
+      const mOff = Number(lookDevState.metalness_offset || 0);
+      const coat = Number(lookDevState.clearcoat || 0);
+      const envInt = Number(lookDevState.env_intensity ?? 1.0);
+
+      currentRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        ensureBoxUVs(obj.geometry);
+        if (coat > 0.01 && obj.material.isMeshStandardMaterial && !obj.material.isMeshPhysicalMaterial) {
+          const oldM = obj.material;
+          const phys = new THREE.MeshPhysicalMaterial({
+            name: oldM.name,
+            color: oldM.color.clone(),
+            metalness: oldM.metalness,
+            roughness: oldM.roughness,
+            emissive: oldM.emissive ? oldM.emissive.clone() : new THREE.Color(0x000000),
+            emissiveIntensity: oldM.emissiveIntensity,
+            map: oldM.map,
+            normalMap: oldM.normalMap,
+            roughnessMap: oldM.roughnessMap,
+            metalnessMap: oldM.metalnessMap,
+            opacity: oldM.opacity,
+            transparent: oldM.transparent,
+            wireframe: oldM.wireframe,
+          });
+          obj.material = phys;
+        }
+        const orig = originalMaterialProps.get(obj.uuid);
+        const baseR = orig && typeof orig.roughness === 'number' ? orig.roughness : (obj.material.roughness ?? 0.45);
+        const baseM = orig && typeof orig.metalness === 'number' ? orig.metalness : (obj.material.metalness ?? 0.5);
+        const hasNativeMap = orig ? Boolean(orig.hasNativeBump) : false;
+
+        obj.material.roughness = Math.max(0.04, Math.min(0.98, baseR + rOff));
+        obj.material.metalness = Math.max(0.0, Math.min(1.0, baseM + mOff));
+        obj.material.envMapIntensity = envInt;
+        if ('clearcoat' in obj.material) {
+          obj.material.clearcoat = coat;
+          obj.material.clearcoatRoughness = Math.max(0.05, 0.28 - coat * 0.18);
+        }
+        if (!hasNativeMap) {
+          if (pack) {
+            obj.material.bumpMap = pack.bumpMap;
+            obj.material.bumpScale = bumpScaleWorld;
+          } else {
+            obj.material.bumpMap = null;
+            obj.material.bumpScale = 0;
+          }
+        }
+        obj.material.needsUpdate = true;
+      });
+      rebuildEdgeCreases();
+    }
+
+    function syncLookDevUi() {
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = String(val); };
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setVal('ld-light-preset', lookDevState.lighting_preset);
+      setVal('quick-light-select', lookDevState.lighting_preset);
+      setVal('ld-tex-mode', lookDevState.texture_mode);
+      setVal('quick-tex-select', lookDevState.texture_mode);
+      setVal('ld-exposure', lookDevState.exposure);
+      setTxt('ld-exp-val', Number(lookDevState.exposure).toFixed(2));
+      setVal('ld-azimuth', lookDevState.key_azimuth_deg);
+      setTxt('ld-az-val', `${Math.round(lookDevState.key_azimuth_deg)}°`);
+      setVal('ld-elevation', lookDevState.key_elevation_deg);
+      setTxt('ld-el-val', `${Math.round(lookDevState.key_elevation_deg)}°`);
+      setVal('ld-key-int', lookDevState.key_intensity);
+      setTxt('ld-key-val', Number(lookDevState.key_intensity).toFixed(2));
+      setVal('ld-rim-int', lookDevState.rim_intensity);
+      setTxt('ld-rim-val', Number(lookDevState.rim_intensity).toFixed(2));
+      setVal('ld-env-int', lookDevState.env_intensity);
+      setTxt('ld-env-val', Number(lookDevState.env_intensity).toFixed(2));
+      setVal('ld-bump', lookDevState.bump_strength);
+      setTxt('ld-bump-val', Number(lookDevState.bump_strength).toFixed(2));
+      setVal('ld-tex-scale', lookDevState.texture_scale);
+      setTxt('ld-scale-val', `${Number(lookDevState.texture_scale).toFixed(1)}×`);
+      setVal('ld-rough', lookDevState.roughness_offset);
+      setTxt('ld-rough-val', `${lookDevState.roughness_offset >= 0 ? '+' : ''}${Number(lookDevState.roughness_offset).toFixed(2)}`);
+      setVal('ld-metal', lookDevState.metalness_offset);
+      setTxt('ld-metal-val', `${lookDevState.metalness_offset >= 0 ? '+' : ''}${Number(lookDevState.metalness_offset).toFixed(2)}`);
+      setVal('ld-clearcoat', lookDevState.clearcoat);
+      setTxt('ld-coat-val', Number(lookDevState.clearcoat).toFixed(2));
+      const c1 = document.getElementById('btn-creases');
+      const c2 = document.getElementById('btn-ld-creases');
+      if (c1) { c1.classList.toggle('active', lookDevState.edge_creases); c1.textContent = lookDevState.edge_creases ? 'Creases: ON' : 'Creases: OFF'; }
+      if (c2) { c2.classList.toggle('active', lookDevState.edge_creases); c2.textContent = lookDevState.edge_creases ? 'CAD Creases: ON' : 'CAD Creases: OFF'; }
+    }
+
+    function applyLookDevState(partial = {}, applyLightPreset = false) {
+      if (applyLightPreset && partial.lighting_preset && LOOKDEV_LIGHT_PRESETS[partial.lighting_preset]) {
+        const lp = LOOKDEV_LIGHT_PRESETS[partial.lighting_preset];
+        lookDevState = { ...lookDevState, ...lp, lighting_preset: partial.lighting_preset };
+        keyLight.color.setHex(lp.keyColor);
+        rimLight.color.setHex(lp.rimColor);
+      } else {
+        lookDevState = { ...lookDevState, ...partial };
+      }
+      renderer.toneMappingExposure = Number(lookDevState.exposure) || 1.08;
+      keyLight.intensity = ignitionOn ? Number(lookDevState.key_intensity) * 0.65 : Number(lookDevState.key_intensity);
+      rimLight.intensity = Number(lookDevState.rim_intensity);
+      fillLight.intensity = Number(lookDevState.fill_intensity);
+      shadowMat.opacity = shadowsOn ? Number(lookDevState.shadow_opacity) : 0.0;
+      positionKeyAndRimLights();
+      applyLookDevMaterials();
+      syncLookDevUi();
+    }
 
     const calloutSvg = document.getElementById('callout-layer');
     const overlayPinSvg = document.getElementById('overlay-pin-layer');
@@ -1578,6 +2082,14 @@
       gridHelper.position.copy(prevPos);
       gridHelper.scale.copy(prevScale);
       scene.add(gridHelper);
+
+      lookDevState.exposure = cfg.exposure;
+      lookDevState.key_intensity = cfg.keyIntensity;
+      lookDevState.rim_intensity = cfg.rimIntensity;
+      lookDevState.fill_intensity = cfg.hemiIntensity;
+      lookDevState.shadow_opacity = cfg.shadowOpacity;
+      syncLookDevUi();
+      if (lookDevState.edge_creases) rebuildEdgeCreases();
 
       if (applyDefaults) {
         calloutsOn = cfg.defaultCallouts;
@@ -1794,6 +2306,46 @@
         for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
         return node;
       };
+      if (currentAssetKind !== 'planetary_engine' && currentPartsSpec && Array.isArray(currentPartsSpec.sections)) {
+        document.getElementById('inspector-head-label').textContent = 'ASSEMBLY ENVELOPE & INSPECTOR';
+        svg.appendChild(el('rect', { x: 1, y: 1, width: 238, height: 110, fill: 'none', stroke: 'var(--border)', 'stroke-width': 1 }));
+        svg.appendChild(el('line', { x1: 8, y1: 56, x2: 232, y2: 56, stroke: 'var(--border)', 'stroke-width': 0.7, 'stroke-dasharray': '3 3' }));
+        svg.appendChild(el('line', { x1: 120, y1: 14, x2: 120, y2: 102, stroke: 'var(--border)', 'stroke-width': 0.7, 'stroke-dasharray': '3 3' }));
+        const rects = [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const sec of currentPartsSpec.sections) {
+          for (const p of (sec.parts || [])) {
+            const b = p.bounds;
+            if (!b || !b.min || !b.max) continue;
+            minX = Math.min(minX, b.min[0]); maxX = Math.max(maxX, b.max[0]);
+            minY = Math.min(minY, b.min[1]); maxY = Math.max(maxY, b.max[1]);
+            rects.push({ id: p.id, min: b.min, max: b.max });
+          }
+        }
+        const spanX = Math.max(maxX - minX, 0.001);
+        const spanY = Math.max(maxY - minY, 0.001);
+        const scale = Math.min(184 / spanX, 68 / spanY);
+        const cx = 0.5 * (minX + maxX), cy = 0.5 * (minY + maxY);
+        for (const r of rects) {
+          const rx = 120 + (r.min[0] - cx) * scale;
+          const ry = 60 - (r.max[1] - cy) * scale;
+          const rw = Math.max(4, (r.max[0] - r.min[0]) * scale);
+          const rh = Math.max(4, (r.max[1] - r.min[1]) * scale);
+          const node = el('rect', {
+            x: rx.toFixed(1), y: ry.toFixed(1), width: rw.toFixed(1), height: rh.toFixed(1),
+            fill: 'var(--accent-soft)', stroke: 'var(--ink)', 'stroke-width': 1.2,
+            class: 'sch-part', 'data-part': r.id,
+          });
+          node.addEventListener('click', () => selectNode(r.id));
+          svg.appendChild(node);
+        }
+        const unitLabel = currentPartsSpec.units === 'millimeters' ? 'mm' : 'm';
+        const lbl = el('text', { x: 8, y: 14, 'font-family': 'monospace', 'font-size': 7.5, fill: 'var(--ink-muted)' });
+        lbl.textContent = `${(currentPartsSpec.project_id || 'CONTRACT').toUpperCase()} · ${spanX.toFixed(1)}×${spanY.toFixed(1)} ${unitLabel} XY`;
+        svg.appendChild(lbl);
+        return;
+      }
+      document.getElementById('inspector-head-label').textContent = 'SITE SCHEMATIC & INSPECTOR';
       // Topographic contour rings + Sulawesi 03 center + 6 CN-373 haulers + 6 pylons
       svg.appendChild(el('rect', { x: 1, y: 1, width: 238, height: 110, fill: 'none', stroke: 'var(--border)', 'stroke-width': 1 }));
       for (let i = 0; i < 4; i++) {
@@ -1831,6 +2383,41 @@
       };
       // Ground datum line + scale ticks
       svg.appendChild(el('line', { x1: 8, y1: 48, x2: 352, y2: 48, stroke: 'var(--border-strong)', 'stroke-width': 1 }));
+      if (currentAssetKind !== 'planetary_engine' && currentPartsSpec && Array.isArray(currentPartsSpec.sections)) {
+        const rects = [];
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const sec of currentPartsSpec.sections) {
+          for (const p of (sec.parts || [])) {
+            const b = p.bounds;
+            if (!b || !b.min || !b.max) continue;
+            minX = Math.min(minX, b.min[0]); maxX = Math.max(maxX, b.max[0]);
+            minZ = Math.min(minZ, b.min[2]); maxZ = Math.max(maxZ, b.max[2]);
+            rects.push({ id: p.id, min: b.min, max: b.max });
+          }
+        }
+        const spanX = Math.max(maxX - minX, 0.001);
+        const spanZ = Math.max(maxZ - minZ, 0.001);
+        const sc = Math.min(240 / spanX, 36 / spanZ);
+        const x0 = 180 - spanX * sc * 0.5;
+        for (const r of rects) {
+          const rx = x0 + (r.min[0] - minX) * sc;
+          const rz = 48 - (r.max[2] - minZ) * sc;
+          const rw = Math.max(3, (r.max[0] - r.min[0]) * sc);
+          const rh = Math.max(3, (r.max[2] - r.min[2]) * sc);
+          svg.appendChild(el('rect', {
+            x: rx.toFixed(1), y: rz.toFixed(1), width: rw.toFixed(1), height: rh.toFixed(1),
+            fill: 'var(--surface-subtle)', stroke: 'var(--ink)', 'stroke-width': 1.1,
+          }));
+        }
+        const u = currentPartsSpec.units === 'millimeters' ? 'mm' : 'm';
+        const leftTxt = el('text', { x: 10, y: 14, 'font-family': 'monospace', 'font-size': 7.5, fill: 'var(--ink-muted)' });
+        leftTxt.textContent = `XZ ELEVATION · L=${spanX.toFixed(1)} ${u} · H=${spanZ.toFixed(1)} ${u}`;
+        svg.appendChild(leftTxt);
+        const ratio = el('text', { x: 350, y: 14, 'text-anchor': 'end', 'font-family': 'monospace', 'font-size': 8, 'font-weight': '700', fill: 'var(--accent)' });
+        ratio.textContent = `L:H = ${(spanX / spanZ).toFixed(2)} : 1`;
+        svg.appendChild(ratio);
+        return;
+      }
       // Stylized Sulawesi 03 4-tier 3.2:1 elevation silhouette
       const poly = '32,48 44,41 96,41 118,26 128,15 136,15 138,7 222,7 224,15 232,15 242,26 264,41 316,41 328,48';
       svg.appendChild(el('polygon', { points: poly, fill: 'var(--surface-subtle)', stroke: 'var(--ink)', 'stroke-width': 1.1 }));
@@ -1975,6 +2562,28 @@
       logCmd(`cad_svg("${label}")`);
     }
 
+    function openSvgLightbox() {
+      const src = document.getElementById('cad-svg-host');
+      if (!src || !src.innerHTML.includes('<svg')) {
+        showToast('No 2D SVG blueprint loaded yet', 'warn');
+        return;
+      }
+      document.getElementById('svg-lightbox-title').textContent =
+        `2D ENGINEERING DRAWING · ${bridgeState ? bridgeState.current_revision : 'BLUEPRINT'}`;
+      document.getElementById('svg-lightbox-body').innerHTML = src.innerHTML;
+      document.getElementById('svg-lightbox').classList.add('show');
+    }
+    document.getElementById('btn-svg-expand').addEventListener('click', openSvgLightbox);
+    document.getElementById('btn-svg-lightbox-close').addEventListener('click', () => {
+      document.getElementById('svg-lightbox').classList.remove('show');
+    });
+    document.getElementById('svg-lightbox').addEventListener('click', (ev) => {
+      if (ev.target.id === 'svg-lightbox') ev.target.classList.remove('show');
+    });
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') document.getElementById('svg-lightbox').classList.remove('show');
+    });
+
     function renderParamsAndBomPane() {
       const el = document.getElementById('wb-params-list');
       if (!currentPartsSpec) {
@@ -1982,10 +2591,21 @@
         return;
       }
       const rows = [];
+      const caps = (bridgeState && bridgeState.capabilities) || {};
       const params = currentPartsSpec.parameters || [];
+      if (bridgeConnected && (caps.can_rebuild || caps.can_simulate)) {
+        const rbBtn = caps.can_rebuild
+          ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRebuild()">Rebuild 3D</button>` : '';
+        const simBtn = caps.can_simulate
+          ? `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">Run FEA</button>` : '';
+        const autoChk = caps.can_rebuild
+          ? `<label style="display:inline-flex;align-items:center;gap:3px;font-size:8px;color:var(--ink-muted);cursor:pointer;">` +
+            `<input type="checkbox" ${autoRebuildEnabled ? 'checked' : ''} onchange="window.__SPECBUILDER_WB__.setAutoRebuild(this.checked)" />Auto-3D</label>` : '';
+        rows.push(`<div class="wb-action-strip">${rbBtn}${simBtn}${autoChk}</div>`);
+      }
       if (params.length > 0) {
         const hdr = bridgeConnected
-          ? '<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">LIVE PARAMETERS (WB-2 BRIDGE CONNECTED)</div>'
+          ? '<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">LIVE PARAMETERS (WB-3 BRIDGE)</div>'
           : '<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">NAMED PARAMETERS (READ-ONLY WB-1)</div>';
         rows.push(hdr);
         for (const p of params) {
@@ -1998,12 +2618,12 @@
             const pstep = p.step !== undefined ? p.step : (p.type === 'int' ? 1 : 0.1);
             rows.push(
               `<div class="wb-param-edit">` +
-              `<div class="wb-param-edit-top"><span><b>${p.id}</b> ${lockTag}</span>` +
-              `<span style="display:flex;gap:3px;align-items:center;">` +
+              `<div class="wb-param-edit-top"><span title="${p.id}"><b>${p.id}</b> ${lockTag}</span>` +
+              `<span style="display:flex;gap:3px;align-items:center;flex-shrink:0;">` +
               `<b id="wb-pval-${p.id}">${p.value}</b>${p.unit || ''}` +
               `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? 'Unlock' : 'Lock'}</button>` +
               `</span></div>` +
-              `<div style="display:flex;gap:4px;align-items:center;">` +
+              `<div class="wb-param-slider-row">` +
               `<input type="range" id="wb-pslider-${p.id}" min="${pmin}" max="${pmax}" step="${pstep}" value="${p.value}" ${isLocked ? 'disabled' : ''} ` +
               `oninput="document.getElementById('wb-pval-${p.id}').textContent=this.value" />` +
               `<button class="wb-mini-btn accent-btn" ${isLocked ? 'disabled' : ''} onclick="window.__SPECBUILDER_WB__.bridgePatchParam('${p.id}')">Apply</button>` +
@@ -2022,9 +2642,11 @@
       const datums = currentPartsSpec.datums || [];
       if (datums.length > 0) {
         rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">SHARED DATUMS</div>');
+        const resolvedD = (bridgeState && bridgeState.resolved_datums) || {};
         for (const d of datums) {
+          const valStr = resolvedD[d.id] !== undefined ? `${Number(resolvedD[d.id]).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : 'curve'));
           rows.push(
-            `<div class="wb-param-row"><span><b>${d.id}</b> (${d.kind})</span><span style="color:var(--ink-muted);font-size:8.5px;">${d.expression || (d.count ? `${d.count}x` : 'curve')}</span></div>`
+            `<div class="wb-param-row"><span style="overflow:hidden;text-overflow:ellipsis;"><b>${d.id}</b></span><span style="color:var(--ink-muted);font-size:8.5px;white-space:nowrap;">${valStr}</span></div>`
           );
         }
       }
@@ -2034,14 +2656,14 @@
         for (const p of (s.parts || [])) {
           rows.push(
             `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${p.id}')">` +
-            `<span><b>${p.id}</b></span><span style="color:var(--ink-muted);font-size:8.5px;">${p.material_id}</span></div>`
+            `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b></span><span style="color:var(--ink-muted);font-size:8.5px;white-space:nowrap;">${p.material_id}</span></div>`
           );
         }
       }
       el.innerHTML = rows.join('');
     }
 
-    function applyReviewReport(rev) {
+    function applyReviewReport(rev, autoSwitch = false) {
       currentReviewData = rev;
       const el = document.getElementById('wb-review-list');
       if (!rev) {
@@ -2049,29 +2671,58 @@
         overlayPinSvg.innerHTML = '';
         return;
       }
+      const caps = (bridgeState && bridgeState.capabilities) || {};
       const vcls = rev.verdict === 'PASS' ? 'pass' : (rev.verdict === 'HARD_VETO' ? 'veto' : 'revise');
-      const rows = [
+      const rows = [];
+      if (bridgeConnected && caps.can_simulate) {
+        rows.push(
+          `<div class="wb-action-strip">` +
+          `<button class="wb-mini-btn accent-btn" style="flex:1;" onclick="window.__SPECBUILDER_WB__.bridgeSimulate()">Re-Run Real FEA Simulation</button>` +
+          `</div>`
+        );
+      }
+      rows.push(
         `<div class="wb-param-row"><span><b>${rev.domain || 'review'}</b> · R${rev.round || 1}</span><span><span class="wb-badge ${vcls}">${rev.verdict}</span> <b>${rev.overall_score ?? '-'}/10</b></span></div>`
-      ];
+      );
       for (const hv of (rev.hard_vetoes || [])) {
         rows.push(`<div class="wb-param-row" style="border-color:#dc2626;"><span><b style="color:#dc2626;">VETO: ${hv.code}</b><br>${hv.message}</span></div>`);
+      }
+      const dPatches = Array.isArray(rev.design_patches) ? rev.design_patches : [];
+      if (dPatches.length > 0) {
+        rows.push('<div style="font-weight:700;color:#16a34a;margin-top:2px;">RECOMMENDED DESIGN PATCHES</div>');
+        dPatches.forEach((dp, idx) => {
+          const btnHtml = bridgeConnected
+            ? `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeApplyReviewPatch(${idx})">Apply &amp; Rebuild</button>`
+            : '<span class="wb-badge scale">OFFLINE</span>';
+          rows.push(
+            `<div class="wb-param-edit" style="border-color:#16a34a;">` +
+            `<div class="wb-param-edit-top"><span><b>${dp.target_param}</b> → <b>${dp.new_value}</b></span>${btnHtml}</div>` +
+            `<div style="color:var(--ink-muted);font-size:8px;">${dp.rationale || dp.patch_id || ''}</div>` +
+            `</div>`
+          );
+        });
       }
       for (const ov of (rev.spatial_overlays || [])) {
         const valStr = ov.value !== undefined ? `${ov.value} ${ov.unit || ''}` : '';
         rows.push(
           `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${ov.part_id || ''}')">` +
-          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:8.5px;">${ov.kind} · ${ov.part_id || 'global'}</span></span>` +
-          `<span style="font-weight:700;">${valStr}</span></div>`
+          `<span><b>${ov.label}</b><br><span style="color:var(--ink-faint);font-size:8px;">${ov.kind} · ${ov.part_id || 'global'}</span></span>` +
+          `<span style="font-weight:700;white-space:nowrap;">${valStr}</span></div>`
         );
       }
       for (const sf of (rev.spatial_findings || [])) {
         rows.push(
           `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${sf.part_id || ''}')">` +
-          `<span><b>${sf.part_id || 'finding'}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:8.5px;">${sf.observation}</span></span></div>`
+          `<span><b>${sf.part_id || 'finding'}</b> (${sf.severity})<br><span style="color:var(--ink-muted);font-size:8px;">${sf.observation}</span></span></div>`
         );
       }
       el.innerHTML = rows.join('');
-      switchWbTab('review');
+      if (currentAssetKind === 'generic_contract') {
+        const scoreNum = rev.verdict === 'PASS' ? 'PASS' : (rev.verdict === 'HARD_VETO' ? 'VETO' : `${rev.overall_score ?? '-'}`);
+        document.getElementById('hero-kpi-num').textContent = scoreNum;
+        document.getElementById('hero-kpi-unit').textContent = `${(rev.domain || 'REVIEW').toUpperCase()} · ${rev.overall_score ?? '-'}/10`;
+      }
+      if (autoSwitch) switchWbTab('review');
       logCmd(`review("${rev.review_id || 'loaded'}", ${rev.verdict})`);
     }
 
@@ -2113,14 +2764,17 @@
       const h = window.innerHeight;
       const ns = 'http://www.w3.org/2000/svg';
       const upZ = !currentPartsSpec || !currentPartsSpec.coordinate_system || currentPartsSpec.coordinate_system.up_axis === '+Z';
+      const isMm = Boolean(currentPartsSpec && /mm|milli/i.test(String(currentPartsSpec.units || '')));
       const v = new THREE.Vector3();
 
       overlayPinSvg.innerHTML = '';
       overlays.forEach((ov, idx) => {
         if (!Array.isArray(ov.world_xyz) || ov.world_xyz.length !== 3) return;
         const [wx, wy, wz] = ov.world_xyz;
-        // Map Blender +Z up -> glTF +Y up [x, z, -y]
-        v.set(wx, upZ ? wz : wy, upZ ? -wy : wz);
+        const rawMag = Math.hypot(wx, wy, wz);
+        const unitScale = (isMm || (modelRadius > 0 && modelRadius < 1.0 && rawMag > modelRadius * 8)) ? 0.001 : 1.0;
+        // Map Blender/CAD +Z up (mm or m) -> glTF +Y up meters [x, z, -y]
+        v.set(wx * unitScale, (upZ ? wz : wy) * unitScale, (upZ ? -wy : wz) * unitScale);
         v.project(camera);
         if (v.z > 1.0) return;
         const sx = (v.x * 0.5 + 0.5) * w;
@@ -2291,6 +2945,7 @@
         if (base && vec) obj.position.copy(base).addScaledVector(vec, t);
       });
       document.getElementById('meta-explode').textContent = `${Math.round(t * 100)}%`;
+      if (lookDevState.edge_creases) rebuildEdgeCreases();
     }
 
     function applyKinematics() {
@@ -2393,35 +3048,48 @@
       const box = new THREE.Box3().setFromObject(root);
       modelCenter = box.getCenter(new THREE.Vector3());
       modelSize = box.getSize(new THREE.Vector3());
-      modelRadius = Math.max(modelSize.length() * 0.5, 1.0);
+      modelRadius = Math.max(modelSize.length() * 0.5, 0.02);
 
-      // Update shadow camera & ground contact floor cleanly to box.min.y!
-      const sSpan = Math.max(modelRadius * 1.45, 12);
+      // Adapt camera clipping, light distance, shadow frustum, and ground grid smoothly to any scale (cm -> km)
+      camera.near = Math.max(0.001, modelRadius * 0.015);
+      camera.far = Math.max(120, modelRadius * 48);
+      camera.updateProjectionMatrix();
+
+      const sSpan = Math.max(modelRadius * 1.85, 0.08);
       keyLight.shadow.camera.left = -sSpan;
       keyLight.shadow.camera.right = sSpan;
       keyLight.shadow.camera.top = sSpan;
       keyLight.shadow.camera.bottom = -sSpan;
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = sSpan * 6;
+      keyLight.shadow.camera.near = Math.max(0.005, modelRadius * 0.15);
+      keyLight.shadow.camera.far = Math.max(2.0, modelRadius * 18);
+      keyLight.shadow.bias = -0.0004;
+      keyLight.shadow.normalBias = Math.max(0.0005, modelRadius * 0.008);
       keyLight.shadow.camera.updateProjectionMatrix();
-      shadowFloor.position.set(modelCenter.x, box.min.y - 0.004, modelCenter.z);
-      gridHelper.position.set(modelCenter.x, box.min.y - 0.002, modelCenter.z);
-      gridHelper.scale.setScalar(Math.max(0.25, modelRadius / 16.0));
-      reticleRing.position.set(modelCenter.x, box.min.y + 0.01, modelCenter.z);
-      reticleRing.scale.setScalar(Math.max(0.2, modelRadius / 15.5));
+      positionKeyAndRimLights();
+
+      const groundOffset = Math.max(0.0004, modelRadius * 0.004);
+      shadowFloor.position.set(modelCenter.x, box.min.y - groundOffset, modelCenter.z);
+      shadowFloor.scale.setScalar(Math.max(0.015, modelRadius / 15.0));
+      gridHelper.position.set(modelCenter.x, box.min.y - groundOffset * 0.5, modelCenter.z);
+      gridHelper.scale.setScalar(Math.max(0.006, modelRadius / 14.0));
+      reticleRing.position.set(modelCenter.x, box.min.y + groundOffset * 0.5, modelCenter.z);
+      reticleRing.scale.setScalar(Math.max(0.006, modelRadius / 14.0));
 
       // Metrics & Donut Gauge
       const roundedTris = Math.round(tris);
       const triBudget = (currentPartsSpec && currentPartsSpec.total_triangle_budget) || (roundedTris > 30000 ? 90000 : 25000);
       const pct = Math.min(100, Math.round((roundedTris / triBudget) * 100));
+      const isMmSpec = Boolean(currentPartsSpec && /mm|milli/i.test(String(currentPartsSpec.units || '')));
       document.getElementById('sp-tris').textContent = `${roundedTris.toLocaleString()} tris · ${drawCalls} DC`;
       document.getElementById('sp-nodes').textContent = `${semanticNodes} semantic nodes`;
       document.getElementById('sp-span').textContent = currentAssetKind === 'planetary_engine'
         ? `${modelSize.x.toFixed(1)} m (${modelSize.x.toFixed(1)} km)`
-        : `${modelSize.x.toFixed(2)} × ${modelSize.z.toFixed(2)} m`;
+        : (isMmSpec
+          ? `${(modelSize.x * 1000).toFixed(1)} × ${(modelSize.z * 1000).toFixed(1)} mm`
+          : `${modelSize.x.toFixed(2)} × ${modelSize.z.toFixed(2)} m`);
       document.getElementById('sp-height').textContent = currentAssetKind === 'planetary_engine'
         ? `${modelSize.y.toFixed(2)} m (${modelSize.y.toFixed(2)} km)`
-        : `${modelSize.y.toFixed(2)} m`;
+        : (isMmSpec ? `${(modelSize.y * 1000).toFixed(1)} mm` : `${modelSize.y.toFixed(2)} m`);
       document.getElementById('gauge-text').textContent = `${pct}%`;
       document.getElementById('gauge-sub').textContent = `${roundedTris.toLocaleString()} / ${triBudget.toLocaleString()} tris`;
       document.getElementById('gauge-arc').setAttribute('stroke-dashoffset', (138.2 * (1 - pct / 100)).toFixed(1));
@@ -2546,8 +3214,25 @@
     function applyPartsContract(spec) {
       currentPartsSpec = spec;
       if (!spec) return;
-      if (spec.project_id) {
-        document.getElementById('hud-title').textContent = spec.project_id.replace(/_/g, ' ').toUpperCase();
+      const pid = String(spec.project_id || '');
+      const isSulawesi = /sulawesi|planetary/i.test(pid);
+      if (!isSulawesi && currentAssetKind === 'planetary_engine') {
+        currentAssetKind = 'generic_contract';
+      }
+      if (pid) {
+        const prettyTitle = pid.replace(/_/g, ' ').toUpperCase();
+        document.getElementById('hud-title').textContent = prettyTitle;
+        if (!isSulawesi) {
+          document.getElementById('division-label').textContent = `SPECBUILDER-3D // ${prettyTitle}`;
+          const unitStr = (spec.units || 'meters').toUpperCase();
+          const revStr = bridgeState && bridgeState.current_revision ? ` · ${bridgeState.current_revision}` : '';
+          document.getElementById('hud-subtitle').textContent = `${(spec.domain_profile || 'ENGINEERING CONTRACT').replace(/_/g, ' ').toUpperCase()} · ${unitStr}${revStr}`;
+          if (!currentReviewData) {
+            const pCount = Array.isArray(spec.parameters) ? spec.parameters.length : 0;
+            document.getElementById('hero-kpi-num').textContent = String(pCount || (spec.sections || []).length);
+            document.getElementById('hero-kpi-unit').textContent = pCount ? 'LIVE PARAMETRIC VARS' : 'CONTRACT SECTIONS';
+          }
+        }
       }
       if (spec.domain_profile) {
         document.getElementById('sp-class').textContent = spec.domain_profile.replace(/_/g, ' ').toUpperCase();
@@ -2568,13 +3253,19 @@
       buildContractJointSliders();
       renderParamsAndBomPane();
       render2DSchematic();
+      renderSiteMap();
+      renderElevationProfile();
       applyKinematics();
+      if (currentRoot) buildTreeUI(currentRoot);
       logCmd(`contract("${spec.project_id || 'parts.json'}")`);
     }
 
     const loader = new GLTFLoader();
-    function loadGlbUrl(url, label) {
-      document.getElementById('status-short').textContent = 'LOADING...';
+    function loadGlbUrl(url, label, opts = {}) {
+      const preserveCamera = Boolean(opts && opts.preserveCamera);
+      const savedCamPos = preserveCamera ? camera.position.clone() : null;
+      const savedTarget = preserveCamera ? controls.target.clone() : null;
+      document.getElementById('status-short').textContent = preserveCamera ? 'RELOADING...' : 'LOADING...';
       loader.load(
         url,
         (gltf) => {
@@ -2597,6 +3288,9 @@
               originalMaterialProps.set(obj.uuid, {
                 opacity: obj.material.opacity ?? 1.0,
                 transparent: Boolean(obj.material.transparent),
+                roughness: typeof obj.material.roughness === 'number' ? obj.material.roughness : 0.45,
+                metalness: typeof obj.material.metalness === 'number' ? obj.material.metalness : 0.5,
+                hasNativeBump: Boolean(obj.material.bumpMap || obj.material.normalMap),
               });
             }
           });
@@ -2633,12 +3327,22 @@
             document.getElementById('hud-subtitle').textContent = '16-INSTANCE PERMAFROST COMPLEX · 4 UNIQUE ASSETS';
             document.getElementById('hero-kpi-num').textContent = '16';
             document.getElementById('hero-kpi-unit').textContent = 'INSTANCED ASSEMBLIES';
-          } else {
+          } else if (low.includes('sulawesi') || low.includes('planetary') || currentRoot.getObjectByName('aerospike_sector_clusters')) {
             currentAssetKind = 'planetary_engine';
+            document.getElementById('division-label').textContent = 'UEG · SULAWESI 03 // SPECBUILDER-3D';
             document.getElementById('hud-title').textContent = 'SULAWESI 03';
             document.getElementById('hud-subtitle').textContent = 'EQUATORIAL TORQUE PLANETARY ENGINE · 1:1000';
             document.getElementById('hero-kpi-num').textContent = '150.0';
             document.getElementById('hero-kpi-unit').textContent = 'TW · HEAVY-ION THRUST';
+          } else {
+            currentAssetKind = 'generic_contract';
+            const titleRaw = (currentPartsSpec && currentPartsSpec.project_id) || label.replace(/\.(glb|gltf)$/i, '');
+            const pretty = titleRaw.replace(/_/g, ' ').toUpperCase();
+            document.getElementById('division-label').textContent = `SPECBUILDER-3D // ${pretty}`;
+            document.getElementById('hud-title').textContent = pretty;
+            const unitStr = ((currentPartsSpec && currentPartsSpec.units) || 'METERS').toUpperCase();
+            const revStr = bridgeState && bridgeState.current_revision ? ` · ${bridgeState.current_revision}` : '';
+            document.getElementById('hud-subtitle').textContent = `${((currentPartsSpec && currentPartsSpec.domain_profile) || 'PARAMETRIC ASSEMBLY').replace(/_/g, ' ').toUpperCase()} · ${unitStr}${revStr}`;
           }
 
           buildTreeUI(currentRoot);
@@ -2650,13 +3354,20 @@
           applyExplosion(Number(explodeSlider.value) / 100);
           applyKinematics();
           applyShadingModes();
+          applyLookDevMaterials();
 
           ignitionGroup.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.44, modelCenter.z);
-          const scaleFactor = Math.max(0.15, modelSize.x / 30.0);
+          const scaleFactor = Math.max(0.02, modelSize.x / 30.0);
           beamCore.scale.setScalar(scaleFactor);
           beamHalo.scale.setScalar(scaleFactor);
 
-          setCameraPreset('hero');
+          if (preserveCamera && savedCamPos && savedTarget) {
+            camera.position.copy(savedCamPos);
+            controls.target.copy(savedTarget);
+            controls.update();
+          } else {
+            setCameraPreset('hero');
+          }
           document.getElementById('status-short').textContent = 'LOADED';
           logCmd(`loaded("${label}")`);
           window.__SPECBUILDER_VIEWER_READY__ = { loaded: true, label, preset: currentPreset };
@@ -2753,17 +3464,66 @@
     document.getElementById('btn-shadows').addEventListener('click', (e) => {
       shadowsOn = !shadowsOn;
       e.target.classList.toggle('active', shadowsOn);
-      e.target.textContent = shadowsOn ? 'Ground Shadow: ON' : 'Ground Shadow: OFF';
-      shadowMat.opacity = shadowsOn ? PRESET_3D[currentPreset].shadowOpacity : 0.0;
+      e.target.textContent = shadowsOn ? 'Shadow: ON' : 'Shadow: OFF';
+      shadowMat.opacity = shadowsOn ? Number(lookDevState.shadow_opacity) : 0.0;
+    });
+
+    document.getElementById('btn-creases').addEventListener('click', () => {
+      applyLookDevState({ edge_creases: !lookDevState.edge_creases });
+      logCmd(`creases(${lookDevState.edge_creases})`);
+    });
+    document.getElementById('btn-ld-creases').addEventListener('click', () => {
+      applyLookDevState({ edge_creases: !lookDevState.edge_creases });
+      logCmd(`creases(${lookDevState.edge_creases})`);
+    });
+    const bindLookSelect = (id, key, isLightPreset = false) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        applyLookDevState({ [key]: el.value }, isLightPreset);
+        logCmd(`lookdev(${key}="${el.value}")`);
+      });
+    };
+    bindLookSelect('ld-light-preset', 'lighting_preset', true);
+    bindLookSelect('quick-light-select', 'lighting_preset', true);
+    bindLookSelect('ld-tex-mode', 'texture_mode', false);
+    bindLookSelect('quick-tex-select', 'texture_mode', false);
+
+    const bindLookSlider = (id, key) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => applyLookDevState({ [key]: Number(el.value) }));
+    };
+    bindLookSlider('ld-exposure', 'exposure');
+    bindLookSlider('ld-azimuth', 'key_azimuth_deg');
+    bindLookSlider('ld-elevation', 'key_elevation_deg');
+    bindLookSlider('ld-key-int', 'key_intensity');
+    bindLookSlider('ld-rim-int', 'rim_intensity');
+    bindLookSlider('ld-env-int', 'env_intensity');
+    bindLookSlider('ld-bump', 'bump_strength');
+    bindLookSlider('ld-tex-scale', 'texture_scale');
+    bindLookSlider('ld-rough', 'roughness_offset');
+    bindLookSlider('ld-metal', 'metalness_offset');
+    bindLookSlider('ld-clearcoat', 'clearcoat');
+
+    document.getElementById('btn-ld-reset').addEventListener('click', () => {
+      applyLookDevState({
+        lighting_preset: 'studio_soft', texture_mode: 'clean', bump_strength: 0.25,
+        texture_scale: 2.0, roughness_offset: 0.0, metalness_offset: 0.0, clearcoat: 0.0, edge_creases: false,
+      }, true);
+      showToast('Look-Dev lighting & surface textures reset', 'ok');
+    });
+    document.getElementById('btn-ld-save').addEventListener('click', () => {
+      if (window.__SPECBUILDER_WB__) window.__SPECBUILDER_WB__.bridgeSaveLookDev();
     });
 
     document.getElementById('btn-ignition').addEventListener('click', (e) => {
       ignitionOn = !ignitionOn;
       ignitionGroup.visible = ignitionOn;
       e.target.classList.toggle('ignition-on', ignitionOn);
-      e.target.textContent = ignitionOn ? 'Plasma Ignition: ACTIVE' : 'Plasma Ignition: OFF';
+      e.target.textContent = ignitionOn ? 'Ignition: ON' : 'Ignition: OFF';
       plasmaLight.intensity = ignitionOn ? 240.0 : 0.0;
-      keyLight.intensity = ignitionOn ? PRESET_3D[currentPreset].keyIntensity * 0.65 : PRESET_3D[currentPreset].keyIntensity;
+      keyLight.intensity = ignitionOn ? Number(lookDevState.key_intensity) * 0.65 : Number(lookDevState.key_intensity);
       logCmd(`plasma_ignition(${ignitionOn})`);
     });
 
@@ -2977,7 +3737,13 @@
       },
     };
 
-    const IS_PAGES_HOST = window.location.hostname.endsWith('github.io') || (!window.location.pathname.includes('05_web_glb') && !window.location.pathname.includes('examples/threejs-viewer'));
+    const IS_LOOPBACK_BRIDGE =
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === 'localhost' ||
+      new URLSearchParams(window.location.search).get('bridge') === '1';
+    const IS_PAGES_HOST =
+      !IS_LOOPBACK_BRIDGE &&
+      (window.location.hostname.endsWith('github.io') || (!window.location.pathname.includes('05_web_glb') && !window.location.pathname.includes('examples/threejs-viewer')));
 
     function resolveAssetUrls(key) {
       const item = ASSET_CATALOG[key];
@@ -3131,13 +3897,55 @@
       el.innerHTML = rows.join('');
     }
 
-    async function hydrateFromBridgeState(st, reloadSvg = true) {
+    function updateBridgePill() {
+      const pill = document.getElementById('wb-live-pill');
+      if (!bridgeConnected || !bridgeState) return;
+      const busy = bridgeState.job_status && bridgeState.job_status.busy;
+      const activeKind = busy && bridgeState.job_status.active_job ? bridgeState.job_status.active_job.kind : '';
+      pill.classList.add('connected');
+      pill.classList.toggle('busy', Boolean(busy));
+      if (busy) {
+        pill.textContent = activeKind === 'simulate'
+          ? `RUNNING FEA · ${bridgeState.current_revision}`
+          : `REBUILDING 3D · ${bridgeState.current_revision}`;
+      } else {
+        pill.textContent = `WB-3 LIVE · ${bridgeState.current_revision || 'rev_0000'}`;
+      }
+    }
+
+    async function reloadBridgeModel(st, preserveCamera = true) {
+      const models = (st && st.artifacts && st.artifacts.models) || [];
+      if (models.length === 0) return;
+      const chosen = activeGlbRel && models.includes(activeGlbRel) ? activeGlbRel : models[0];
+      activeGlbRel = chosen;
+      loadGlbUrl(`/project/${chosen}?t=${Date.now()}`, chosen.split('/').pop(), { preserveCamera });
+    }
+
+    async function reloadBridgeReview(st, autoSwitch = false) {
+      const reviews = (st && st.artifacts && st.artifacts.reviews) || [];
+      if (reviews.length === 0) return;
+      const revRel = reviews[0];
+      try {
+        const rr = await fetch(`/project/${revRel}?t=${Date.now()}`);
+        if (rr.ok) {
+          const rv = await rr.json();
+          if (rv && rv.criteria_scores) applyReviewReport(rv, autoSwitch);
+        }
+      } catch (_) {}
+    }
+
+    async function hydrateFromBridgeState(st, opts = {}) {
       if (!st || !st.ok) return;
+      const reloadSvg = opts.reloadSvg !== false;
+      const reloadModel = Boolean(opts.reloadModel);
+      const reloadReview = Boolean(opts.reloadReview);
+      const preserveCamera = opts.preserveCamera !== false;
       bridgeConnected = true;
       bridgeState = st;
-      const pill = document.getElementById('wb-live-pill');
-      pill.textContent = `WB-2/3 LIVE · ${st.current_revision || 'rev_0000'}`;
-      pill.classList.add('connected');
+      updateBridgePill();
+      if (st.lookdev && opts.hydrateLookdev) {
+        applyLookDevState(st.lookdev, false);
+      }
       if (st.parts) applyPartsContract(st.parts);
       renderLoopsAndRevisionsPane();
       if (reloadSvg && st.artifacts && st.artifacts.drawings && st.artifacts.drawings.length > 0) {
@@ -3148,18 +3956,44 @@
           }
         }).catch(() => {});
       }
+      if (reloadModel) await reloadBridgeModel(st, preserveCamera);
+      if (reloadReview || (!currentReviewData && st.artifacts && st.artifacts.reviews && st.artifacts.reviews.length > 0)) {
+        await reloadBridgeReview(st, Boolean(opts.switchReviewTab));
+      }
     }
 
-    async function bridgePostJson(endpoint, payload) {
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await resp.json();
-      if (data && data.state) await hydrateFromBridgeState(data.state, true);
-      logCmd(`bridge("${endpoint}", ok=${Boolean(data && data.ok)})`);
-      return data;
+    async function bridgePostJson(endpoint, payload, opts = {}) {
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          const firstErr = (data && data.errors && data.errors[0]) || {};
+          const msg = firstErr.message || firstErr.code || `HTTP ${resp.status}`;
+          showToast(`Blocked: ${msg}`, resp.status === 409 ? 'warn' : 'err', 4500);
+          logCmd(`bridge_err("${endpoint}", ${firstErr.code || resp.status})`);
+          return data;
+        }
+        if (data && data.state) {
+          const rebuiltNow = Boolean(data.rebuild && data.rebuild.ok && !data.rebuild.queued);
+          await hydrateFromBridgeState(data.state, {
+            reloadSvg: true,
+            reloadModel: Boolean(opts.reloadModel || rebuiltNow),
+            reloadReview: Boolean(opts.reloadReview),
+            preserveCamera: true,
+            switchReviewTab: Boolean(opts.switchReviewTab),
+          });
+        }
+        if (opts.toastOk) showToast(opts.toastOk(data), 'ok');
+        logCmd(`bridge("${endpoint}", ok=true)`);
+        return data;
+      } catch (err) {
+        showToast(`Bridge error: ${err.message || err}`, 'err');
+        return { ok: false, error: String(err) };
+      }
     }
 
     async function connectLiveBridge() {
@@ -3167,23 +4001,39 @@
         const r = await fetch('/api/state');
         if (!r.ok) return false;
         const st = await r.json();
-        await hydrateFromBridgeState(st, true);
-        if (st.artifacts && st.artifacts.models && st.artifacts.models.length > 0 && !currentRoot) {
-          loadGlbUrl(`/project/${st.artifacts.models[0]}?t=${Date.now()}`, st.artifacts.models[0].split('/').pop());
-        }
-        if (st.artifacts && st.artifacts.reviews && st.artifacts.reviews.length > 0 && !currentReviewData) {
-          fetch(`/project/${st.artifacts.reviews[0]}?t=${Date.now()}`).then((rr) => (rr.ok ? rr.json() : null)).then((rv) => {
-            if (rv && rv.criteria_scores) applyReviewReport(rv);
-          }).catch(() => {});
-        }
+        await hydrateFromBridgeState(st, {
+          reloadSvg: true,
+          reloadModel: !currentRoot,
+          reloadReview: !currentReviewData,
+          preserveCamera: false,
+          hydrateLookdev: true,
+        });
         if (typeof EventSource !== 'undefined' && !bridgeEventSource) {
           bridgeEventSource = new EventSource('/api/events');
           bridgeEventSource.onmessage = async (ev) => {
             try {
               const msg = JSON.parse(ev.data);
-              if (['patch_applied', 'revision_rewound', 'gate_approved', 'loop_mode_updated', 'param_lock_changed', 'reviewer_toggled'].includes(msg.event)) {
+              const evType = msg.event || '';
+              if (evType === 'rebuild_started' || evType === 'simulation_started') {
                 const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
-                if (fresh) await hydrateFromBridgeState(fresh, true);
+                if (fresh) { bridgeState = fresh; updateBridgePill(); }
+                showToast(evType === 'simulation_started' ? 'Running real FEA simulation...' : 'Rebuilding 3D geometry...', 'warn', 8000);
+              } else if (evType === 'rebuild_completed') {
+                const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
+                if (fresh) await hydrateFromBridgeState(fresh, { reloadSvg: true, reloadModel: true, preserveCamera: true });
+                showToast(`3D Rebuilt (${msg.revision_id || ''} · ${msg.elapsed_seconds ?? ''}s)`, 'ok');
+              } else if (evType === 'simulation_completed') {
+                const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
+                if (fresh) await hydrateFromBridgeState(fresh, { reloadSvg: false, reloadReview: true, switchReviewTab: true });
+                const v = currentReviewData ? currentReviewData.verdict : 'DONE';
+                showToast(`FEA Complete: ${v} (${msg.elapsed_seconds ?? ''}s)`, v === 'PASS' ? 'ok' : 'warn', 5000);
+              } else if (evType === 'rebuild_failed' || evType === 'simulation_failed') {
+                const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
+                if (fresh) { bridgeState = fresh; updateBridgePill(); }
+                showToast(`${evType.replace('_', ' ').toUpperCase()}: ${(msg.stderr_tail || 'check logs').slice(0, 80)}`, 'err', 5500);
+              } else if (['patch_applied', 'revision_rewound', 'gate_approved', 'loop_mode_updated', 'param_lock_changed', 'reviewer_toggled', 'lookdev_updated'].includes(evType)) {
+                const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
+                if (fresh) await hydrateFromBridgeState(fresh, { reloadSvg: true, hydrateLookdev: evType === 'lookdev_updated' });
               }
             } catch (_) {}
           };
@@ -3194,9 +4044,9 @@
       }
     }
 
-    // Workbench v4.0 programmatic API (WB-1 static + WB-2/3 live bridge)
+    // Workbench v4.1 programmatic API (WB-1 static + WB-3 live closed-loop + Look-Dev)
     window.__SPECBUILDER_WB__ = {
-      version: '4.0-wb23',
+      version: '4.1-wb3',
       selectPart: (pid) => { if (pid) selectNode(pid); },
       switchTab: switchWbTab,
       applyPartsContract,
@@ -3205,18 +4055,71 @@
       loadCadSvgText,
       loadGlbUrl,
       connectLiveBridge,
+      setAutoRebuild: (en) => { autoRebuildEnabled = Boolean(en); },
+      setLookDev: (partial, applyLightPreset = false) => applyLookDevState(partial, applyLightPreset),
+      bridgeSaveLookDev: async () => {
+        if (!bridgeConnected) {
+          showToast('Local Bridge not connected (client-side look-dev only)', 'warn');
+          return null;
+        }
+        return bridgePostJson('/api/lookdev', lookDevState, { toastOk: () => 'Look-Dev saved to project (.run_state/lookdev.json)' });
+      },
+      bridgeRebuild: async () => {
+        showToast('Rebuilding 3D geometry...', 'warn', 8000);
+        return bridgePostJson('/api/rebuild', { async: true, trigger: 'workbench_button' });
+      },
+      bridgeSimulate: async () => {
+        showToast('Running real FEA simulation...', 'warn', 10000);
+        return bridgePostJson('/api/simulate', { async: true, trigger: 'workbench_button' });
+      },
       bridgePatchParam: async (paramId) => {
         const sl = document.getElementById(`wb-pslider-${paramId}`);
         if (!sl) return null;
+        const caps = (bridgeState && bridgeState.capabilities) || {};
+        const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
+        if (doRebuild) showToast(`Patching ${paramId}=${sl.value} & rebuilding 3D...`, 'warn', 8000);
         return bridgePostJson('/api/patch', {
-          patches: [{ patch_id: `wb_${paramId}_${Date.now()}`, target_param: paramId, operation: 'set', new_value: Number(sl.value), rationale: 'Workbench WB-2 live slider edit' }],
-          reason: `wb2_slider_${paramId}`,
+          patches: [{ patch_id: `wb_${paramId}_${Date.now()}`, target_param: paramId, operation: 'set', new_value: Number(sl.value), rationale: 'Workbench WB-3 live slider edit' }],
+          reason: `wb3_slider_${paramId}`,
+          auto_rebuild: doRebuild,
+          async_rebuild: doRebuild,
+        }, {
+          toastOk: (d) => doRebuild ? `Saved ${d.revision_id} — rebuilding 3D...` : `Applied ${paramId}=${sl.value} (${d.revision_id})`,
         });
       },
-      bridgeLockParam: async (paramId, locked) => bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }),
-      bridgeRewind: async (revisionId) => bridgePostJson('/api/rewind', { revision_id: revisionId }),
-      bridgeLoopAction: async (loopId, action, gateMode) => bridgePostJson('/api/loop', { loop_id: loopId, action, gate_mode: gateMode }),
-      bridgeToggleReviewer: async (reviewerId, enabled) => bridgePostJson('/api/reviewer', { reviewer_id: reviewerId, enabled: Boolean(enabled) }),
+      bridgeApplyReviewPatch: async (patchIdx) => {
+        const dPatches = (currentReviewData && Array.isArray(currentReviewData.design_patches)) ? currentReviewData.design_patches : [];
+        const dp = dPatches[patchIdx];
+        if (!dp) return null;
+        const caps = (bridgeState && bridgeState.capabilities) || {};
+        const doRebuild = Boolean(caps.can_rebuild);
+        showToast(`Applying FEA patch ${dp.target_param} -> ${dp.new_value}...`, 'warn', 9000);
+        return bridgePostJson('/api/patch', {
+          patches: [dp],
+          reason: `review_patch_${dp.patch_id || dp.target_param}`,
+          auto_rebuild: doRebuild,
+          async_rebuild: doRebuild,
+        }, {
+          toastOk: (d) => doRebuild ? `Patched to ${d.revision_id} — rebuilding 3D...` : `Patched ${dp.target_param}=${dp.new_value} (${d.revision_id})`,
+        });
+      },
+      bridgeLockParam: async (paramId, locked) => bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }, {
+        toastOk: () => `${paramId} ${locked ? 'LOCKED' : 'UNLOCKED'}`,
+      }),
+      bridgeRewind: async (revisionId) => {
+        const caps = (bridgeState && bridgeState.capabilities) || {};
+        const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
+        if (doRebuild) showToast(`Rewinding to ${revisionId} & rebuilding 3D...`, 'warn', 8000);
+        return bridgePostJson('/api/rewind', { revision_id: revisionId, auto_rebuild: doRebuild, async_rebuild: doRebuild }, {
+          toastOk: () => doRebuild ? `Rewound to ${revisionId} — rebuilding 3D...` : `Rewound to ${revisionId}`,
+        });
+      },
+      bridgeLoopAction: async (loopId, action, gateMode) => bridgePostJson('/api/loop', { loop_id: loopId, action, gate_mode: gateMode }, {
+        toastOk: () => `${loopId}: ${action.toUpperCase()}`,
+      }),
+      bridgeToggleReviewer: async (reviewerId, enabled) => bridgePostJson('/api/reviewer', { reviewer_id: reviewerId, enabled: Boolean(enabled) }, {
+        toastOk: () => `Reviewer ${reviewerId}: ${enabled ? 'ON' : 'OFF'}`,
+      }),
       setJointValue: (jointId, val) => {
         contractJointValues.set(jointId, Number(val));
         const inp = document.querySelector(`#contract-joints-container input[data-joint-id="${jointId}"]`);
@@ -3224,9 +4127,11 @@
         applyKinematics();
       },
       getState: () => ({
-        version: '4.0-wb23',
+        version: '4.1-wb3',
         bridgeConnected,
         currentRevision: bridgeState ? bridgeState.current_revision : null,
+        capabilities: bridgeState ? bridgeState.capabilities : null,
+        lookdev: { ...lookDevState },
         preset: currentPreset,
         selectedName,
         jointCount: currentPartsSpec && currentPartsSpec.articulations ? currentPartsSpec.articulations.length : 0,
