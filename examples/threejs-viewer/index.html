@@ -600,8 +600,8 @@
       max-height: 155px;
       overflow-y: auto;
       scrollbar-width: thin;
-      font-family: var(--font-mono);
-      font-size: 10px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
     }
     .sec-row {
       display: flex;
@@ -2596,6 +2596,44 @@
       if (ev.key === 'Escape') document.getElementById('svg-lightbox').classList.remove('show');
     });
 
+    const IDENTIFIER_ZH = {
+      beam_length_mm: '悬臂梁长度',
+      beam_width_mm: '悬臂梁宽度',
+      beam_thickness_mm: '悬臂梁厚度',
+      flange_thickness_mm: '安装法兰厚度',
+      flange_height_mm: '安装法兰高度',
+      root_section_modulus_mm3: '根部抗弯截面模量',
+      cantilever_bracket_body: '悬臂支架主体',
+      wall_mount_flange: '壁挂安装法兰',
+      cantilever_beam_body: '悬臂承重梁',
+      al_6061_t6: '6061-T6 铝合金',
+    };
+    const TOKEN_ZH = {
+      beam: '梁', flange: '法兰', wall: '壁挂', mount: '安装', body: '主体', bracket: '支架',
+      cantilever: '悬臂', length: '长度', width: '宽度', height: '高度', thickness: '厚度',
+      radius: '半径', diameter: '直径', angle: '角度', clearance: '间隙', gap: '缝隙',
+      root: '根部', section: '截面', modulus: '模量', pitch: '节距', count: '数量',
+      offset: '偏移', depth: '深度', span: '跨度', fillet: '圆角', chamfer: '倒角',
+      hole: '孔径', bolt: '螺栓', shaft: '轴', nozzle: '喷口', casing: '机匣', blade: '叶片',
+      core: '核心', crown: '顶部', leg: '支腿', arm: '臂', base: '底座', frame: '框架',
+    };
+    function formatIdentifierZh(id, explicitLabel) {
+      if (explicitLabel && typeof explicitLabel === 'string' && explicitLabel.trim()) return explicitLabel.trim();
+      const key = String(id || '');
+      if (IDENTIFIER_ZH[key]) return IDENTIFIER_ZH[key];
+      const parts = key.replace(/_(mm3|mm2|mm|cm|m|deg|rad|kg|n)$/i, '').split(/[_-]+/).filter(Boolean);
+      const translated = parts.map((t) => TOKEN_ZH[t.toLowerCase()]);
+      if (translated.some(Boolean)) {
+        return parts.map((t, i) => translated[i] || t).join('');
+      }
+      return key;
+    }
+    function paramDisplayLabel(paramId) {
+      const list = (currentPartsSpec && Array.isArray(currentPartsSpec.parameters)) ? currentPartsSpec.parameters : [];
+      const found = list.find((item) => item && item.id === paramId);
+      return formatIdentifierZh(paramId, found && found.label);
+    }
+
     function renderParamsAndBomPane() {
       const el = document.getElementById('wb-params-list');
       if (!currentPartsSpec) {
@@ -2623,6 +2661,7 @@
         for (const p of params) {
           const isLocked = Boolean(p.locked);
           const lockTag = isLocked ? '<span class="wb-badge locked">已锁定</span>' : '';
+          const pLabel = formatIdentifierZh(p.id, p.label);
           const rng = (p.min !== undefined || p.max !== undefined) ? `[${p.min ?? '-'}..${p.max ?? '-'}]` : '';
           if (bridgeConnected && (p.type === 'float' || p.type === 'int')) {
             const pmin = p.min !== undefined ? p.min : 0;
@@ -2630,7 +2669,7 @@
             const pstep = p.step !== undefined ? p.step : (p.type === 'int' ? 1 : 0.1);
             rows.push(
               `<div class="wb-param-edit">` +
-              `<div class="wb-param-edit-top"><span title="${p.id}"><b>${p.id}</b> ${lockTag}</span>` +
+              `<div class="wb-param-edit-top"><span title="${p.id}"><b>${pLabel}</b> ${lockTag}</span>` +
               `<span style="display:flex;gap:3px;align-items:center;flex-shrink:0;">` +
               `<b id="wb-pval-${p.id}">${p.value}</b>${p.unit || ''}` +
               `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? '解锁' : '锁定'}</button>` +
@@ -2644,7 +2683,7 @@
           } else {
             rows.push(
               `<div class="wb-param-row">` +
-              `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:9px;">${rng}</span></span>` +
+              `<span title="${p.id}" style="overflow:hidden;text-overflow:ellipsis;"><b>${pLabel}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:9px;">${rng}</span></span>` +
               `<span style="font-weight:700;color:var(--ink);white-space:nowrap;">${p.value} ${p.unit || ''}</span>` +
               `</div>`
             );
@@ -2656,9 +2695,10 @@
         rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">共享基准 (Shared Datums)</div>');
         const resolvedD = (bridgeState && bridgeState.resolved_datums) || {};
         for (const d of datums) {
+          const dLabel = formatIdentifierZh(d.id, d.label);
           const valStr = resolvedD[d.id] !== undefined ? `${Number(resolvedD[d.id]).toFixed(1)}` : (d.expression || (d.count ? `${d.count}x` : '曲线'));
           rows.push(
-            `<div class="wb-param-row"><span style="overflow:hidden;text-overflow:ellipsis;"><b>${d.id}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${valStr}</span></div>`
+            `<div class="wb-param-row"><span title="${d.id}" style="overflow:hidden;text-overflow:ellipsis;"><b>${dLabel}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${valStr}</span></div>`
           );
         }
       }
@@ -2666,9 +2706,11 @@
       rows.push(`<div style="font-weight:700;color:var(--accent);margin-top:4px;">零件清单 BOM (${secs.reduce((a, s) => a + (s.parts || []).length, 0)} 件)</div>`);
       for (const s of secs) {
         for (const p of (s.parts || [])) {
+          const partLabel = formatIdentifierZh(p.id, /[^\x00-\x7F]/.test(p.name || '') ? p.name : null);
+          const matLabel = formatIdentifierZh(p.material_id);
           rows.push(
             `<div class="wb-param-row" style="cursor:pointer;" onclick="window.__SPECBUILDER_WB__.selectPart('${p.id}')">` +
-            `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b></span><span style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${p.material_id}</span></div>`
+            `<span title="${p.id}" style="overflow:hidden;text-overflow:ellipsis;"><b>${partLabel}</b></span><span title="${p.material_id}" style="color:var(--ink-muted);font-size:9.5px;white-space:nowrap;">${matLabel}</span></div>`
           );
         }
       }
@@ -2721,7 +2763,7 @@
             : '<span class="wb-badge scale">离线只读</span>';
           rows.push(
             `<div class="wb-param-edit" style="border-color:#16a34a;">` +
-            `<div class="wb-param-edit-top"><span><b>${dp.target_param}</b> → <b>${dp.new_value}</b></span>${btnHtml}</div>` +
+            `<div class="wb-param-edit-top"><span title="${dp.target_param}"><b>${paramDisplayLabel(dp.target_param)}</b> → <b>${dp.new_value}</b></span>${btnHtml}</div>` +
             `<div style="color:var(--ink-muted);font-size:9px;">${dp.rationale || dp.patch_id || ''}</div>` +
             `</div>`
           );
@@ -3124,8 +3166,9 @@
       root.children.forEach((child, idx) => {
         const secEl = document.createElement('div');
         secEl.className = 'sec-row';
-        secEl.dataset.search = child.name.toLowerCase();
-        secEl.innerHTML = `<span>▸ ${child.name}</span><span class="sec-count">${child.children.length}</span>`;
+        secEl.title = child.name;
+        secEl.dataset.search = `${child.name} ${formatIdentifierZh(child.name)}`.toLowerCase();
+        secEl.innerHTML = `<span>▸ ${formatIdentifierZh(child.name)}</span><span class="sec-count">${child.children.length}</span>`;
         secEl.onclick = () => selectNode(child.name);
         treeEl.appendChild(secEl);
 
@@ -4103,36 +4146,38 @@
       bridgePatchParam: async (paramId) => {
         const sl = document.getElementById(`wb-pslider-${paramId}`);
         if (!sl) return null;
+        const pName = paramDisplayLabel(paramId);
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild && autoRebuildEnabled);
-        if (doRebuild) showToast(`已修改 ${paramId}=${sl.value}，正在重编 3D...`, 'warn', 8000);
+        if (doRebuild) showToast(`已修改「${pName}」=${sl.value}，正在重编 3D...`, 'warn', 8000);
         return bridgePostJson('/api/patch', {
           patches: [{ patch_id: `wb_${paramId}_${Date.now()}`, target_param: paramId, operation: 'set', new_value: Number(sl.value), rationale: 'Workbench WB-3 live slider edit' }],
           reason: `wb3_slider_${paramId}`,
           auto_rebuild: doRebuild,
           async_rebuild: doRebuild,
         }, {
-          toastOk: (d) => doRebuild ? `已保存 ${d.revision_id}，正在重编 3D 模型...` : `已应用 ${paramId}=${sl.value}（${d.revision_id}）`,
+          toastOk: (d) => doRebuild ? `已保存 ${d.revision_id}，正在重编 3D 模型...` : `已应用「${pName}」=${sl.value}（${d.revision_id}）`,
         });
       },
       bridgeApplyReviewPatch: async (patchIdx) => {
         const dPatches = (currentReviewData && Array.isArray(currentReviewData.design_patches)) ? currentReviewData.design_patches : [];
         const dp = dPatches[patchIdx];
         if (!dp) return null;
+        const pName = paramDisplayLabel(dp.target_param);
         const caps = (bridgeState && bridgeState.capabilities) || {};
         const doRebuild = Boolean(caps.can_rebuild);
-        showToast(`正在应用 FEA 补丁 ${dp.target_param} → ${dp.new_value}...`, 'warn', 9000);
+        showToast(`正在应用 FEA 补丁「${pName}」→ ${dp.new_value}...`, 'warn', 9000);
         return bridgePostJson('/api/patch', {
           patches: [dp],
           reason: `review_patch_${dp.patch_id || dp.target_param}`,
           auto_rebuild: doRebuild,
           async_rebuild: doRebuild,
         }, {
-          toastOk: (d) => doRebuild ? `已应用补丁生成 ${d.revision_id}，正在重编 3D...` : `已应用补丁 ${dp.target_param}=${dp.new_value}（${d.revision_id}）`,
+          toastOk: (d) => doRebuild ? `已应用补丁生成 ${d.revision_id}，正在重编 3D...` : `已应用补丁「${pName}」=${dp.new_value}（${d.revision_id}）`,
         });
       },
       bridgeLockParam: async (paramId, locked) => bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }, {
-        toastOk: () => `参数 ${paramId} ${locked ? '已锁定' : '已解锁'}`,
+        toastOk: () => `参数「${paramDisplayLabel(paramId)}」${locked ? '已锁定' : '已解锁'}`,
       }),
       bridgeRewind: async (revisionId) => {
         const caps = (bridgeState && bridgeState.capabilities) || {};

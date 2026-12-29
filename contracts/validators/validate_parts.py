@@ -455,6 +455,7 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                     "step",
                     "choices",
                     "group",
+                    "label",
                     "locked",
                     "description",
                     "affects_parts",
@@ -464,6 +465,8 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 ppath,
                 issues,
             )
+            if "label" in param and (not isinstance(param["label"], str) or not param["label"].strip()):
+                issues.append(ValidationIssue("INVALID_TYPE", f"{ppath}.label", "Parameter label must be a non-empty string"))
             pid_param = param.get("id")
             if not isinstance(pid_param, str) or not PARAM_ID_RE.match(pid_param):
                 issues.append(ValidationIssue("INVALID_ID", f"{ppath}.id", "Invalid parameter id"))
@@ -534,11 +537,13 @@ def validate_parts_data(data: Any) -> tuple[list[ValidationIssue], dict[str, Any
                 continue
             check_allowed_keys(
                 dm,
-                {"id", "kind", "expression", "breakpoints", "axis", "offset", "count", "offset_deg", "origin", "direction", "affects_parts", "description"},
+                {"id", "kind", "expression", "breakpoints", "axis", "offset", "count", "offset_deg", "origin", "direction", "affects_parts", "label", "description"},
                 {"id", "kind"},
                 dpath,
                 issues,
             )
+            if "label" in dm and (not isinstance(dm["label"], str) or not dm["label"].strip()):
+                issues.append(ValidationIssue("INVALID_TYPE", f"{dpath}.label", "Datum label must be a non-empty string"))
             did = dm.get("id")
             if not isinstance(did, str) or not PARAM_ID_RE.match(did):
                 issues.append(ValidationIssue("INVALID_ID", f"{dpath}.id", "Invalid datum id"))

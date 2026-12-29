@@ -17,6 +17,7 @@
   "parameters": [
     {
       "id": "beam_length_mm",
+      "label": "悬臂梁长度",
       "value": 100.0,
       "type": "float",
       "unit": "mm",
@@ -31,6 +32,7 @@
     },
     {
       "id": "beam_width_mm",
+      "label": "悬臂梁宽度",
       "value": 30.0,
       "type": "float",
       "unit": "mm",
@@ -45,6 +47,7 @@
     },
     {
       "id": "beam_thickness_mm",
+      "label": "悬臂梁厚度",
       "value": 4.0,
       "type": "float",
       "unit": "mm",
@@ -59,6 +62,7 @@
     },
     {
       "id": "flange_thickness_mm",
+      "label": "安装法兰厚度",
       "value": 10.0,
       "type": "float",
       "unit": "mm",
@@ -73,6 +77,7 @@
     },
     {
       "id": "flange_height_mm",
+      "label": "安装法兰高度",
       "value": 45.0,
       "type": "float",
       "unit": "mm",
@@ -89,6 +94,7 @@
   "datums": [
     {
       "id": "root_section_modulus_mm3",
+      "label": "根部抗弯截面模量",
       "kind": "curve_1d",
       "expression": "beam_width_mm * (beam_thickness_mm ** 2) / 6.0",
       "affects_parts": ["cantilever_bracket_body"],
