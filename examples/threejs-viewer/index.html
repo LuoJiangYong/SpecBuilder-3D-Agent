@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpecBuilder-3D — Interactive Engineering Workbench v3.5 (WB-1)</title>
+  <title>SpecBuilder-3D — Interactive Engineering Workbench v4.0 (WB-2/3)</title>
   <style>
     /* =========================================================================
        THEME TOKENS — 4+1 Built-in Engineering Layout Presets
@@ -780,16 +780,47 @@
       letter-spacing: 0.03em;
     }
 
-    /* WB-1 Right Panel Tabs & Scrollable Engineering Tables */
+    /* WB-1/2/3 Right Panel Tabs & Scrollable Engineering Tables */
     .wb-tab-bar {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 3px;
     }
     .wb-tab-bar button {
-      padding: 3px 4px;
-      font-size: 8.5px;
-      letter-spacing: 0.04em;
+      padding: 3px 3px;
+      font-size: 8px;
+      letter-spacing: 0.03em;
+    }
+    .wb-live-pill {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #16a34a;
+      color: #ffffff;
+      letter-spacing: 0.06em;
+    }
+    .wb-live-pill.connected { display: inline-flex; align-items: center; gap: 4px; }
+    .wb-param-edit {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+    }
+    .wb-param-edit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .wb-mini-btn {
+      padding: 2px 5px;
+      font-size: 8px;
     }
     .wb-pane { display: none; }
     .wb-pane.active { display: block; }
@@ -895,6 +926,7 @@
     <header class="topbar">
       <div class="brand-cluster">
         <span class="brand-eyebrow"><span class="live-dot"></span><span id="division-label">UEG · SULAWESI 03 // SPECBUILDER-3D</span></span>
+        <span class="wb-live-pill" id="wb-live-pill">WB-2/3 LIVE · rev_0000</span>
         <select class="topbar-select" id="asset-switcher" title="Switch Showcase Asset">
           <option value="">ASSET: CURRENT</option>
           <option value="sulawesi03">01 · SULAWESI 03 (26P)</option>
@@ -1026,10 +1058,11 @@
             <span class="tag" id="schematic-tag">WB-1 SYNC</span>
           </div>
           <div class="wb-tab-bar" id="wb-tab-bar">
-            <button data-tab="plan" class="active">2D Plan</button>
-            <button data-tab="cad">CAD SVG</button>
+            <button data-tab="plan" class="active">Plan</button>
+            <button data-tab="cad">SVG</button>
             <button data-tab="params">Params</button>
             <button data-tab="review">Review</button>
+            <button data-tab="loops">Loops</button>
           </div>
           <div id="wb-pane-plan" class="wb-pane active">
             <div class="schematic-wrap">
@@ -1049,6 +1082,11 @@
           <div id="wb-pane-review" class="wb-pane">
             <div class="wb-scroll-table" id="wb-review-list">
               <span style="color:var(--ink-muted);">Load engineering-review.json to inspect scores, vetoes &amp; 3D pins.</span>
+            </div>
+          </div>
+          <div id="wb-pane-loops" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-loops-list">
+              <span style="color:var(--ink-muted);">Connect local workbench_bridge.py (?bridge=1) for live 5-Loop gate control &amp; rev_N time-travel rewind.</span>
             </div>
           </div>
           <div class="gauge-row">
@@ -1461,6 +1499,9 @@
     let shadowsOn = true;
     let currentReviewData = null;
     let currentSceneContract = null;
+    let bridgeConnected = false;
+    let bridgeState = null;
+    let bridgeEventSource = null;
     const contractJointValues = new Map();
 
     const basePositions = new Map();
@@ -1943,16 +1984,39 @@
       const rows = [];
       const params = currentPartsSpec.parameters || [];
       if (params.length > 0) {
-        rows.push('<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">NAMED PARAMETERS (READ-ONLY WB-1)</div>');
+        const hdr = bridgeConnected
+          ? '<div style="font-weight:700;color:#16a34a;margin-bottom:2px;">LIVE PARAMETERS (WB-2 BRIDGE CONNECTED)</div>'
+          : '<div style="font-weight:700;color:var(--accent);margin-bottom:2px;">NAMED PARAMETERS (READ-ONLY WB-1)</div>';
+        rows.push(hdr);
         for (const p of params) {
-          const lockTag = p.locked ? '<span class="wb-badge locked">LOCKED</span>' : '';
+          const isLocked = Boolean(p.locked);
+          const lockTag = isLocked ? '<span class="wb-badge locked">LOCKED</span>' : '';
           const rng = (p.min !== undefined || p.max !== undefined) ? `[${p.min ?? '-'}..${p.max ?? '-'}]` : '';
-          rows.push(
-            `<div class="wb-param-row">` +
-            `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:8.5px;">${rng}</span></span>` +
-            `<span style="font-weight:700;color:var(--ink);white-space:nowrap;">${p.value} ${p.unit || ''}</span>` +
-            `</div>`
-          );
+          if (bridgeConnected && (p.type === 'float' || p.type === 'int')) {
+            const pmin = p.min !== undefined ? p.min : 0;
+            const pmax = p.max !== undefined ? p.max : Math.max(10, Number(p.value) * 2);
+            const pstep = p.step !== undefined ? p.step : (p.type === 'int' ? 1 : 0.1);
+            rows.push(
+              `<div class="wb-param-edit">` +
+              `<div class="wb-param-edit-top"><span><b>${p.id}</b> ${lockTag}</span>` +
+              `<span style="display:flex;gap:3px;align-items:center;">` +
+              `<b id="wb-pval-${p.id}">${p.value}</b>${p.unit || ''}` +
+              `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLockParam('${p.id}', ${!isLocked})">${isLocked ? 'Unlock' : 'Lock'}</button>` +
+              `</span></div>` +
+              `<div style="display:flex;gap:4px;align-items:center;">` +
+              `<input type="range" id="wb-pslider-${p.id}" min="${pmin}" max="${pmax}" step="${pstep}" value="${p.value}" ${isLocked ? 'disabled' : ''} ` +
+              `oninput="document.getElementById('wb-pval-${p.id}').textContent=this.value" />` +
+              `<button class="wb-mini-btn accent-btn" ${isLocked ? 'disabled' : ''} onclick="window.__SPECBUILDER_WB__.bridgePatchParam('${p.id}')">Apply</button>` +
+              `</div></div>`
+            );
+          } else {
+            rows.push(
+              `<div class="wb-param-row">` +
+              `<span style="overflow:hidden;text-overflow:ellipsis;"><b>${p.id}</b> ${lockTag}<br><span style="color:var(--ink-faint);font-size:8.5px;">${rng}</span></span>` +
+              `<span style="font-weight:700;color:var(--ink);white-space:nowrap;">${p.value} ${p.unit || ''}</span>` +
+              `</div>`
+            );
+          }
         }
       }
       const datums = currentPartsSpec.datums || [];
@@ -3030,9 +3094,109 @@
     }
     animate();
 
-    // Workbench v3.5 programmatic API (used by inline handlers, tests, and Batch I live bridge)
+    // =========================================================================
+    // 7C. WB-2/3 LIVE BRIDGE CLIENT (HTTP JSON + SSE HOT-RELOAD & REWIND)
+    // =========================================================================
+    function renderLoopsAndRevisionsPane() {
+      const el = document.getElementById('wb-loops-list');
+      if (!bridgeConnected || !bridgeState) {
+        el.innerHTML = '<span style="color:var(--ink-muted);">Connect local workbench_bridge.py (?bridge=1) for live 5-Loop gate control &amp; rev_N rewind.</span>';
+        return;
+      }
+      const rows = [];
+      const revs = bridgeState.revisions || [];
+      rows.push('<div style="font-weight:700;color:#16a34a;">REVISION HISTORY &amp; TIME-TRAVEL REWIND</div>');
+      const revOpts = revs.map((r) => `<option value="${r.revision_id}" ${r.revision_id === bridgeState.current_revision ? 'selected' : ''}>${r.revision_id} (${r.reason || 'snap'})</option>`).join('');
+      rows.push(
+        `<div class="wb-param-row"><select id="wb-rev-select" class="topbar-select" style="flex:1;">${revOpts}</select>` +
+        `<button class="wb-mini-btn accent-btn" onclick="window.__SPECBUILDER_WB__.bridgeRewind(document.getElementById('wb-rev-select').value)">Rewind</button></div>`
+      );
+      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">CONTROLLABLE 5-LOOP GATES</div>');
+      for (const [lid, lcfg] of Object.entries(bridgeState.loops || {})) {
+        const badge = lcfg.approved ? '<span class="wb-badge pass">APPROVED</span>' : `<span class="wb-badge scale">${lcfg.gate_mode}</span>`;
+        rows.push(
+          `<div class="wb-param-row"><span><b>${lid}</b><br>${badge}</span>` +
+          `<span style="display:flex;gap:3px;">` +
+          `<button class="wb-mini-btn" onclick="window.__SPECBUILDER_WB__.bridgeLoopAction('${lid}', '${lcfg.approved ? 'reopen' : 'approve'}')">${lcfg.approved ? 'Reopen' : 'Approve'}</button>` +
+          `</span></div>`
+        );
+      }
+      rows.push('<div style="font-weight:700;color:var(--accent);margin-top:4px;">DECOUPLED REVIEWER PLUGINS</div>');
+      for (const [rid, en] of Object.entries(bridgeState.enabled_reviewers || {})) {
+        rows.push(
+          `<div class="wb-param-row"><span><b>${rid}</b></span>` +
+          `<button class="wb-mini-btn ${en ? 'active' : ''}" onclick="window.__SPECBUILDER_WB__.bridgeToggleReviewer('${rid}', ${!en})">${en ? 'ON' : 'OFF'}</button></div>`
+        );
+      }
+      el.innerHTML = rows.join('');
+    }
+
+    async function hydrateFromBridgeState(st, reloadSvg = true) {
+      if (!st || !st.ok) return;
+      bridgeConnected = true;
+      bridgeState = st;
+      const pill = document.getElementById('wb-live-pill');
+      pill.textContent = `WB-2/3 LIVE · ${st.current_revision || 'rev_0000'}`;
+      pill.classList.add('connected');
+      if (st.parts) applyPartsContract(st.parts);
+      renderLoopsAndRevisionsPane();
+      if (reloadSvg && st.artifacts && st.artifacts.drawings && st.artifacts.drawings.length > 0) {
+        const svgRel = st.artifacts.drawings.find((d) => d.endsWith('blueprint.svg')) || st.artifacts.drawings[0];
+        fetch(`/project/${svgRel}?t=${Date.now()}`).then((r) => (r.ok ? r.text() : null)).then((txt) => {
+          if (txt && txt.includes('<svg')) {
+            document.getElementById('cad-svg-host').innerHTML = txt;
+          }
+        }).catch(() => {});
+      }
+    }
+
+    async function bridgePostJson(endpoint, payload) {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (data && data.state) await hydrateFromBridgeState(data.state, true);
+      logCmd(`bridge("${endpoint}", ok=${Boolean(data && data.ok)})`);
+      return data;
+    }
+
+    async function connectLiveBridge() {
+      try {
+        const r = await fetch('/api/state');
+        if (!r.ok) return false;
+        const st = await r.json();
+        await hydrateFromBridgeState(st, true);
+        if (st.artifacts && st.artifacts.models && st.artifacts.models.length > 0 && !currentRoot) {
+          loadGlbUrl(`/project/${st.artifacts.models[0]}?t=${Date.now()}`, st.artifacts.models[0].split('/').pop());
+        }
+        if (st.artifacts && st.artifacts.reviews && st.artifacts.reviews.length > 0 && !currentReviewData) {
+          fetch(`/project/${st.artifacts.reviews[0]}?t=${Date.now()}`).then((rr) => (rr.ok ? rr.json() : null)).then((rv) => {
+            if (rv && rv.criteria_scores) applyReviewReport(rv);
+          }).catch(() => {});
+        }
+        if (typeof EventSource !== 'undefined' && !bridgeEventSource) {
+          bridgeEventSource = new EventSource('/api/events');
+          bridgeEventSource.onmessage = async (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (['patch_applied', 'revision_rewound', 'gate_approved', 'loop_mode_updated', 'param_lock_changed', 'reviewer_toggled'].includes(msg.event)) {
+                const fresh = await fetch('/api/state').then((x) => (x.ok ? x.json() : null));
+                if (fresh) await hydrateFromBridgeState(fresh, true);
+              }
+            } catch (_) {}
+          };
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Workbench v4.0 programmatic API (WB-1 static + WB-2/3 live bridge)
     window.__SPECBUILDER_WB__ = {
-      version: '3.5-wb1',
+      version: '4.0-wb23',
       selectPart: (pid) => { if (pid) selectNode(pid); },
       switchTab: switchWbTab,
       applyPartsContract,
@@ -3040,6 +3204,19 @@
       applySceneContract,
       loadCadSvgText,
       loadGlbUrl,
+      connectLiveBridge,
+      bridgePatchParam: async (paramId) => {
+        const sl = document.getElementById(`wb-pslider-${paramId}`);
+        if (!sl) return null;
+        return bridgePostJson('/api/patch', {
+          patches: [{ patch_id: `wb_${paramId}_${Date.now()}`, target_param: paramId, operation: 'set', new_value: Number(sl.value), rationale: 'Workbench WB-2 live slider edit' }],
+          reason: `wb2_slider_${paramId}`,
+        });
+      },
+      bridgeLockParam: async (paramId, locked) => bridgePostJson('/api/lock-param', { param_id: paramId, locked: Boolean(locked) }),
+      bridgeRewind: async (revisionId) => bridgePostJson('/api/rewind', { revision_id: revisionId }),
+      bridgeLoopAction: async (loopId, action, gateMode) => bridgePostJson('/api/loop', { loop_id: loopId, action, gate_mode: gateMode }),
+      bridgeToggleReviewer: async (reviewerId, enabled) => bridgePostJson('/api/reviewer', { reviewer_id: reviewerId, enabled: Boolean(enabled) }),
       setJointValue: (jointId, val) => {
         contractJointValues.set(jointId, Number(val));
         const inp = document.querySelector(`#contract-joints-container input[data-joint-id="${jointId}"]`);
@@ -3047,7 +3224,9 @@
         applyKinematics();
       },
       getState: () => ({
-        version: '3.5-wb1',
+        version: '4.0-wb23',
+        bridgeConnected,
+        currentRevision: bridgeState ? bridgeState.current_revision : null,
         preset: currentPreset,
         selectedName,
         jointCount: currentPartsSpec && currentPartsSpec.articulations ? currentPartsSpec.articulations.length : 0,
@@ -3111,6 +3290,9 @@
     }
     if (modelParam) {
       loadGlbUrl(modelParam, modelParam.split('/').pop());
+    }
+    if (params.get('bridge') === '1' || window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+      connectLiveBridge();
     }
     if (params.get('tour') === '1') {
       setTimeout(startTour, 1200);

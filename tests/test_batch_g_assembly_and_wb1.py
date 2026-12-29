@@ -147,7 +147,7 @@ class TestHeroBakeoffAndWb1Viewer(unittest.TestCase):
     def test_wb1_viewer_v35_exposes_contract_kinematics_svg_params_and_pins(self) -> None:
         html_text = VIEWER_HTML.read_text(encoding="utf-8")
         for marker in (
-            "Interactive Engineering Workbench v3.5 (WB-1)",
+            "Interactive Engineering Workbench",
             'id="overlay-pin-layer"',
             'id="wb-tab-bar"',
             'id="wb-pane-cad"',

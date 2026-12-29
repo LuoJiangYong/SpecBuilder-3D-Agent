@@ -2,12 +2,12 @@
 
 # SpecBuilder-3D-Agent
 
-**Contract-First, Asset-as-Code, Compute- & Delivery-Orthogonal Multi-Agent Engineering Suite for Hard-Surface 3D**
+**Contract-First, Asset-as-Code, Compute-, Simulation- & Delivery-Orthogonal Multi-Agent Engineering Suite for Hard-Surface 3D**
 
 **English** · [简体中文](README.zh-CN.md) · **[🌐 Live Interactive 3D Viewer (GitHub Pages)](https://luojiangyong.github.io/SpecBuilder-3D-Agent/?preset=sand&asset=sulawesi03)** · [Viewer v3.1 Gallery](docs/showcase/VIEWER_GALLERY.md) · [Jet Engine Gallery](docs/showcase/GALLERY.md) · [Benchmarks](docs/showcase/README.md) · [Constitution (`AGENTS.md`)](AGENTS.md)
 
 [![Quality Gate](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)](scripts/run_tests.py)
+[![Tests](https://img.shields.io/badge/tests-119%2F119%20passing-brightgreen)](scripts/run_tests.py)
 [![Python](https://img.shields.io/badge/python-3.11%2B%20stdlib--only-blue)](contracts/README.md)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20%7C%205.3%20headless-orange)](examples/README.md)
 [![Modal GPU](https://img.shields.io/badge/cloud%20GPU-Modal%20A10G%20%2F%20L4-purple)](skills/compute-render/adapters/modal.md)
@@ -71,28 +71,43 @@ Most AI-to-3D workflows fail on industrial/mechanical assemblies because 2D imag
 2. **Asset-as-Code & Determinism** — Headless, idempotent Python/`bmesh` modules + `deterministic_seed` + file `sha256` manifest are the source of truth. `.blend`, `.glb`, and `.png`/`.mp4` are pure build artifacts. Any cloud worker reproduces identical geometry from a `44.4 KB` `build_bundle.zip`.
 3. **Spatial Isolation & Incremental DAG** — Divide assemblies by physical envelopes (`sections/s10..s40`). Lead owns contracts; Builders own only their section envelope; edits recompute only affected subgraphs via [`dag_impact.py`](skills/procedural-3d-build/scripts/dag_impact.py).
 4. **Epistemic Isolation & Verification Funnel** — Strict write/verify separation across rising-cost gates: **L1** static math (`0s`, `$0`) → **L2** headless Blender BVH collision, floating-gap & manifold audit → **L3** leak-proof blind A/B visual judge.
-5. **Orthogonal Skills (Zero Cross-Skill References)** — Three physically independent Agent Skills communicating **only** through pure data contracts in [`contracts/`](contracts/README.md). Automated CI verifies that **deleting any two skills leaves the remaining skill 100% runnable**.
+5. **Orthogonal Skills (Zero Cross-Skill References)** — Four physically independent Agent Skills communicating **only** through pure data contracts in [`contracts/`](contracts/README.md). Automated CI verifies that **deleting any three skills leaves the remaining skill 100% runnable**.
 
 ```text
-[Reference Images / Orthographic Specs]
+[Reference Images / Orthographic Specs / Parametric Variables]
                   │
-                  ▼  contracts/schemas/parts.schema.json
-┌───────────────────────────────────────────────────────────┐
-│ Skill 1: skills/procedural-3d-build/            [ready]   │
-│ L1 Contract → Stage 0B SVG → Parallel Code → L2/L3 → Pack │
-└───────────────────────────────────────────────────────────┘
+                  ▼  contracts/schemas/parts.schema.json (v1.2 + GD&T + Parameters)
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Skill 1: skills/procedural-3d-build/                         [ready]     │
+│ 5 Controllable Loops (L0..L4) · 10 Decoupled Reviewers · Rev Time-Travel │
+│ Blender Mesh & OpenCASCADE/Build123d B-Rep · 3D→2D HLR SVG & Layered DXF │
+│ WB-2/3 Local Interactive Workbench Bridge (127.0.0.1 SSE + Live Patch)   │
+└──────────────────────────────────────────────────────────────────────────┘
                   │
-                  ▼  contracts/schemas/build-bundle.schema.json (44.4 KB)
-         ┌────────┴────────┐
-         ▼                 ▼
-┌──────────────────────────────┐   ┌─────────────────────────────────────┐
-│ Skill 2:                     │   │ Skill 3:                            │
-│ skills/compute-render/       │   │ skills/asset-realtime-delivery/     │
-│ [ready: local + modal GPU]   │   │ [ready: threejs_glb + Cycles bake]  │
-│ Sharded Render + CFR MP4 +   │   │ Semantic-Preserving Decimation,     │
-│ Mandatory auto_teardown:true │   │ PBR Bake & Binary GLB Budget Gate   │
-└──────────────────────────────┘   └─────────────────────────────────────┘
+                  ▼  contracts/schemas/build-bundle.schema.json / .STEP / .STL
+    ┌─────────────┼──────────────────────────┐
+    ▼             ▼                          ▼
+┌───────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────────┐
+│ Skill 2: compute-render/  │ │ Skill 3:                    │ │ Skill 4:                       │
+│ [ready: local + modal]    │ │ asset-realtime-delivery/    │ │ engineering-simulation/        │
+│ Sharded Render + CFR MP4  │ │ [ready: threejs_glb + bake] │ │ [ready: Blender BVH + CalculiX]│
+│ Mandatory auto_teardown   │ │ Semantic GLB + Showcase Pack│ │ Real Gmsh/CCX FEA → Auto-Patch │
+└───────────────────────────┘ └─────────────────────────────┘ └────────────────────────────────┘
+                                                                             │
+                                         design_patch (engineering-review) ──┘  (Closed-Loop rev_N → rev_N+1)
 ```
+
+---
+
+## Deterministic Code-Engineering & Real FEA Closed Loop (v1.2 / WB-2/3)
+
+- **Parametric Variable Graph & 5 Controllable Loops (`L0`–`L4`)**: [`parts.json` v1.2](contracts/schemas/parts.schema.json) adds sandboxed formula variables (`parameters`), datum planes/curves, GD&T `tolerance_chains`, and append-only revision snapshots (`rev_0000`, `rev_0001`, …) with parameter locking (`lock-param`) and time-travel rollback (`rewind`).
+- **10 Decoupled Multi-Agent Reviewer Plugins**: [`skills/procedural-3d-build/reviewers/registry.json`](skills/procedural-3d-build/reviewers/registry.json) covers concept art, cross-view, CAD blueprint, geometry, contour, physics, material, lighting, stress FEA, and render pipeline — aggregated with Hard-Veto & `>1.5`-spread arbitration via [`score_aggregator.py`](skills/procedural-3d-build/scripts/score_aggregator.py).
+- **Real 3D→2D Engineering Drawings**: Headless Blender HLR/section SVG ([`export_2d_drawing_blender.py`](skills/procedural-3d-build/scripts/export_2d_drawing_blender.py)) and OpenCASCADE B-Rep → layered R2018 `.DXF` + `.SVG` ([`export_2d_drawing_brep.py`](skills/procedural-3d-build/scripts/export_2d_drawing_brep.py)).
+- **Real Open-Source B-Rep + CalculiX FEA Reverse-Patch Loop (`STRICT_REAL_SOLVE`)**: Verified end-to-end on [`examples/cantilever-bracket-brep/`](examples/cantilever-bracket-brep/parts.json) with isolated `Build123d + ezdxf + Gmsh + CalculiX ccx` (zero fabricated stress values):
+  - `rev_0000` (`beam_thickness_mm = 4.0 mm`, `1,129 C3D10` quadratic tetrahedra, `-1200 N` Al 6061-T6): real CalculiX `max_von_mises = 1405.89 MPa`, `min_fos = 0.196 < 2.0` → **`HARD_VETO`** → emits quantitative `design_patch` (`4.0 → 15.0 mm`).
+  - `rev_0001` (`beam_thickness_mm = 15.0 mm`, `1,572 C3D10` elements, rebuilt `.STEP` & `.DXF`): real CalculiX `max_von_mises = 120.24 MPa`, `min_fos = 2.295 ≥ 2.0`, `deflection = 0.817 mm` → **`PASS`**.
+- **WB-2/3 Local Interactive Workbench (`v4.0`)**: Launch [`workbench_bridge.py`](skills/procedural-3d-build/scripts/workbench_bridge.py) (`127.0.0.1` loopback, zero external dependencies) to drive live parameter sliders, lock variables, approve/reopen `L0–L4` gates, toggle reviewer plugins, rewind revisions, and hot-reload 2D blueprints & 3D viewports over SSE.
 
 ---
 
@@ -139,10 +154,10 @@ Compatible with **Codex, Claude Code, Antigravity, Hermes**, and any standard `S
 git clone https://github.com/LuoJiangYong/SpecBuilder-3D-Agent.git
 cd SpecBuilder-3D-Agent
 
-# Run constitutional repo checks + all 91 unit, isolation & headless Blender tests
+# Run constitutional repo checks + all 119 unit, isolation, headless Blender & FEA tests
 python scripts/run_tests.py
 
-# Option 1 — Reproduce the Sulawesi 03 Planetary Engine 4-asset categorized archive + Viewer v3.1
+# Option 1 — Reproduce the Sulawesi 03 Planetary Engine 4-asset categorized archive + Viewer v4.0
 python examples/reproduce_planetary_engine_demo.py --out-dir output/planetary-engine-demo
 python -m http.server 8765 --bind 127.0.0.1 --directory output/planetary-engine-demo/05_web_glb
 # Open (Warm Sand default): http://127.0.0.1:8765/index.html?model=sulawesi03_planetary_engine.glb&parts=planetary_engine_parts.json&preset=sand&tour=1
@@ -151,13 +166,18 @@ python -m http.server 8765 --bind 127.0.0.1 --directory output/planetary-engine-
 python examples/reproduce_jet_engine_demo.py --out-dir output/jet-engine-demo
 python -m http.server 8765 --bind 127.0.0.1 --directory output/jet-engine-demo/05_web_glb
 # Open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb&preset=monograph
+
+# Option 3 — Launch WB-2/3 Local Interactive Engineering Workbench (live params, loops, reviewers, rewind)
+python skills/procedural-3d-build/scripts/workbench_bridge.py --project-dir examples/cantilever-bracket-brep --port 8765
+# Open: http://127.0.0.1:8765/?bridge=1
 ```
 
 ### Option B: Standalone Single-Skill Install (Zero Lock-In)
 Because cross-skill references are strictly forbidden and enforced by CI, copy `contracts/` plus **any single skill** you need:
-- Modeling & Verification only: `contracts/` + `skills/procedural-3d-build/`
+- Modeling, 2D Drawings, Reviewers & Local Workbench only: `contracts/` + `skills/procedural-3d-build/`
 - Sharded Local / Modal GPU Rendering & MP4 Assembly only: `contracts/` + `skills/compute-render/`
-- Three.js GLB Semantic Decimation & Cycles Baking only: `contracts/` + `skills/asset-realtime-delivery/`
+- Three.js GLB Semantic Decimation, Showcase Pack & Cycles Baking only: `contracts/` + `skills/asset-realtime-delivery/`
+- Headless Kinematics & Real Gmsh/CalculiX FEA Reverse-Patching only: `contracts/` + `skills/engineering-simulation/`
 
 ### Cloud GPU Rendering + CFR MP4 Assembly (Modal)
 ```bash
