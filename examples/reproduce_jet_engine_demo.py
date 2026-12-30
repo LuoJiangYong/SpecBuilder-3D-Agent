@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,42 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 JET_ENGINE_DIR = REPO_ROOT / "examples" / "jet-engine"
 WORKBENCH_DIR = REPO_ROOT / "workbench"
+
+
+def _find_blender_binary(explicit: str | None = None) -> str:
+    if explicit:
+        p = Path(explicit)
+        if p.is_file():
+            return str(p)
+        found = shutil.which(explicit)
+        if found:
+            return found
+    env_bin = os.environ.get("BLENDER_BIN")
+    if env_bin:
+        p = Path(env_bin)
+        if p.is_file():
+            return str(p)
+        found = shutil.which(env_bin)
+        if found:
+            return found
+    on_path = shutil.which("blender")
+    if on_path:
+        return on_path
+    prog = os.environ.get("ProgramFiles")
+    if prog:
+        bf = Path(prog) / "Blender Foundation"
+        if bf.is_dir():
+            for exe in sorted(bf.glob("Blender */blender.exe"), reverse=True):
+                if exe.is_file():
+                    return str(exe)
+    for cand in (
+        Path("/Applications/Blender.app/Contents/MacOS/Blender"),
+        Path("/usr/bin/blender"),
+        Path("/usr/local/bin/blender"),
+    ):
+        if cand.is_file():
+            return str(cand)
+    return "blender"
 
 
 def _run_json(cmd: list[str], *, label: str) -> dict[str, Any]:
@@ -306,7 +343,7 @@ def run_showcase(
     )
     if include_hero_frame:
         hero_cmd = [
-            blender_bin or "blender",
+            _find_blender_binary(blender_bin),
             "--background",
             "--factory-startup",
             "--python-exit-code",
@@ -320,8 +357,8 @@ def run_showcase(
                 "s = bpy.context.scene; w = bpy.data.worlds.new('hw'); s.world = w; "
                 "w.use_nodes = True if w.node_tree is None else w.use_nodes; "
                 "bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); "
-                "bg.inputs['Color'].default_value = (0.03, 0.04, 0.06, 1.0); bg.inputs['Strength'].default_value = 0.45; "
-                "c = Vector((0.28, 0.0, -0.22)); "
+                "bg.inputs['Color'].default_value = (0.03, 0.04, 0.06, 1.0); bg.inputs['Strength'].default_value = 0.45\n"
+                "c = Vector((0.28, 0.0, -0.22))\n"
                 "for nm, loc, pwr, sz in (('k',(2.8,-3.6,2.4),1800,2.6),('f',(-2.8,-2.2,1.2),620,3.4),('r',(1.2,3.4,2.0),1400,2.2)):\n"
                 "  ld = bpy.data.lights.new(nm,'AREA'); ld.energy=pwr; ld.size=sz; lo=bpy.data.objects.new(nm,ld); lo.location=loc; lo.rotation_euler=(c-Vector(loc)).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(lo)\n"
                 "cd = bpy.data.cameras.new('hc'); cd.lens=46.0; co=bpy.data.objects.new('hc',cd); co.location=(2.58,-3.12,0.52); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(co); s.camera=co; "

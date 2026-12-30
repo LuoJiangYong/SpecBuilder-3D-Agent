@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,42 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKBENCH_DIR = REPO_ROOT / "workbench"
 BASE_SCENE_JSON = REPO_ROOT / "examples" / "planetary-engine-base" / "scene.json"
+
+
+def _find_blender_binary(explicit: str | None = None) -> str:
+    if explicit:
+        p = Path(explicit)
+        if p.is_file():
+            return str(p)
+        found = shutil.which(explicit)
+        if found:
+            return found
+    env_bin = os.environ.get("BLENDER_BIN")
+    if env_bin:
+        p = Path(env_bin)
+        if p.is_file():
+            return str(p)
+        found = shutil.which(env_bin)
+        if found:
+            return found
+    on_path = shutil.which("blender")
+    if on_path:
+        return on_path
+    prog = os.environ.get("ProgramFiles")
+    if prog:
+        bf = Path(prog) / "Blender Foundation"
+        if bf.is_dir():
+            for exe in sorted(bf.glob("Blender */blender.exe"), reverse=True):
+                if exe.is_file():
+                    return str(exe)
+    for cand in (
+        Path("/Applications/Blender.app/Contents/MacOS/Blender"),
+        Path("/usr/bin/blender"),
+        Path("/usr/local/bin/blender"),
+    ):
+        if cand.is_file():
+            return str(cand)
+    return "blender"
 
 ASSETS: list[dict[str, Any]] = [
     {
@@ -447,8 +484,9 @@ def run_demo(
         cin_dst.mkdir(parents=True, exist_ok=True)
         cin_out = cin_dst / "sulawesi03_ignition_hero.png"
         pe_dir = REPO_ROOT / "examples" / "planetary-engine"
+        resolved_blender = _find_blender_binary(blender_bin)
         cin_cmd = [
-            blender_bin or "blender",
+            resolved_blender,
             "--background",
             "--factory-startup",
             "--python-exit-code",
@@ -461,15 +499,24 @@ def run_demo(
                 "build.build_scene(ps, seed=42, detail_tier='hero', shot_mode=True, frame=72, include_plume=True); "
                 "s = bpy.context.scene; w = bpy.data.worlds.new('pw'); s.world = w; "
                 "w.use_nodes = True if w.node_tree is None else w.use_nodes; "
-                "bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); "
-                "bg.inputs['Color'].default_value = (0.018, 0.028, 0.048, 1.0); bg.inputs['Strength'].default_value = 0.55; "
-                "c = Vector((0.0, 0.0, 4.6)); "
-                "for nm, loc, pwr, sz, col in (('k',(26.0,-30.0,22.0),42000,14.0,(0.92,0.96,1.0)),('f',(-28.0,-18.0,12.0),14000,18.0,(0.78,0.88,1.0)),('r',(-12.0,32.0,18.0),26000,12.0,(0.65,0.85,1.0))):\n"
+                "nt = w.node_tree; nt.nodes.clear(); "
+                "out = nt.nodes.new('ShaderNodeOutputWorld'); bg = nt.nodes.new('ShaderNodeBackground'); "
+                "tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); "
+                "rp = nt.nodes.new('ShaderNodeValToRGB'); "
+                "rp.color_ramp.elements[0].position = 0.0; rp.color_ramp.elements[0].color = (0.045, 0.075, 0.13, 1.0); "
+                "em = rp.color_ramp.elements.new(0.16); em.color = (0.018, 0.036, 0.068, 1.0); "
+                "rp.color_ramp.elements[-1].position = 0.55; rp.color_ramp.elements[-1].color = (0.006, 0.012, 0.025, 1.0); "
+                "nt.links.new(tc.outputs['Generated'], sep.inputs['Vector']); nt.links.new(sep.outputs['Z'], rp.inputs['Fac']); "
+                "nt.links.new(rp.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = 0.72\n"
+                "nt.links.new(bg.outputs['Background'], out.inputs['Surface'])\n"
+                "c = Vector((0.0, 0.0, 5.4))\n"
+                "for nm, loc, pwr, sz, col in (('k',(28.0,-32.0,22.0),48000,14.0,(0.86,0.94,1.0)),('f',(-30.0,-20.0,12.0),18000,18.0,(0.68,0.84,1.0)),('r',(-14.0,34.0,18.0),26000,14.0,(0.52,0.78,1.0))):\n"
                 "  ld = bpy.data.lights.new(nm,'AREA'); ld.energy=pwr; ld.size=sz; ld.color=col; lo=bpy.data.objects.new(nm,ld); lo.location=loc; lo.rotation_euler=(c-Vector(loc)).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(lo)\n"
-                "cd = bpy.data.cameras.new('hc'); cd.lens=38.0; co=bpy.data.objects.new('hc',cd); co.location=(24.5,-28.5,14.0); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(co); s.camera=co; "
+                "cd = bpy.data.cameras.new('hc'); cd.lens=35.0; cd.clip_end=500.0; co=bpy.data.objects.new('hc',cd); co.location=(23.5,-26.5,11.2); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler(); s.collection.objects.link(co); s.camera=co; "
                 "s.render.engine='CYCLES'; s.cycles.device='CPU'; s.cycles.samples=48; s.cycles.use_adaptive_sampling=True; s.cycles.use_denoising=True; "
                 "s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100; "
                 "s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGB'; "
+                "s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; "
                 f"s.render.filepath={str(cin_out)!r}; bpy.ops.render.render(write_still=True)"
             ),
         ]
