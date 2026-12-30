@@ -36,7 +36,7 @@ REQUIRED_ROOT_FILES = [
 
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", "node_modules"}
 LOCAL_RUNTIME_DIRS = {"dist", "build", "output", "renders", "tmp", ".cache"}
-TEXT_EXTS = {".md", ".py", ".json", ".yml", ".yaml", ".toml", ".txt", ".sh", ".ps1"}
+TEXT_EXTS = {".md", ".py", ".json", ".yml", ".yaml", ".toml", ".txt", ".sh", ".ps1", ".js", ".css", ".html"}
 FORBIDDEN_BINARY_EXTS = {".blend", ".blend1", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".usd", ".usdz", ".zip", ".mp4", ".mov", ".exr"}
 MAX_REPO_FILE_BYTES = 2 * 1024 * 1024
 SKILL_MD_CHAR_LIMIT = 3500

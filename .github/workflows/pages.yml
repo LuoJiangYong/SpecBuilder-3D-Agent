@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "workbench/**"
       - "examples/threejs-viewer/**"
       - "examples/*/parts.json"
       - "scripts/build_pages_site.py"

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" data-preset="sand">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpecBuilder-3D — Interactive Engineering Workbench v4.1 (WB-3)</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/workbench.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage"><div id="canvas-host"></div></div>
+  <svg id="callout-layer"></svg>
+  <svg id="overlay-pin-layer"></svg>
+  <div id="wb-toast" role="status" aria-live="polite"></div>
+  <div id="svg-lightbox">
+    <div class="svg-lightbox-card">
+      <div class="svg-lightbox-head">
+        <span id="svg-lightbox-title">2D 工程图纸检视 (SVG)</span>
+        <button id="btn-svg-lightbox-close" style="padding:3px 10px;font-size:10.5px;background:#1e293b;color:#f8fafc;border-color:#475569;">关闭 (Esc)</button>
+      </div>
+      <div class="svg-lightbox-body" id="svg-lightbox-body"></div>
+    </div>
+  </div>
+  <div id="drop-overlay">拖入 .GLB 模型、parts.json 契约、2D 蓝图 .SVG 或评审结果 .JSON</div>
+
+  <div class="hud-root">
+    <!-- ==================== TOP BAR ==================== -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <span class="brand-eyebrow"><span class="live-dot"></span><span id="division-label">UEG · SULAWESI 03 // SPECBUILDER-3D</span></span>
+        <span class="wb-live-pill" id="wb-live-pill">WB-3 实时联动 · rev_0000</span>
+        <select class="topbar-select" id="asset-switcher" title="切换内置展示资产">
+          <option value="">资产：当前工程</option>
+          <option value="sulawesi03">01 · 苏拉威西 03 (26件)</option>
+          <option value="cn373">02 · CN-373 运矿车 (12件)</option>
+          <option value="pylon">03 · 极地信号塔 (4件)</option>
+          <option value="crawler">04 · 极地指挥车 (8件)</option>
+          <option value="base_scene">05 · 冰原基地场景 (16例)</option>
+          <option value="jet_engine">06 · 涡扇发动机 v4.4 (10件)</option>
+          <option value="bracket_fea">07 · 悬臂支架 FEA 闭环 (B-Rep)</option>
+        </select>
+        <div class="preset-strip" id="preset-strip" title="切换界面主题预设">
+          <button data-preset="sand" class="active">暖沙</button>
+          <button data-preset="monograph">图鉴</button>
+          <button data-preset="lab">蓝图</button>
+          <button data-preset="kinematics">运动</button>
+          <button data-preset="night">极夜</button>
+        </div>
+        <button id="btn-lang" class="wb-mini-btn" title="切换中英文界面 / Switch ZH-EN" style="padding:4px 7px;font-size:10px;white-space:nowrap;">EN</button>
+        <div class="lab-telemetry-bar" id="lab-telemetry-bar">
+          <span>完整性</span>
+          <div class="led-blocks" id="led-blocks"></div>
+          <span id="lab-pct">100%</span>
+        </div>
+      </div>
+
+      <div class="cam-strip">
+        <button id="btn-tour" class="accent-btn" title="多角度自动漫游 Auto Tour">自动漫游</button>
+        <button data-cam="hero" class="active">主视</button>
+        <button data-cam="elevation">正视</button>
+        <button data-cam="side">侧视</button>
+        <button data-cam="crown">顶视</button>
+        <button data-cam="shoulder">肩部</button>
+        <button data-cam="top">平面</button>
+        <button id="btn-callouts">引线标注</button>
+        <button id="btn-pins" class="active" title="切换 3D 评审与应力热点标注 Pins">热点 Pin</button>
+        <button id="btn-orbit" class="active">自动旋转</button>
+        <button id="btn-reset">重置</button>
+      </div>
+    </header>
+
+    <!-- ==================== MIDDLE 3-COLUMN STAGE ==================== -->
+    <section class="hud-middle">
+      <!-- LEFT COLUMN: Editorial Spec + Site Map / Inspector -->
+      <div class="hud-col">
+        <div class="panel spec-editorial">
+          <div class="asset-title" id="hud-title">SULAWESI 03</div>
+          <div class="asset-subtitle" id="hud-subtitle">EQUATORIAL TORQUE PLANETARY ENGINE · 1:1000</div>
+          <div class="hero-kpi-row">
+            <span class="hero-kpi-num" id="hero-kpi-num">150.0</span>
+            <span class="hero-kpi-unit" id="hero-kpi-unit">TW · HEAVY-ION THRUST</span>
+          </div>
+          <div class="spec-table" id="spec-table">
+            <span class="k">类别</span><span class="v" id="sp-class">机械装配体</span>
+            <span class="k">跨度尺寸</span><span class="v" id="sp-span">30.0 m (30.0 km)</span>
+            <span class="k">总高度</span><span class="v" id="sp-height">9.40 m (9.40 km)</span>
+            <span class="k">面数拓扑</span><span class="v" id="sp-tris">—</span>
+            <span class="k">语义节点</span><span class="v" id="sp-nodes">—</span>
+            <span class="k">校验状态</span><span class="v" id="sp-status">L1/L2/L3 已校验</span>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <label class="file-btn" style="flex:1;">载入 .GLB<input id="file-input" type="file" accept=".glb,.gltf" hidden /></label>
+            <label class="file-btn" style="flex:1;">契约 parts.json<input id="parts-input" type="file" accept=".json" hidden /></label>
+          </div>
+          <div class="btn-row" style="margin-top:4px;">
+            <label class="file-btn" style="flex:1;">2D 图纸 .SVG<input id="svg-input" type="file" accept=".svg" hidden /></label>
+            <label class="file-btn" style="flex:1;">评审结果 JSON<input id="review-input" type="file" accept=".json" hidden /></label>
+          </div>
+          <div id="scene-scale-bar" style="display:none;margin-top:5px;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span class="wb-badge scale" id="scene-scale-badge">真实 1:1 尺度</span>
+            <div id="scene-bookmarks" style="display:flex;gap:3px;flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="inspector-panel">
+          <div class="panel-head">
+            <span id="inspector-head-label">装配包络与部件检视</span>
+            <span class="tag" id="inspector-tag">就绪</span>
+          </div>
+          <div id="site-map-wrap">
+            <svg id="site-map-svg" viewBox="0 0 240 112" style="width:100%;height:104px;display:block;"></svg>
+          </div>
+          <div class="inspector-box" id="inspector-box">
+            点击任意 3D 部件或 2D 蓝图区域，查看包围盒、面数与物理尺度。
+          </div>
+          <div class="physics-strip" id="physics-strip">
+            <span>质量：<b id="ph-mass">—</b></span>
+            <span>倾覆角：<b id="ph-tip">—</b></span>
+            <span>重心 Z：<b id="ph-cg">—</b></span>
+            <span>关节净空：<b id="ph-joints">—</b></span>
+          </div>
+          <div class="cmd-log" id="cmd-log"></div>
+        </div>
+      </div>
+
+      <!-- CENTER TRANSPARENT 3D VIEWPORT -->
+      <div class="hud-center">
+        <div class="tour-banner" id="tour-banner">
+          <span class="live-dot"></span>
+          <span id="tour-chapter-label">01 · HERO 3/4 OVERVIEW</span>
+          <div class="tour-progress-track"><div class="tour-progress-fill" id="tour-progress-fill"></div></div>
+          <button id="btn-tour-stop" style="padding:2px 6px;font-size:8.5px;">Stop</button>
+        </div>
+        <div class="viewport-corner-meta" id="viewport-corner-meta">
+          <div>MODE: <span id="meta-shading">SOLID PBR</span></div>
+          <div>CLIP: <span id="meta-clip">OFF</span> · EXPLODE: <span id="meta-explode">0%</span></div>
+          <div>CAM: <span id="meta-cam">ORBIT · 000°</span></div>
+        </div>
+
+        <!-- Live Camera Azimuth Compass Rose -->
+        <svg class="compass-badge" viewBox="0 0 48 48" aria-label="Camera Azimuth Compass">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="2 2"/>
+          <g id="compass-needle" transform="rotate(0 24 24)">
+            <polygon points="24,6 27,24 24,21 21,24" fill="var(--accent)"/>
+            <polygon points="24,42 27,24 24,27 21,24" fill="var(--ink-faint)"/>
+          </g>
+          <text x="24" y="13" text-anchor="middle" font-family="monospace" font-size="6.5" fill="var(--ink-muted)">N</text>
+        </svg>
+
+        <!-- Bottom-Center Interactive Section / Sequence Pill Strip -->
+        <div class="sequence-bar" id="sequence-bar">
+          <span class="sequence-label" id="sequence-label">SECTIONS</span>
+          <div id="sequence-pills" style="display:flex;gap:4px;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Live 2D Schematic + Gauge + Semantic Tree -->
+      <div class="hud-col">
+        <div class="panel">
+          <div class="panel-head">
+            <span id="schematic-title">工程工作台 · 平面与参数</span>
+            <span class="tag" id="schematic-tag">WB-3 联动</span>
+          </div>
+          <div class="wb-tab-bar" id="wb-tab-bar">
+            <button data-tab="plan" class="active">平面</button>
+            <button data-tab="cad">蓝图</button>
+            <button data-tab="params">参数</button>
+            <button data-tab="look">光影</button>
+            <button data-tab="review">评审</button>
+            <button data-tab="loops">闭环</button>
+          </div>
+          <div id="wb-pane-plan" class="wb-pane active">
+            <div class="schematic-wrap">
+              <svg id="schematic-svg" viewBox="-115 -115 230 230"></svg>
+            </div>
+          </div>
+          <div id="wb-pane-cad" class="wb-pane">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:3px;">
+              <button id="btn-svg-expand" class="wb-mini-btn" title="全屏放大检视 2D 工程图纸">放大查看 2D 工程图</button>
+            </div>
+            <div class="wb-svg-pane" id="cad-svg-host" style="height:184px;">
+              <span style="font-family:var(--font-sans);font-size:10.5px;color:#94a3b8;text-align:center;">载入 blueprint.svg 或 2D HLR 工程图（.svg）以同屏对照。</span>
+            </div>
+          </div>
+          <div id="wb-pane-params" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-params-list">
+              <span style="color:var(--ink-muted);">载入 parts.json v1.2 查看命名参数、共享基准与 BOM 清单。</span>
+            </div>
+          </div>
+          <div id="wb-pane-look" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-look-list">
+              <div class="wb-action-strip">
+                <select id="ld-light-preset" class="topbar-select" style="flex:1;" title="棚拍光照预设 Studio Lighting">
+                  <option value="studio_soft">灯光：柔和棚拍 Studio</option>
+                  <option value="high_key_cad">灯光：高调工程 CAD</option>
+                  <option value="dramatic_rim">灯光：戏剧轮廓 Rim</option>
+                  <option value="warm_foundry">灯光：暖调铸造 Foundry</option>
+                  <option value="night_lab">灯光：极夜实验 Night</option>
+                </select>
+                <select id="ld-tex-mode" class="topbar-select" style="flex:1;" title="程序化表面微纹理 Surface Texture">
+                  <option value="clean">纹理：光滑 CAD</option>
+                  <option value="brushed_metal">纹理：金属拉丝 Brushed</option>
+                  <option value="cast_sandblast">纹理：喷砂铸铝 Sandblast</option>
+                  <option value="machined_carbon">纹理：机加碳纹 Weave</option>
+                  <option value="weathered">纹理：做旧包浆 Weathered</option>
+                </select>
+              </div>
+              <div class="wb-look-row">
+                <div class="wb-look-row-head"><span>曝光 Exposure</span><b id="ld-exp-val">1.08</b></div>
+                <input id="ld-exposure" type="range" min="0.4" max="2.2" step="0.02" value="1.08" />
+                <div class="wb-look-row-head"><span>主光方位角 Azimuth</span><b id="ld-az-val">42°</b></div>
+                <input id="ld-azimuth" type="range" min="0" max="360" step="1" value="42" />
+                <div class="wb-look-row-head"><span>主光仰角 Elevation</span><b id="ld-el-val">52°</b></div>
+                <input id="ld-elevation" type="range" min="10" max="85" step="1" value="52" />
+                <div class="wb-look-row-head"><span>主光强度 Key</span><b id="ld-key-val">2.35</b></div>
+                <input id="ld-key-int" type="range" min="0" max="4.5" step="0.05" value="2.35" />
+                <div class="wb-look-row-head"><span>轮廓 / 补光 Rim</span><b id="ld-rim-val">0.85</b></div>
+                <input id="ld-rim-int" type="range" min="0" max="3.0" step="0.05" value="0.85" />
+                <div class="wb-look-row-head"><span>环境反射 IBL Env</span><b id="ld-env-val">1.00</b></div>
+                <input id="ld-env-int" type="range" min="0" max="2.5" step="0.05" value="1.00" />
+              </div>
+              <div class="wb-look-row">
+                <div class="wb-look-row-head"><span>表面微凹凸 Bump</span><b id="ld-bump-val">0.25</b></div>
+                <input id="ld-bump" type="range" min="0" max="1.0" step="0.02" value="0.25" />
+                <div class="wb-look-row-head"><span>纹理平铺缩放 Scale</span><b id="ld-scale-val">2.0×</b></div>
+                <input id="ld-tex-scale" type="range" min="0.5" max="8.0" step="0.25" value="2.0" />
+                <div class="wb-look-row-head"><span>粗糙度偏移 Roughness</span><b id="ld-rough-val">0.00</b></div>
+                <input id="ld-rough" type="range" min="-0.45" max="0.45" step="0.02" value="0.00" />
+                <div class="wb-look-row-head"><span>金属度偏移 Metalness</span><b id="ld-metal-val">0.00</b></div>
+                <input id="ld-metal" type="range" min="-0.45" max="0.45" step="0.02" value="0.00" />
+                <div class="wb-look-row-head"><span>清漆光泽 Clearcoat</span><b id="ld-coat-val">0.00</b></div>
+                <input id="ld-clearcoat" type="range" min="0" max="1.0" step="0.05" value="0.00" />
+              </div>
+              <div class="wb-action-strip" style="margin-bottom:0;">
+                <button id="btn-ld-creases" class="wb-mini-btn" style="flex:1;">CAD 锐边折痕：关</button>
+                <button id="btn-ld-save" class="wb-mini-btn accent-btn" title="保存当前光照与微纹理配置至项目">保存</button>
+                <button id="btn-ld-reset" class="wb-mini-btn">重置</button>
+              </div>
+            </div>
+          </div>
+          <div id="wb-pane-review" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-review-list">
+              <span style="color:var(--ink-muted);">载入 engineering-review.json 查看多智能体打分、一票否决与 3D 热点标注。</span>
+            </div>
+          </div>
+          <div id="wb-pane-loops" class="wb-pane">
+            <div class="wb-scroll-table" id="wb-loops-list">
+              <span style="color:var(--ink-muted);">连接本地 workbench_bridge.py (?bridge=1) 以控制 5-Loop 门禁与 rev_N 版本回滚。</span>
+            </div>
+          </div>
+          <div class="gauge-row">
+            <svg width="56" height="56" viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="22" fill="none" stroke="var(--border)" stroke-width="6"/>
+              <circle id="gauge-arc" cx="30" cy="30" r="22" fill="none" stroke="var(--accent)" stroke-width="6"
+                      stroke-dasharray="138.2" stroke-dashoffset="24" transform="rotate(-90 30 30)"/>
+              <text id="gauge-text" x="30" y="33" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="var(--ink)">70%</text>
+            </svg>
+            <div style="font-family:var(--font-sans);font-size:10px;color:var(--ink-muted);line-height:1.45;">
+              <div><b style="color:var(--ink);">面数预算负载</b></div>
+              <div id="gauge-sub">62,976 / 90,000 面</div>
+              <div>语义树完整度：<b style="color:var(--accent);">100%</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="flex:1;min-height:150px;">
+          <div class="panel-head">
+            <span>子系统语义树</span>
+            <div style="display:flex;gap:4px;">
+              <button id="btn-isolate" style="padding:2px 6px;font-size:9.5px;">孤立</button>
+              <button id="btn-show-all" style="padding:2px 6px;font-size:9.5px;">全部</button>
+            </div>
+          </div>
+          <input id="tree-search" type="text" placeholder="搜索分组或部件 part_id..." />
+          <div id="tree"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM ARCHITECTURAL BAND ==================== -->
+    <footer class="bottom-band">
+      <!-- Band 1: Sectional Elevation Profile + Teardown / Cutaway Sliders -->
+      <div class="panel">
+        <div class="panel-head">
+          <span>剖面轮廓与拆解控制</span>
+          <span class="tag" id="status-short">就绪</span>
+        </div>
+        <svg class="profile-svg" id="profile-svg" viewBox="0 0 360 54"></svg>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="slider-block">
+            <div class="slider-label"><span>爆炸拆解 Explode</span><b id="explode-val">0%</b></div>
+            <input id="explode-slider" type="range" min="0" max="100" value="0" />
+          </div>
+          <div class="slider-block">
+            <div class="slider-label"><span>截面剖切 Clip</span><b id="clip-val">关闭</b></div>
+            <input id="clip-slider" type="range" min="0" max="100" value="100" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Band 2: Shading Modes, Lighting & Surface Texture Quick Controls -->
+      <div class="panel">
+        <div class="panel-head">
+          <span>可视化、光照与纹理</span>
+          <span class="tag" id="mode-tag">实体 SOLID</span>
+        </div>
+        <div class="btn-grid-4" id="shading-strip">
+          <button data-shade="solid" class="active">实体</button>
+          <button data-shade="glass">透视</button>
+          <button data-shade="ghost">线框壳</button>
+          <button data-shade="wire">纯线框</button>
+        </div>
+        <div class="btn-grid-3">
+          <button id="btn-ignition">点火：关</button>
+          <button id="btn-creases">折痕：关</button>
+          <button id="btn-shadows" class="active">阴影：开</button>
+        </div>
+        <div class="look-quick-row">
+          <select id="quick-light-select" title="快捷切换棚拍光照预设">
+            <option value="studio_soft">灯光：柔和棚拍 Studio</option>
+            <option value="high_key_cad">灯光：高调工程 CAD</option>
+            <option value="dramatic_rim">灯光：戏剧轮廓 Rim</option>
+            <option value="warm_foundry">灯光：暖调铸造 Foundry</option>
+            <option value="night_lab">灯光：极夜实验 Night</option>
+          </select>
+          <select id="quick-tex-select" title="快捷切换表面微纹理">
+            <option value="clean">纹理：光滑 CAD</option>
+            <option value="brushed_metal">纹理：金属拉丝 Brushed</option>
+            <option value="cast_sandblast">纹理：喷砂铸铝 Sandblast</option>
+            <option value="machined_carbon">纹理：机加碳纹 Weave</option>
+            <option value="weathered">纹理：做旧包浆 Weathered</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Band 3: Live Kinematics & Operating Cycle Waveform -->
+      <div class="panel">
+        <div class="panel-head">
+          <span>运动学关节与周期波形</span>
+          <span class="tag" id="kin-tag">实时</span>
+        </div>
+        <canvas class="wave-canvas" id="wave-canvas" width="320" height="52"></canvas>
+        <div id="contract-joints-container" class="dynamic-joints-wrap" style="display:none;"></div>
+        <div id="legacy-joints-container" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="slider-block">
+            <div class="slider-label"><span id="kin1-label">偏转方位</span><b id="deflector-val">0°</b></div>
+            <input id="deflector-slider" type="range" min="-20" max="20" value="0" />
+          </div>
+          <div class="slider-block">
+            <div class="slider-label"><span id="kin2-label">吊臂 / 倾倒</span><b id="crane-val">0°</b></div>
+            <input id="crane-slider" type="range" min="-120" max="120" value="0" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

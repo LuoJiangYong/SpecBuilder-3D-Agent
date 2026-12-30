@@ -1,0 +1,119 @@
+/* =========================================================================
+   THEME TOKENS — 4+1 Built-in Engineering Layout Presets
+   sand (default) | monograph | lab | kinematics | night
+   ========================================================================= */
+:root,
+html[data-preset="sand"] {
+  --canvas-bg: radial-gradient(circle at 50% 44%, #f4efe3 0%, #ebe3d1 58%, #ddd2bc 100%);
+  --surface: rgba(249, 245, 236, 0.86);
+  --surface-solid: #f7f3e8;
+  --surface-subtle: rgba(235, 227, 209, 0.72);
+  --ink: #25201a;
+  --ink-muted: #6f6556;
+  --ink-faint: #988d7c;
+  --border: rgba(37, 32, 26, 0.16);
+  --border-strong: rgba(37, 32, 26, 0.36);
+  --accent: #b87918;
+  --accent-soft: rgba(184, 121, 24, 0.14);
+  --accent-ink: #ffffff;
+  --danger: #c63d28;
+  --active-bg: #25201a;
+  --active-fg: #f9f5ec;
+  --radius: 3px;
+  --shadow: 0 8px 26px rgba(45, 36, 22, 0.07);
+  --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  --callout-line: rgba(37, 32, 26, 0.45);
+  --callout-bg: rgba(249, 245, 236, 0.94);
+}
+
+html[data-preset="monograph"] {
+  --canvas-bg: radial-gradient(circle at 50% 45%, #f5f6f8 0%, #eceef0 62%, #dfe3e8 100%);
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-solid: #ffffff;
+  --surface-subtle: rgba(241, 243, 246, 0.86);
+  --ink: #16191e;
+  --ink-muted: #5d6673;
+  --ink-faint: #8f98a6;
+  --border: rgba(22, 25, 30, 0.13);
+  --border-strong: rgba(22, 25, 30, 0.30);
+  --accent: #d92d20;
+  --accent-soft: rgba(217, 45, 32, 0.12);
+  --accent-ink: #ffffff;
+  --danger: #d92d20;
+  --active-bg: #16191e;
+  --active-fg: #ffffff;
+  --radius: 4px;
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+  --callout-line: rgba(22, 25, 30, 0.42);
+  --callout-bg: rgba(255, 255, 255, 0.94);
+}
+
+html[data-preset="lab"] {
+  --canvas-bg: linear-gradient(180deg, #f3f5f8 0%, #eaedf2 100%);
+  --surface: rgba(250, 251, 253, 0.92);
+  --surface-solid: #fafbfd;
+  --surface-subtle: rgba(235, 239, 245, 0.88);
+  --ink: #1c222b;
+  --ink-muted: #5b6574;
+  --ink-faint: #8c96a5;
+  --border: rgba(28, 34, 43, 0.20);
+  --border-strong: rgba(28, 34, 43, 0.48);
+  --accent: #eb5e28;
+  --accent-soft: rgba(235, 94, 40, 0.13);
+  --accent-ink: #ffffff;
+  --danger: #eb5e28;
+  --active-bg: #eb5e28;
+  --active-fg: #ffffff;
+  --radius: 2px;
+  --shadow: none;
+  --callout-line: rgba(235, 94, 40, 0.58);
+  --callout-bg: rgba(250, 251, 253, 0.96);
+}
+
+html[data-preset="kinematics"] {
+  --canvas-bg: radial-gradient(circle at 50% 50%, #f8f7f4 0%, #f2efe9 66%, #e8e4dc 100%);
+  --surface: rgba(252, 251, 248, 0.93);
+  --surface-solid: #fcfbf8;
+  --surface-subtle: rgba(240, 237, 230, 0.90);
+  --ink: #18181b;
+  --ink-muted: #64625d;
+  --ink-faint: #96938c;
+  --border: rgba(24, 24, 27, 0.17);
+  --border-strong: rgba(24, 24, 27, 0.42);
+  --accent: #e84d2b;
+  --accent-soft: rgba(232, 77, 43, 0.13);
+  --accent-ink: #ffffff;
+  --danger: #e84d2b;
+  --active-bg: #18181b;
+  --active-fg: #ffffff;
+  --radius: 2px;
+  --shadow: none;
+  --callout-line: rgba(24, 24, 27, 0.42);
+  --callout-bg: rgba(252, 251, 248, 0.96);
+}
+
+html[data-preset="night"] {
+  --canvas-bg: radial-gradient(circle at 50% 42%, #0d182d 0%, #070d1a 60%, #04070e 100%);
+  --surface: rgba(10, 18, 34, 0.86);
+  --surface-solid: #0b1426;
+  --surface-subtle: rgba(18, 30, 52, 0.80);
+  --ink: #e5edf8;
+  --ink-muted: #8ea4c2;
+  --ink-faint: #59708f;
+  --border: rgba(56, 189, 248, 0.22);
+  --border-strong: rgba(56, 189, 248, 0.52);
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-ink: #04101f;
+  --danger: #f97316;
+  --active-bg: #0284c7;
+  --active-fg: #ffffff;
+  --radius: 5px;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --callout-line: rgba(125, 211, 252, 0.58);
+  --callout-bg: rgba(8, 16, 30, 0.92);
+}
+
+/* =========================================================================
+   RESET & FULL-BLEED CANVAS STAGE

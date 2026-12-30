@@ -51,7 +51,7 @@ import orchestrator_state  # noqa: E402
 import render_blueprint_svg  # noqa: E402
 import resolve_params  # noqa: E402
 
-DEFAULT_VIEWER_HTML = Path(__file__).resolve().parents[3] / "examples" / "threejs-viewer" / "index.html"
+DEFAULT_VIEWER_HTML = Path(__file__).resolve().parents[3] / "workbench" / "index.html"
 
 UNTRUSTED_CMD_KEYS = {"cmd", "command", "rebuild_cmd", "simulate_cmd", "shell", "exec"}
 
@@ -617,6 +617,33 @@ def make_handler(ctx: WorkbenchContext) -> type[BaseHTTPRequestHandler]:
                     self._send_bytes(200, ctx.viewer_html.read_bytes(), "text/html; charset=utf-8")
                 else:
                     self._send_json(404, {"ok": False, "errors": [{"code": "VIEWER_NOT_FOUND", "message": str(ctx.viewer_html)}]})
+                return
+
+            if path.startswith(("/styles/", "/js/")):
+                raw_rel = urllib.parse.unquote(path.lstrip("/"))
+                if ".." in raw_rel.replace("\\", "/").split("/"):
+                    self._send_json(403, {"ok": False, "errors": [{"code": "PATH_TRAVERSAL_BLOCKED", "message": "Path traversal forbidden"}]})
+                    return
+                viewer_root = ctx.viewer_html.parent.resolve()
+                target = (viewer_root / raw_rel).resolve()
+                try:
+                    target.relative_to(viewer_root)
+                except ValueError:
+                    self._send_json(403, {"ok": False, "errors": [{"code": "PATH_TRAVERSAL_BLOCKED", "message": "Path escapes workbench root"}]})
+                    return
+                if not target.is_file():
+                    self._send_json(404, {"ok": False, "errors": [{"code": "FILE_NOT_FOUND", "path": raw_rel}]})
+                    return
+                ext = target.suffix.lower()
+                if ext == ".css":
+                    ctype = "text/css; charset=utf-8"
+                elif ext in {".js", ".mjs"}:
+                    ctype = "application/javascript; charset=utf-8"
+                elif ext == ".json":
+                    ctype = "application/json; charset=utf-8"
+                else:
+                    ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                self._send_bytes(200, target.read_bytes(), ctype)
                 return
 
             if path == "/api/state":

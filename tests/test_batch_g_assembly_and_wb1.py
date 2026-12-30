@@ -15,7 +15,9 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 JET_ENGINE_DIR = REPO_ROOT / "examples" / "jet-engine"
 BASE_SCENE_FILE = REPO_ROOT / "examples" / "planetary-engine-base" / "scene.json"
-VIEWER_HTML = REPO_ROOT / "examples" / "threejs-viewer" / "index.html"
+VIEWER_HTML = REPO_ROOT / "workbench" / "index.html"
+WORKBENCH_JS_DIR = REPO_ROOT / "workbench" / "js"
+LEGACY_VIEWER_STUB = REPO_ROOT / "examples" / "threejs-viewer" / "index.html"
 S1_SCRIPTS = REPO_ROOT / "skills" / "procedural-3d-build" / "scripts"
 S3_SCRIPTS = REPO_ROOT / "skills" / "asset-realtime-delivery" / "scripts"
 
@@ -148,17 +150,30 @@ class TestHeroBakeoffAndWb1Viewer(unittest.TestCase):
         html_text = VIEWER_HTML.read_text(encoding="utf-8")
         for marker in (
             "Interactive Engineering Workbench",
+            'href="./styles/tokens.css"',
+            'href="./styles/workbench.css"',
+            'src="./js/app.js"',
             'id="overlay-pin-layer"',
             'id="wb-tab-bar"',
             'id="wb-pane-cad"',
             'id="wb-pane-params"',
             'id="wb-pane-review"',
+        ):
+            self.assertIn(marker, html_text)
+
+        app_js = (WORKBENCH_JS_DIR / "app.js").read_text(encoding="utf-8")
+        for marker in (
             "buildContractJointSliders",
             "updateSpatialOverlayPins",
             "applySceneContract",
             "window.__SPECBUILDER_WB__",
         ):
-            self.assertIn(marker, html_text)
+            self.assertIn(marker, app_js)
+
+        # Legacy examples/threejs-viewer/index.html stays as a clean query-preserving redirect stub
+        stub_text = LEGACY_VIEWER_STUB.read_text(encoding="utf-8")
+        self.assertIn("../../workbench/index.html", stub_text)
+        self.assertIn("window.location.search", stub_text)
 
 
 @unittest.skipUnless(BLENDER_BIN is not None, "Headless Blender binary not available")

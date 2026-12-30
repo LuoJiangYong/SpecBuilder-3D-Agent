@@ -26,7 +26,8 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-VIEWER_HTML = REPO_ROOT / "examples" / "threejs-viewer" / "index.html"
+WORKBENCH_DIR = REPO_ROOT / "workbench"
+VIEWER_HTML = WORKBENCH_DIR / "index.html"
 BLUEPRINT_SCRIPT = REPO_ROOT / "skills" / "procedural-3d-build" / "scripts" / "render_blueprint_svg.py"
 
 RELEASE_PE = "https://github.com/LuoJiangYong/SpecBuilder-3D-Agent/releases/download/v0.5.0-planetary-engine"
@@ -303,8 +304,13 @@ def build_pages_site(
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    # 1. Copy WB-3 interactive viewer HTML
+    # 1. Copy modular WB-3 interactive workbench (index.html + styles/ + js/)
     shutil.copy2(VIEWER_HTML, out_dir / "index.html")
+    for static_sub in ("styles", "js"):
+        src_sub = WORKBENCH_DIR / static_sub
+        dst_sub = out_dir / static_sub
+        if src_sub.is_dir():
+            shutil.copytree(src_sub, dst_sub, dirs_exist_ok=True)
 
     # 2. Contracts + deterministic 2D CAD SVG blueprints for every showcase asset
     contract_sources = [
@@ -357,7 +363,71 @@ def build_pages_site(
         json.dumps(rev1_json, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    # 4. Optionally fetch GitHub Release GLBs & physics summary (used in GitHub Pages CI)
+    # 4. Emit contract-driven showcase_manifest.json for zero-hardcoding workbench discovery
+    manifest_doc = {
+        "schema_version": "1.0.0",
+        "workbench_version": "4.1-wb3",
+        "physics_summary": "data/physics_summary.json",
+        "asset_count": 7,
+        "assets": [
+            {
+                "asset_id": "sulawesi03",
+                "label": "01 · Sulawesi 03 Planetary Engine (26 parts)",
+                "glb": "models/sulawesi03_planetary_engine.glb",
+                "parts_spec": "contracts/planetary_engine_parts.json",
+                "blueprint_svg": "drawings/sulawesi03_blueprint.svg",
+            },
+            {
+                "asset_id": "cn373",
+                "label": "02 · CN-373 Heavy Ore Hauler (12 parts)",
+                "glb": "models/cn373_ore_hauler.glb",
+                "parts_spec": "contracts/cn373_parts.json",
+                "blueprint_svg": "drawings/cn373_blueprint.svg",
+            },
+            {
+                "asset_id": "pylon",
+                "label": "03 · Permafrost Relay Pylon (4 parts)",
+                "glb": "models/permafrost_relay_pylon.glb",
+                "parts_spec": "contracts/pylon_parts.json",
+                "blueprint_svg": "drawings/pylon_blueprint.svg",
+            },
+            {
+                "asset_id": "crawler",
+                "label": "04 · UEG Command Crawler (8 parts)",
+                "glb": "models/ueg_command_crawler.glb",
+                "parts_spec": "contracts/crawler_parts.json",
+                "blueprint_svg": "drawings/crawler_blueprint.svg",
+            },
+            {
+                "asset_id": "base_scene",
+                "label": "05 · Sulawesi 03 Base Scene (16 instances)",
+                "glb": "models/sulawesi03_base_scene.glb",
+                "blueprint_svg": "drawings/sulawesi03_blueprint.svg",
+            },
+            {
+                "asset_id": "jet_engine",
+                "label": "06 · Jet Engine v4.4 Turbofan (10 parts)",
+                "glb": "models/jet_engine_v4_baked.glb",
+                "parts_spec": "contracts/jet_engine_parts.json",
+                "blueprint_svg": "drawings/jet_engine_blueprint.svg",
+            },
+            {
+                "asset_id": "bracket_fea",
+                "label": "07 · Cantilever Bracket B-Rep + CalculiX FEA",
+                "glb": "models/cantilever_bracket_rev0.glb",
+                "parts_spec": "contracts/cantilever_bracket_rev0_parts.json",
+                "blueprint_svg": "drawings/cantilever_bracket_rev0.svg",
+                "blueprint_svg_rev1": "drawings/cantilever_bracket_rev1.svg",
+                "review_json": "reviews/cantilever_bracket_rev0_review.json",
+                "review_json_rev1": "reviews/cantilever_bracket_rev1_review.json",
+            },
+        ],
+    }
+    (out_dir / "showcase_manifest.json").write_text(
+        json.dumps(manifest_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+    # 5. Optionally fetch GitHub Release GLBs & physics summary (used in GitHub Pages CI)
     downloaded: list[str] = []
     if fetch_releases:
         for url, rel in RELEASE_MODELS:
@@ -371,6 +441,7 @@ def build_pages_site(
     return {
         "ok": True,
         "out_dir": str(out_dir),
+        "manifest_path": "showcase_manifest.json",
         "drawings_built": drawings_built,
         "bracket_glbs": [glb0, glb1],
         "reviews_built": ["reviews/cantilever_bracket_rev0_review.json", "reviews/cantilever_bracket_rev1_review.json"],

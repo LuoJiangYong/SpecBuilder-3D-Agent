@@ -16,7 +16,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BRACKET_DIR = REPO_ROOT / "examples" / "cantilever-bracket-brep"
-VIEWER_HTML = REPO_ROOT / "examples" / "threejs-viewer" / "index.html"
+VIEWER_HTML = REPO_ROOT / "workbench" / "index.html"
 S1_SCRIPTS = REPO_ROOT / "skills" / "procedural-3d-build" / "scripts"
 
 
@@ -77,15 +77,38 @@ class TestWorkbenchBridgeAndWb3Viewer(unittest.TestCase):
             t = threading.Thread(target=server.serve_forever, daemon=True)
             t.start()
             try:
-                # 1. Serves WB-3 v4.1 viewer HTML at / with lighting, textures, closed-loop & SVG lightbox controls
+                # 1. Serves modular WB-3 v4.1 workbench HTML at / plus static styles/ & js/ ES modules
                 st_html, ctype_html, html_body = _http_text(f"{base}/")
                 self.assertEqual(st_html, 200)
                 self.assertIn("text/html", ctype_html)
                 self.assertIn("Interactive Engineering Workbench v4.1 (WB-3)", html_body)
-                self.assertIn("connectLiveBridge", html_body)
-                self.assertIn("getProceduralTexturePack", html_body)
-                self.assertIn("bridgeApplyReviewPatch", html_body)
+                self.assertIn("./styles/tokens.css", html_body)
+                self.assertIn("./js/app.js", html_body)
                 self.assertIn("svg-lightbox", html_body)
+
+                st_css, ctype_css, css_body = _http_text(f"{base}/styles/tokens.css")
+                self.assertEqual(st_css, 200)
+                self.assertIn("text/css", ctype_css)
+                self.assertIn("--canvas-bg", css_body)
+
+                st_app, ctype_js, app_body = _http_text(f"{base}/js/app.js")
+                self.assertEqual(st_app, 200)
+                self.assertIn("javascript", ctype_js)
+                self.assertIn("connectLiveBridge", app_body)
+                self.assertIn("bridgeApplyReviewPatch", app_body)
+
+                st_ld, _, ld_body = _http_text(f"{base}/js/lookdev.js")
+                self.assertEqual(st_ld, 200)
+                self.assertIn("getProceduralTexturePack", ld_body)
+
+                st_pt, _, pt_body = _http_text(f"{base}/js/physics_telemetry.js")
+                self.assertEqual(st_pt, 200)
+                self.assertIn("simulation-result-v1", pt_body)
+
+                # Static workbench route blocks directory traversal with 403
+                st_wb_tr, _, wb_tr_body = _http_text(f"{base}/js/../../AGENTS.md")
+                self.assertEqual(st_wb_tr, 403)
+                self.assertIn("PATH_TRAVERSAL_BLOCKED", wb_tr_body)
 
                 # 2. GET /api/state returns rev_0000, 5 params, 5 loops, lookdev defaults & blueprint.svg
                 st, state0 = _http_json(f"{base}/api/state")
@@ -301,6 +324,14 @@ class TestWorkbenchBridgeAndWb3Viewer(unittest.TestCase):
             rep = pages_mod.build_pages_site(out, fetch_releases=False, sync_showcase_svg=False)
             self.assertTrue(rep["ok"], msg=rep)
             self.assertTrue((out / "index.html").is_file())
+            self.assertTrue((out / "styles" / "tokens.css").is_file())
+            self.assertTrue((out / "styles" / "workbench.css").is_file())
+            self.assertTrue((out / "js" / "app.js").is_file())
+            self.assertTrue((out / "js" / "catalog.js").is_file())
+            self.assertTrue((out / "js" / "physics_telemetry.js").is_file())
+            manifest = json.loads((out / "showcase_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["asset_count"], 7)
+            self.assertEqual(len(manifest["assets"]), 7)
             self.assertEqual(len(rep["drawings_built"]), 7)
             for rel_svg in rep["drawings_built"]:
                 self.assertIn("<svg", (out / rel_svg).read_text(encoding="utf-8"))
@@ -311,6 +342,37 @@ class TestWorkbenchBridgeAndWb3Viewer(unittest.TestCase):
             for rel_rev in rep["reviews_built"]:
                 issues, _ = rev_val.validate_engineering_review_data(json.loads((out / rel_rev).read_text(encoding="utf-8")))
                 self.assertEqual(issues, [], msg=issues)
+
+    def test_workbench_esm_module_graph_and_legacy_stub_integrity(self) -> None:
+        import re
+
+        wb_dir = REPO_ROOT / "workbench"
+        js_dir = wb_dir / "js"
+        exports_by_file: dict[str, set[str]] = {}
+        for jf in sorted(js_dir.glob("*.js")):
+            txt = jf.read_text(encoding="utf-8")
+            exports_by_file[jf.name] = set(
+                re.findall(r"\bexport\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)", txt)
+            )
+        self.assertGreaterEqual(len(exports_by_file), 9)
+
+        for jf in sorted(js_dir.glob("*.js")):
+            txt = jf.read_text(encoding="utf-8")
+            for m in re.finditer(r"import\s*\{([^}]+)\}\s*from\s*'\./([^']+)'", txt, flags=re.DOTALL):
+                names_raw, target = m.group(1), m.group(2)
+                self.assertIn(target, exports_by_file, msg=f"{jf.name} imports missing module {target}")
+                for item in names_raw.split(","):
+                    item = item.strip()
+                    if not item:
+                        continue
+                    orig = item.split(" as ")[0].strip()
+                    self.assertIn(orig, exports_by_file[target], msg=f"{jf.name} imports '{orig}' not exported by {target}")
+
+        # Verify workbench/index.html references existing local CSS/JS files
+        html = (wb_dir / "index.html").read_text(encoding="utf-8")
+        for rel in ("styles/tokens.css", "styles/workbench.css", "js/app.js"):
+            self.assertIn(f"./{rel}", html)
+            self.assertTrue((wb_dir / rel).is_file())
 
 
 if __name__ == "__main__":
