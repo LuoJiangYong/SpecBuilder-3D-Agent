@@ -121,7 +121,7 @@ def run_rigid_body_simulation(
     if not job_file.is_file():
         return {"ok": False, "errors": [{"code": "JOB_FILE_NOT_FOUND", "message": f"Missing {job_file}"}]}
 
-    job_data = json.loads(job_file.read_text(encoding="utf-8"))
+    job_data = json.loads(job_file.read_text(encoding="utf-8-sig"))
     cdir = find_contracts_dir(contracts_dir)
     val_job = _load_module("specbuilder_sim_val_job", cdir / "validators" / "validate_simulation_job.py")
     val_res = _load_module("specbuilder_sim_val_res", cdir / "validators" / "validate_simulation_result.py")
@@ -211,7 +211,7 @@ def run_rigid_body_simulation(
                 ],
             }
 
-        raw_result = json.loads(inner_out.read_text(encoding="utf-8"))
+        raw_result = json.loads(inner_out.read_text(encoding="utf-8-sig"))
         sim_result = raw_result["simulation_result"]
         review_obj = raw_result["engineering_review"]
 
@@ -219,7 +219,7 @@ def run_rigid_body_simulation(
         if r_issues:
             return {"ok": False, "stage": "result_contract_check", "errors": [{"code": i.code, "path": i.path, "message": i.message} for i in r_issues]}
 
-        parts_data = json.loads(parts_file.read_text(encoding="utf-8")) if parts_file.is_file() else None
+        parts_data = json.loads(parts_file.read_text(encoding="utf-8-sig")) if parts_file.is_file() else None
         ev_issues, _ = val_rev.validate_engineering_review_data(review_obj, parts_data=parts_data)
         if ev_issues:
             return {"ok": False, "stage": "review_contract_check", "errors": [{"code": i.code, "path": i.path, "message": i.message} for i in ev_issues]}
@@ -252,8 +252,8 @@ def _run_inner_blender(args: argparse.Namespace) -> int:
     from mathutils.bvhtree import BVHTree  # type: ignore
 
     proj_dir = args.project_dir.resolve()
-    parts_spec = json.loads(args.parts_file.read_text(encoding="utf-8"))
-    job_data = json.loads(args.job_file.read_text(encoding="utf-8"))
+    parts_spec = json.loads(args.parts_file.read_text(encoding="utf-8-sig"))
+    job_data = json.loads(args.job_file.read_text(encoding="utf-8-sig"))
 
     if str(proj_dir) not in sys.path:
         sys.path.insert(0, str(proj_dir))
@@ -276,12 +276,14 @@ def _run_inner_blender(args: argparse.Namespace) -> int:
 
     total_vol_m3 = 0.0
     total_area_m2 = 0.0
+    total_mass_solid = 0.0
     total_mass_eff = 0.0
     cg_acc = Vector((0.0, 0.0, 0.0))
     ground_area = 0.0
     gmin = Vector((1e9, 1e9, 1e9))
     gmax = Vector((-1e9, -1e9, -1e9))
     mesh_objs: dict[str, Any] = {}
+    part_inertial_records: list[tuple[float, Vector]] = []
 
     for pid, meta in part_meta.items():
         obj = bpy.data.objects.get(pid)
@@ -320,12 +322,15 @@ def _run_inner_blender(args: argparse.Namespace) -> int:
 
         rho = mat_densities.get(meta.get("material_id", ""), DEFAULT_DENSITY_KG_M3)
         fill = SHELL_FILL_FACTOR.get(meta.get("structural_role", "frame"), 0.30)
-        mass_eff = vol_m3 * rho * fill
+        mass_solid = vol_m3 * rho
+        mass_eff = mass_solid * fill
 
         total_vol_m3 += vol_m3
         total_area_m2 += area_m2
+        total_mass_solid += mass_solid
         total_mass_eff += mass_eff
         cg_acc += centroid * mass_eff
+        part_inertial_records.append((mass_eff, centroid * unit_scale))
 
         if meta.get("structural_role") == "ground_base":
             ground_area += max(1e-4, (pmax.x - pmin.x) * unit_scale) * max(1e-4, (pmax.y - pmin.y) * unit_scale) * 0.65
@@ -334,12 +339,24 @@ def _run_inner_blender(args: argparse.Namespace) -> int:
         ev.to_mesh_clear()
 
     cg = (cg_acc / total_mass_eff) if total_mass_eff > 1e-9 else Vector((0.0, 0.0, 0.0))
+    cg_m = cg * unit_scale
+    ixx = iyy = izz = 0.0
+    for pmass, pcent_m in part_inertial_records:
+        dx = pcent_m.x - cg_m.x
+        dy = pcent_m.y - cg_m.y
+        dz = pcent_m.z - cg_m.z
+        ixx += pmass * (dy * dy + dz * dz)
+        iyy += pmass * (dx * dx + dz * dz)
+        izz += pmass * (dx * dx + dy * dy)
+
     span_x = max(1e-4, (gmax.x - gmin.x) * unit_scale)
     span_y = max(1e-4, (gmax.y - gmin.y) * unit_scale)
     span_z = max(1e-4, (gmax.z - gmin.z) * unit_scale)
     half_support = 0.5 * min(span_x, span_y)
     cg_h = max(1e-4, (cg.z - gmin.z) * unit_scale)
     tip_angle_deg = math.degrees(math.atan2(half_support, cg_h))
+    effective_bearing_area = ground_area if ground_area > 0.0 else (span_x * span_y * 0.65)
+    bearing_kpa = (total_mass_eff * 9.80665 / max(effective_bearing_area, 0.01)) / 1000.0
 
     # Real BVH kinematic sweep across all declared articulations
     def _make_bvh(ob: Any, extra_m: Matrix | None = None) -> tuple[Any, list[Vector]]:
@@ -384,19 +401,65 @@ def _run_inner_blender(args: argparse.Namespace) -> int:
         moving = _subtree(pid)
         piv = Vector(art.get("pivot", [0.0, 0.0, 0.0]))
         axis = Vector(art.get("axis", [0.0, 0.0, 1.0])).normalized()
-        states = art.get("check_states") or [art.get("min_value", 0.0), art.get("max_value", 0.0)]
+        vmin = float(art.get("min_value", 0.0))
+        vmax = float(art.get("max_value", 0.0))
+        raw_states = art.get("check_states")
+        if isinstance(raw_states, list) and len(raw_states) >= 2:
+            states = [float(s) for s in raw_states]
+        else:
+            states = [round(vmin + (vmax - vmin) * i / 4.0, 3) for i in range(5)]
         col_states: list[dict[str, Any]] = []
+        sweep_samples: list[dict[str, Any]] = []
+        sweep_min_clear_mm: float | None = None
         for sv in states:
             if art.get("joint_type") == "prismatic":
-                xf = Matrix.Translation(axis * float(sv))
+                xf = Matrix.Translation(axis * sv)
             else:
-                xf = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(float(sv)), 4, axis) @ Matrix.Translation(-piv)
-            mtree, _ = _make_bvh(ob, extra_m=xf)
-            hits = [opid for opid, (otree, _) in static_bvhs.items() if opid not in moving and mtree.overlap(otree)]
+                xf = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(sv), 4, axis) @ Matrix.Translation(-piv)
+            mtree, mverts = _make_bvh(ob, extra_m=xf)
+            hits: list[str] = []
+            min_clear_local = 1e9
+            nearest_other: str | None = None
+            step = max(1, len(mverts) // 450)
+            for opid, (otree, _) in static_bvhs.items():
+                if opid in moving:
+                    continue
+                if mtree.overlap(otree):
+                    hits.append(opid)
+                    min_clear_local = 0.0
+                    nearest_other = opid
+                    continue
+                for pt in mverts[::step]:
+                    _, _, _, dist = otree.find_nearest(pt)
+                    if dist is not None and dist < min_clear_local:
+                        min_clear_local = float(dist)
+                        nearest_other = opid
             if hits:
                 kin_collisions += len(hits)
                 col_states.append({"state": sv, "colliding_parts": hits})
-        kin_sweeps.append({"articulation_id": art["id"], "part_id": pid, "all_clear": len(col_states) == 0, "collisions": col_states})
+            clear_mm = round(min_clear_local * unit_scale * 1000.0, 3) if min_clear_local < 1e8 else None
+            if clear_mm is not None:
+                sweep_min_clear_mm = clear_mm if sweep_min_clear_mm is None else min(sweep_min_clear_mm, clear_mm)
+            sweep_samples.append(
+                {
+                    "state": sv,
+                    "min_clearance_mm": clear_mm,
+                    "nearest_part": nearest_other,
+                    "collision_count": len(hits),
+                }
+            )
+        kin_sweeps.append(
+            {
+                "articulation_id": art["id"],
+                "part_id": pid,
+                "joint_type": art.get("joint_type", "revolute"),
+                "range": [vmin, vmax],
+                "min_clearance_mm": sweep_min_clear_mm,
+                "samples": sweep_samples,
+                "all_clear": len(col_states) == 0,
+                "collisions": col_states,
+            }
+        )
 
     artifacts: dict[str, str] = {}
     if args.stl_out:
@@ -440,9 +503,17 @@ def _run_inner_blender(args: argparse.Namespace) -> int:
             "parts_analyzed": len(mesh_objs),
             "total_volume_m3": round(total_vol_m3, 6),
             "total_surface_area_m2": round(total_area_m2, 4),
+            "mass_solid_kg": round(total_mass_solid, 3),
             "mass_kg": round(total_mass_eff, 3),
             "center_of_gravity": [round(cg.x, 4), round(cg.y, 4), round(cg.z, 4)],
+            "inertia_diag_kg_m2": {
+                "Ixx": round(ixx, 2),
+                "Iyy": round(iyy, 2),
+                "Izz": round(izz, 2),
+            },
+            "bounding_span_m": [round(span_x, 4), round(span_y, 4), round(span_z, 4)],
             "static_tip_over_angle_deg": round(tip_angle_deg, 2),
+            "ground_bearing_pressure_kpa": round(bearing_kpa, 2),
             "min_tip_over_angle_target_deg": min_tip_target,
             "kinematic_all_clear": kin_ok,
             "kinematic_sweeps": kin_sweeps,

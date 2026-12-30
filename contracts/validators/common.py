@@ -60,7 +60,7 @@ def load_json_file(path: Path) -> tuple[Any | None, list[ValidationIssue]]:
     if not path.exists():
         return None, [ValidationIssue("FILE_NOT_FOUND", str(path), f"File does not exist: {path}")]
     try:
-        return json.loads(path.read_text(encoding="utf-8")), []
+        return json.loads(path.read_text(encoding="utf-8-sig")), []
     except json.JSONDecodeError as exc:
         return None, [ValidationIssue("INVALID_JSON", str(path), f"JSON parse error: {exc}")]
 

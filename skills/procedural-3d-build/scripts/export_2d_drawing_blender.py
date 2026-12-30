@@ -43,6 +43,63 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _fmt_coord(val: float, precision: int = 1) -> str:
+    if precision <= 0:
+        return str(int(round(val)))
+    s = f"{val:.{precision}f}"
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    return "0" if s == "-0" else s
+
+
+def _compact_screen_segments(
+    segs: list[tuple[float, float, float, float]],
+    *,
+    mu: Any,
+    mv: Any,
+    min_edge_px: float = 0.0,
+    max_edges: int = 0,
+    quantize_px: float = 0.5,
+    precision: int = 1,
+) -> tuple[str, int]:
+    """Project, cull sub-pixel noise, deduplicate overlapping 2D edges, and emit compact SVG path."""
+    if not segs:
+        return "", 0
+    min_sq = min_edge_px * min_edge_px
+    inv_q = (1.0 / quantize_px) if quantize_px > 0 else 10.0
+    seen: set[tuple[int, int, int, int]] = set()
+    kept: list[tuple[float, float, float, float, float]] = []
+
+    for u0, v0, u1, v1 in segs:
+        x0, y0 = mu(u0), mv(v0)
+        x1, y1 = mu(u1), mv(v1)
+        dx = x1 - x0
+        dy = y1 - y0
+        lsq = dx * dx + dy * dy
+        if lsq < min_sq or lsq < 1e-6:
+            continue
+        qx0, qy0 = int(round(x0 * inv_q)), int(round(y0 * inv_q))
+        qx1, qy1 = int(round(x1 * inv_q)), int(round(y1 * inv_q))
+        if qx0 == qx1 and qy0 == qy1:
+            continue
+        key = (qx0, qy0, qx1, qy1) if (qx0, qy0) <= (qx1, qy1) else (qx1, qy1, qx0, qy0)
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append((lsq, x0, y0, x1, y1))
+
+    if max_edges > 0 and len(kept) > max_edges:
+        # Preserve longest projected structural/silhouette edges when enforcing web SVG budget
+        kept.sort(key=lambda item: item[0], reverse=True)
+        kept = kept[:max_edges]
+
+    d = " ".join(
+        f"M{_fmt_coord(x0, precision)},{_fmt_coord(y0, precision)}L{_fmt_coord(x1, precision)},{_fmt_coord(y1, precision)}"
+        for _lsq, x0, y0, x1, y1 in kept
+    )
+    return d, len(kept)
+
+
 def export_2d_drawings_blender(
     project_dir: Path,
     *,
@@ -52,6 +109,10 @@ def export_2d_drawings_blender(
     seed: int = 42,
     crease_angle_deg: float = 22.0,
     include_hidden_lines: bool = True,
+    detail_profile: str = "web",
+    min_edge_px: float | None = None,
+    max_visible_edges: int | None = None,
+    max_hidden_edges: int | None = None,
     blender_bin: str | None = None,
     timeout_seconds: int = 180,
 ) -> dict[str, Any]:
@@ -90,11 +151,19 @@ def export_2d_drawings_blender(
             str(seed),
             "--crease-angle",
             str(crease_angle_deg),
+            "--detail-profile",
+            str(detail_profile),
             "--report-json",
             str(report_json),
         ]
         if not include_hidden_lines:
             cmd.append("--no-hidden-lines")
+        if min_edge_px is not None:
+            cmd.extend(["--min-edge-px", str(min_edge_px)])
+        if max_visible_edges is not None:
+            cmd.extend(["--max-visible-edges", str(max_visible_edges)])
+        if max_hidden_edges is not None:
+            cmd.extend(["--max-hidden-edges", str(max_hidden_edges)])
 
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_seconds, check=False)
         if proc.returncode != 0 or not report_json.is_file():
@@ -311,6 +380,13 @@ def _render_vector_panel(
     show_dims: bool = True,
     stroke_visible: str = "#F8FAFC",
     stroke_width_vis: float = 1.25,
+    min_edge_px_vis: float = 1.25,
+    min_edge_px_hid: float = 2.5,
+    max_visible_edges: int = 5500,
+    max_hidden_edges: int = 1800,
+    quantize_px: float = 0.5,
+    coord_precision: int = 1,
+    stats_out: dict[str, int] | None = None,
 ) -> list[str]:
     u_min, u_max = bounds_2d["u_min"], bounds_2d["u_max"]
     v_min, v_max = bounds_2d["v_min"], bounds_2d["v_max"]
@@ -343,25 +419,39 @@ def _render_vector_panel(
     gy0, gy1 = mv(v_max), mv(v_min)
     if u_min <= 0.0 <= u_max:
         zx = mu(0.0)
-        out.append(f'<line x1="{zx:.2f}" y1="{gy0 - 8:.2f}" x2="{zx:.2f}" y2="{gy1 + 8:.2f}" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="8 3 2 3" />')
+        out.append(f'<line x1="{zx:.1f}" y1="{gy0 - 8:.1f}" x2="{zx:.1f}" y2="{gy1 + 8:.1f}" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="8 3 2 3" />')
     if v_min <= 0.0 <= v_max:
         zy = mv(0.0)
-        out.append(f'<line x1="{gx0 - 8:.2f}" y1="{zy:.2f}" x2="{gx1 + 8:.2f}" y2="{zy:.2f}" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="8 3 2 3" />')
+        out.append(f'<line x1="{gx0 - 8:.1f}" y1="{zy:.1f}" x2="{gx1 + 8:.1f}" y2="{zy:.1f}" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="8 3 2 3" />')
 
-    # Batch hidden lines into single <path> for compact fast SVG
-    if hidden_segs:
-        d_hid = " ".join(
-            f"M{mu(u0):.2f},{mv(v0):.2f}L{mu(u1):.2f},{mv(v1):.2f}"
-            for u0, v0, u1, v1 in hidden_segs
-        )
+    # Batch hidden lines into single <path> with screen-space dedup & culling for compact fast SVG
+    d_hid, n_hid = _compact_screen_segments(
+        hidden_segs,
+        mu=mu,
+        mv=mv,
+        min_edge_px=min_edge_px_hid,
+        max_edges=max_hidden_edges,
+        quantize_px=quantize_px,
+        precision=coord_precision,
+    )
+    if d_hid:
         out.append(f'<path d="{d_hid}" fill="none" stroke="#475569" stroke-width="0.65" stroke-dasharray="4 3" stroke-opacity="0.7" />')
 
-    if visible_segs:
-        d_vis = " ".join(
-            f"M{mu(u0):.2f},{mv(v0):.2f}L{mu(u1):.2f},{mv(v1):.2f}"
-            for u0, v0, u1, v1 in visible_segs
-        )
+    d_vis, n_vis = _compact_screen_segments(
+        visible_segs,
+        mu=mu,
+        mv=mv,
+        min_edge_px=min_edge_px_vis,
+        max_edges=max_visible_edges,
+        quantize_px=quantize_px,
+        precision=coord_precision,
+    )
+    if d_vis:
         out.append(f'<path d="{d_vis}" fill="none" stroke="{stroke_visible}" stroke-width="{stroke_width_vis}" stroke-linecap="round" />')
+
+    if stats_out is not None:
+        stats_out["emitted_visible"] = n_vis
+        stats_out["emitted_hidden"] = n_hid
 
     if show_dims:
         dim_y = gy1 + 20.0
@@ -390,7 +480,7 @@ def _run_inner_export(args: argparse.Namespace) -> int:
     from mathutils.bvhtree import BVHTree  # type: ignore
 
     project_dir = args.project_dir.resolve()
-    parts_spec = json.loads((project_dir / args.parts_spec).read_text(encoding="utf-8"))
+    parts_spec = json.loads((project_dir / args.parts_spec).read_text(encoding="utf-8-sig"))
     if str(project_dir) not in sys.path:
         sys.path.insert(0, str(project_dir))
 
@@ -485,6 +575,25 @@ def _run_inner_export(args: argparse.Namespace) -> int:
     out_dir = args.output_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    profile = str(getattr(args, "detail_profile", "web") or "web").lower()
+    if profile == "full":
+        eff_min_vis = float(args.min_edge_px) if args.min_edge_px is not None else 0.0
+        eff_min_hid = eff_min_vis
+        eff_max_vis = int(args.max_visible_edges) if args.max_visible_edges is not None else 0
+        eff_max_hid = int(args.max_hidden_edges) if args.max_hidden_edges is not None else 0
+        eff_quant = 0.05
+        eff_prec = 2
+    else:
+        profile = "web"
+        eff_min_vis = float(args.min_edge_px) if args.min_edge_px is not None else 1.25
+        eff_min_hid = max(eff_min_vis * 2.0, 2.5)
+        eff_max_vis = int(args.max_visible_edges) if args.max_visible_edges is not None else 5500
+        eff_max_hid = int(args.max_hidden_edges) if args.max_hidden_edges is not None else 1800
+        eff_quant = 0.5
+        eff_prec = 1
+
+    panel_emit_stats: dict[str, dict[str, int]] = {vn: {} for vn in ("side_xz", "front_yz", "top_xy", "iso_34")}
+
     # 1. Orthographic + ISO 4-panel HLR Engineering Drawing SVG
     cw, ch = 1400, 960
     ortho_svg: list[str] = [
@@ -493,7 +602,7 @@ def _run_inner_export(args: argparse.Namespace) -> int:
         f'<rect x="0" y="0" width="{cw}" height="{ch}" fill="#07111F" />',
         f'<rect x="14" y="14" width="{cw - 28}" height="{ch - 28}" fill="none" stroke="#38BDF8" stroke-width="1.8" rx="8" />',
         f'<text x="32" y="46" fill="#F8FAFC" font-size="19" font-weight="bold">3D-TO-2D HLR ENGINEERING DRAWING // {_esc(proj.upper())}</text>',
-        f'<text x="32" y="66" fill="#7DD3FC" font-size="11">Blender {bpy.app.version_string} Real Mesh Projection (Solid=Visible, Dashed=Hidden) | '
+        f'<text x="32" y="66" fill="#7DD3FC" font-size="11">Blender {bpy.app.version_string} Real Mesh Projection [{profile}] (Solid=Visible, Dashed=Hidden) | '
         f'Measured: X={wmax[0]-wmin[0]:.3f} Y={wmax[1]-wmin[1]:.3f} Z={wmax[2]-wmin[2]:.3f} {unit_suffix}</text>',
         '<line x1="28" y1="78" x2="1372" y2="78" stroke="#1E3A5F" stroke-width="1.2" />',
     ]
@@ -506,6 +615,13 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             hidden_segs=views_data["side_xz"]["hidden_segments"],
             bounds_2d=views_data["side_xz"]["bounds_2d"],
             unit_suffix=unit_suffix,
+            min_edge_px_vis=eff_min_vis,
+            min_edge_px_hid=eff_min_hid,
+            max_visible_edges=eff_max_vis,
+            max_hidden_edges=eff_max_hid,
+            quantize_px=eff_quant,
+            coord_precision=eff_prec,
+            stats_out=panel_emit_stats["side_xz"],
         )
     )
     ortho_svg.extend(
@@ -517,6 +633,13 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             hidden_segs=views_data["front_yz"]["hidden_segments"],
             bounds_2d=views_data["front_yz"]["bounds_2d"],
             unit_suffix=unit_suffix,
+            min_edge_px_vis=eff_min_vis,
+            min_edge_px_hid=eff_min_hid,
+            max_visible_edges=eff_max_vis,
+            max_hidden_edges=eff_max_hid,
+            quantize_px=eff_quant,
+            coord_precision=eff_prec,
+            stats_out=panel_emit_stats["front_yz"],
         )
     )
     ortho_svg.extend(
@@ -528,6 +651,13 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             hidden_segs=views_data["top_xy"]["hidden_segments"],
             bounds_2d=views_data["top_xy"]["bounds_2d"],
             unit_suffix=unit_suffix,
+            min_edge_px_vis=eff_min_vis,
+            min_edge_px_hid=eff_min_hid,
+            max_visible_edges=eff_max_vis,
+            max_hidden_edges=eff_max_hid,
+            quantize_px=eff_quant,
+            coord_precision=eff_prec,
+            stats_out=panel_emit_stats["top_xy"],
         )
     )
     ortho_svg.extend(
@@ -540,6 +670,13 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             bounds_2d=views_data["iso_34"]["bounds_2d"],
             unit_suffix=unit_suffix,
             show_dims=False,
+            min_edge_px_vis=eff_min_vis,
+            min_edge_px_hid=eff_min_hid,
+            max_visible_edges=eff_max_vis,
+            max_hidden_edges=eff_max_hid,
+            quantize_px=eff_quant,
+            coord_precision=eff_prec,
+            stats_out=panel_emit_stats["iso_34"],
         )
     )
     ortho_svg.append("</svg>")
@@ -571,6 +708,12 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             unit_suffix=unit_suffix,
             stroke_visible="#38BDF8",
             stroke_width_vis=2.0,
+            min_edge_px_vis=min(eff_min_vis, 0.75),
+            min_edge_px_hid=max(eff_min_vis * 1.5, 1.8) if profile == "web" else eff_min_hid,
+            max_visible_edges=0 if profile == "full" else 6000,
+            max_hidden_edges=0 if profile == "full" else 2800,
+            quantize_px=eff_quant,
+            coord_precision=eff_prec,
         )
     )
     sec_svg.extend(
@@ -584,6 +727,12 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             unit_suffix=unit_suffix,
             stroke_visible="#34D399",
             stroke_width_vis=2.0,
+            min_edge_px_vis=min(eff_min_vis, 0.75),
+            min_edge_px_hid=max(eff_min_vis * 1.5, 1.8) if profile == "web" else eff_min_hid,
+            max_visible_edges=0 if profile == "full" else 6000,
+            max_hidden_edges=0 if profile == "full" else 2800,
+            quantize_px=eff_quant,
+            coord_precision=eff_prec,
         )
     )
     sec_svg.append(
@@ -601,6 +750,7 @@ def _run_inner_export(args: argparse.Namespace) -> int:
         "schema_version": "1.0.0",
         "project_id": proj,
         "engine": f"blender_{bpy.app.version_string}",
+        "detail_profile": profile,
         "units": units,
         "measured_world_bounds": {
             "min": [round(x, 6) for x in wmin],
@@ -611,6 +761,8 @@ def _run_inner_export(args: argparse.Namespace) -> int:
             vn: {
                 "visible_edges": len(vd["visible_segments"]),
                 "hidden_edges": len(vd["hidden_segments"]),
+                "emitted_visible_edges": panel_emit_stats[vn].get("emitted_visible", len(vd["visible_segments"])),
+                "emitted_hidden_edges": panel_emit_stats[vn].get("emitted_hidden", len(vd["hidden_segments"])),
                 "bounds_2d": {k: round(v, 6) for k, v in vd["bounds_2d"].items()},
             }
             for vn, vd in views_data.items()
@@ -653,6 +805,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--crease-angle", type=float, default=22.0)
     parser.add_argument("--no-hidden-lines", action="store_true")
+    parser.add_argument("--detail-profile", type=str, default="web", choices=["web", "full"])
+    parser.add_argument("--min-edge-px", type=float, default=None)
+    parser.add_argument("--max-visible-edges", type=int, default=None)
+    parser.add_argument("--max-hidden-edges", type=int, default=None)
     parser.add_argument("--blender-bin", type=str, default=None)
     parser.add_argument("--report-json", type=Path, default=None)
     args = parser.parse_args(raw)
@@ -668,6 +824,10 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
         crease_angle_deg=args.crease_angle,
         include_hidden_lines=not args.no_hidden_lines,
+        detail_profile=args.detail_profile,
+        min_edge_px=args.min_edge_px,
+        max_visible_edges=args.max_visible_edges,
+        max_hidden_edges=args.max_hidden_edges,
         blender_bin=args.blender_bin,
     )
     print(json.dumps(rep, ensure_ascii=False, indent=2))

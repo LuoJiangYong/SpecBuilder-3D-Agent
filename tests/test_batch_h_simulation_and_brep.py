@@ -20,6 +20,7 @@ BRACKET_DIR = REPO_ROOT / "examples" / "cantilever-bracket-brep"
 S1_SCRIPTS = REPO_ROOT / "skills" / "procedural-3d-build" / "scripts"
 S4_SCRIPTS = REPO_ROOT / "skills" / "engineering-simulation" / "scripts"
 
+from contracts.validators.common import load_json_file  # noqa: E402
 from contracts.validators.validate_parts import validate_parts_data  # noqa: E402
 from contracts.validators.validate_simulation_job import validate_simulation_job_data  # noqa: E402
 from contracts.validators.validate_simulation_result import validate_simulation_result_data  # noqa: E402
@@ -148,6 +149,37 @@ class TestSimulationContractsAndStrictRealSolve(unittest.TestCase):
         self.assertEqual(stats["parameters"], 5)
         self.assertEqual(stats["datums"], 1)
 
+    def test_utf8_bom_json_loaded_cleanly_by_validators_and_simulation_scripts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = {
+                "schema_version": "1.0.0",
+                "job_id": "bom_compat_test",
+                "project_id": "cantilever_bracket_brep",
+                "study_type": "rigid_body_kinematics",
+                "solver_adapter": "blender_bmesh",
+                "source_ref": {"type": "project_dir", "path": "."},
+                "parts_spec_path": "parts.json",
+                "safety": {"max_wall_time_minutes": 5, "auto_teardown": True, "strict_real_solve": True},
+            }
+            jf = root / "bom-job.json"
+            jf.write_text(json.dumps(job), encoding="utf-8-sig")
+            # Confirm BOM prefix exists on disk
+            self.assertTrue(jf.read_bytes().startswith(b"\xef\xbb\xbf"))
+
+            loaded, load_issues = load_json_file(jf)
+            self.assertEqual(load_issues, [])
+            self.assertEqual(loaded["job_id"], "bom_compat_test")
+
+            rep_rb = rb_mod.run_rigid_body_simulation(jf, blender_bin="/nonexistent/blender_missing")
+            self.assertEqual(rep_rb["errors"][0]["code"], "SOLVER_NOT_READY")
+
+            fea_job = {**job, "study_type": "static_fea", "solver_adapter": "gmsh_calculix", "source_ref": {"type": "step_file", "path": "dummy.step"}}
+            jf_fea = root / "bom-fea-job.json"
+            jf_fea.write_text(json.dumps(fea_job), encoding="utf-8-sig")
+            rep_fea = fea_mod.run_calculix_fea(jf_fea, gmsh_bin="/nonexistent/gmsh_missing", ccx_bin="/nonexistent/ccx_missing")
+            self.assertEqual(rep_fea["verdict"], "SOLVER_NOT_READY")
+
 
 @unittest.skipUnless(BLENDER_BIN is not None, "Headless Blender binary not available")
 class TestTierS1BlenderRigidBodyKinematics(unittest.TestCase):
@@ -173,8 +205,20 @@ class TestTierS1BlenderRigidBodyKinematics(unittest.TestCase):
             rep = rb_mod.run_rigid_body_simulation(jf, workspace_root=root, blender_bin=BLENDER_BIN)
             self.assertTrue(rep["ok"], msg=json.dumps(rep, indent=2))
             self.assertEqual(rep["verdict"], "PASS")
-            self.assertGreater(rep["result"]["summary"]["mass_kg"], 10.0)
-            self.assertTrue(rep["result"]["summary"]["kinematic_all_clear"])
+            summary = rep["result"]["summary"]
+            self.assertGreater(summary["mass_kg"], 10.0)
+            self.assertGreater(summary["mass_solid_kg"], summary["mass_kg"])
+            self.assertIn("Ixx", summary["inertia_diag_kg_m2"])
+            self.assertIn("Iyy", summary["inertia_diag_kg_m2"])
+            self.assertIn("Izz", summary["inertia_diag_kg_m2"])
+            self.assertGreater(summary["ground_bearing_pressure_kpa"], 0.0)
+            self.assertEqual(len(summary["bounding_span_m"]), 3)
+            self.assertTrue(summary["kinematic_all_clear"])
+            sweeps = summary["kinematic_sweeps"]
+            self.assertEqual(len(sweeps), 1)
+            self.assertGreaterEqual(len(sweeps[0]["samples"]), 3)
+            self.assertGreater(sweeps[0]["min_clearance_mm"], 0.0)
+            self.assertIsNotNone(sweeps[0]["samples"][0]["nearest_part"])
             self.assertTrue((root / "sim_out" / "simulation-result.json").is_file())
             self.assertTrue((root / "sim_out" / "physics-review.json").is_file())
             self.assertTrue((root / "sim_out" / "industrial_robot_arm_assembly.stl").is_file())

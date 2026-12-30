@@ -321,7 +321,7 @@ def run_calculix_fea(
     if not job_file.is_file():
         return {"ok": False, "errors": [{"code": "JOB_FILE_NOT_FOUND", "message": f"Missing {job_file}"}]}
 
-    job_data = json.loads(job_file.read_text(encoding="utf-8"))
+    job_data = json.loads(job_file.read_text(encoding="utf-8-sig"))
     cdir = find_contracts_dir(contracts_dir)
     val_job = _load_module("specbuilder_fea_val_job", cdir / "validators" / "validate_simulation_job.py")
     val_res = _load_module("specbuilder_fea_val_res", cdir / "validators" / "validate_simulation_result.py")
@@ -361,7 +361,7 @@ def run_calculix_fea(
         return {"ok": False, "errors": [{"code": "STEP_NOT_FOUND", "message": f"Missing STEP source: {step_path}"}]}
 
     parts_path = (base_root / job_data["parts_spec_path"]).resolve()
-    parts_data = json.loads(parts_path.read_text(encoding="utf-8")) if parts_path.is_file() else {}
+    parts_data = json.loads(parts_path.read_text(encoding="utf-8-sig")) if parts_path.is_file() else {}
 
     # Material properties (material_override -> parts.json primary material -> Al 6061-T6 fallback)
     mat_src = (parts_data.get("materials") or [{}])[0] if isinstance(parts_data.get("materials"), list) else {}

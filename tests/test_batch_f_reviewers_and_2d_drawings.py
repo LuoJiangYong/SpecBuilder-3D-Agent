@@ -173,6 +173,30 @@ class TestMultipageBlueprintV2(unittest.TestCase):
             self.assertIn("bypass_shroud", s3)
 
 
+class TestBlender3DTo2DHlrCompactionPure(unittest.TestCase):
+    def test_compact_screen_segments_deduplicates_culls_and_caps(self) -> None:
+        segs = [
+            (0.0, 0.0, 100.0, 0.0),       # long edge
+            (100.0, 0.0, 0.0, 0.0),       # exact reversed duplicate -> deduped
+            (0.0, 0.0, 0.3, 0.2),         # sub-pixel noise -> culled
+            (0.0, 10.0, 50.0, 10.0),      # medium edge
+            (0.0, 20.0, 20.0, 20.0),      # shorter edge -> dropped by max_edges=2
+        ]
+        d, count = draw_mod._compact_screen_segments(
+            segs,
+            mu=lambda u: u,
+            mv=lambda v: v,
+            min_edge_px=1.25,
+            max_edges=2,
+            quantize_px=0.5,
+            precision=1,
+        )
+        self.assertEqual(count, 2)
+        self.assertIn("M0,0L100,0", d)
+        self.assertIn("M0,10L50,10", d)
+        self.assertNotIn("20,20", d)
+
+
 @unittest.skipUnless(BLENDER_BIN is not None, "Headless Blender binary not available")
 class TestBlender3DTo2DHlrAndSectionDrawings(unittest.TestCase):
     def test_jet_engine_real_3d_to_2d_hlr_and_bisect_section_export(self) -> None:
@@ -185,14 +209,17 @@ class TestBlender3DTo2DHlrAndSectionDrawings(unittest.TestCase):
                 blender_bin=BLENDER_BIN,
             )
             self.assertTrue(rep["ok"], msg=json.dumps(rep, indent=2))
+            self.assertEqual(rep["detail_profile"], "web")
             self.assertTrue((out_dir / "drawing_orthographic.svg").is_file())
             self.assertTrue((out_dir / "drawing_section_aa.svg").is_file())
             self.assertTrue((out_dir / "drawing_manifest.json").is_file())
+            self.assertLess((out_dir / "drawing_orthographic.svg").stat().st_size, 800_000)
 
             # Real HLR extracted both visible and hidden edges across all 4 views
             for vname in ("side_xz", "front_yz", "top_xy", "iso_34"):
                 self.assertGreater(rep["views"][vname]["visible_edges"], 20, msg=vname)
                 self.assertGreater(rep["views"][vname]["hidden_edges"], 5, msg=vname)
+                self.assertGreater(rep["views"][vname]["emitted_visible_edges"], 20, msg=vname)
 
             # Real bmesh.ops.bisect_plane cut multiple internal & external parts
             self.assertGreater(rep["sections"]["section_aa_xz"]["cut_segments"], 30)
