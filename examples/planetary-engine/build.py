@@ -44,12 +44,13 @@ def build_scene(
     frame: int = 72,
     include_plume: bool = True,
 ) -> dict[str, Any]:
-    """Deterministically build all 4 sections (23 parts) defined in parts_spec."""
+    """Deterministically build all 4 sections (26 parts) defined in parts_spec."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0 if parts_spec.get("units", "meters") == "meters" else 0.001
 
+    kit.apply_contract_parameters(parts_spec)
     detail = kit.get_detail_profile(detail_tier)
     if shot_mode:
         shot_spec = kit.load_shot_spec()

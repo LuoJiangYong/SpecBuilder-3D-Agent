@@ -19,6 +19,36 @@ HERE = Path(__file__).resolve().parent
 
 N_LEGS = 7
 GAP = 0.008
+LEG_UPPER_SLOPE_DEG = 20.0
+LEG_LOWER_SLOPE_DEG = 31.0
+
+
+def apply_contract_parameters(parts_spec: dict[str, Any] | None) -> dict[str, float]:
+    """Apply named parameters from parts.json v1.2 onto kit geometric constants.
+
+    Resets defaults first so repeated in-process builds remain 100% deterministic.
+    """
+    global GAP, LEG_UPPER_SLOPE_DEG, LEG_LOWER_SLOPE_DEG
+    GAP = 0.008
+    LEG_UPPER_SLOPE_DEG = 20.0
+    LEG_LOWER_SLOPE_DEG = 31.0
+
+    params = {
+        str(p.get("id")): float(p["value"])
+        for p in (parts_spec or {}).get("parameters", [])
+        if isinstance(p, dict) and p.get("id") and isinstance(p.get("value"), (int, float))
+    }
+    if "standoff_gap_m" in params:
+        GAP = max(0.002, min(0.030, params["standoff_gap_m"]))
+    if "leg_upper_slope_deg" in params:
+        LEG_UPPER_SLOPE_DEG = max(14.0, min(28.0, params["leg_upper_slope_deg"]))
+    if "leg_lower_slope_deg" in params:
+        LEG_LOWER_SLOPE_DEG = max(24.0, min(38.0, params["leg_lower_slope_deg"]))
+    return {
+        "standoff_gap_m": GAP,
+        "leg_upper_slope_deg": LEG_UPPER_SLOPE_DEG,
+        "leg_lower_slope_deg": LEG_LOWER_SLOPE_DEG,
+    }
 
 
 def theta_k(k: int) -> float:
@@ -34,16 +64,16 @@ def phi_k(k: int) -> float:
 def spine_z(r: float) -> float:
     """Locked piecewise-linear dorsal conveyor spine datum Z_spine(R) shared across Sec 10 & Sec 40.
 
-    - Upper haunch (20.0 deg): R in [6.50, 8.80] -> Z = 4.650 - (R - 6.50) * tan(20 deg)
-    - Knee at R = 8.80: Z_knee = 3.81287...
-    - Lower flank (31.0 deg): R in [8.80, 12.85] -> Z = Z_knee - (R - 8.80) * tan(31 deg)
+    - Upper haunch (`LEG_UPPER_SLOPE_DEG`, default 20.0 deg): R in [6.50, 8.80]
+    - Knee at R = 8.80: Z_knee = 4.650 - (8.80 - 6.50) * tan(upper)
+    - Lower flank (`LEG_LOWER_SLOPE_DEG`, default 31.0 deg): R in [8.80, 12.85]
     """
-    t20 = math.tan(math.radians(20.0))
-    t31 = math.tan(math.radians(31.0))
-    z_knee = 4.650 - (8.80 - 6.50) * t20
+    t_up = math.tan(math.radians(LEG_UPPER_SLOPE_DEG))
+    t_lo = math.tan(math.radians(LEG_LOWER_SLOPE_DEG))
+    z_knee = 4.650 - (8.80 - 6.50) * t_up
     if r <= 8.80:
-        return 4.650 - (r - 6.50) * t20
-    return z_knee - (r - 8.80) * t31
+        return 4.650 - (r - 6.50) * t_up
+    return z_knee - (r - 8.80) * t_lo
 
 
 def leg_deck_z(r: float) -> float:

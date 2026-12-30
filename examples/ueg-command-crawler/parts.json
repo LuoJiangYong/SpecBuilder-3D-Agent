@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "project_id": "ueg_command_crawler",
   "asset_class": "mechanical_assembly",
   "domain_profile": "heavy_machinery",
@@ -11,9 +11,85 @@
   },
   "global_bounds": {
     "shape": "aabb",
-    "min": [-5.3, -2.25, 0.0],
-    "max": [5.3, 2.25, 5.25]
+    "min": [
+      -5.3,
+      -2.25,
+      0.0
+    ],
+    "max": [
+      5.3,
+      2.25,
+      5.25
+    ]
   },
+  "parameters": [
+    {
+      "id": "crawler_length_m",
+      "label": "指挥车总长",
+      "value": 10.39,
+      "type": "float",
+      "unit": "m",
+      "min": 9.5,
+      "max": 10.6,
+      "step": 0.1,
+      "group": "macro",
+      "locked": true,
+      "description": "Overall length including front V-plow and rear drill rig",
+      "affects_parts": [
+        "chassis_suspension_frame",
+        "pressurized_command_cabin"
+      ],
+      "ui_widget": "number"
+    },
+    {
+      "id": "turret_slew_limit_deg",
+      "label": "雷达转塔回转角",
+      "value": 150.0,
+      "type": "float",
+      "unit": "deg",
+      "min": 60.0,
+      "max": 180.0,
+      "step": 5.0,
+      "group": "kinematics",
+      "locked": false,
+      "description": "Roof dual-dish lidar turret azimuth range",
+      "affects_parts": [
+        "orbital_lidar_turret"
+      ],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "drill_mast_pitch_deg",
+      "label": "冰芯钻塔仰角",
+      "value": 45.0,
+      "type": "float",
+      "unit": "deg",
+      "min": 15.0,
+      "max": 60.0,
+      "step": 5.0,
+      "group": "kinematics",
+      "locked": false,
+      "description": "Rear ice-core drilling derrick deployment angle",
+      "affects_parts": [
+        "cryo_core_drill_mast"
+      ],
+      "ui_widget": "slider"
+    }
+  ],
+  "datums": [
+    {
+      "id": "cabin_deck_z_m",
+      "label": "指挥舱底板标高",
+      "kind": "plane",
+      "axis": "Z",
+      "offset": 1.85,
+      "affects_parts": [
+        "chassis_suspension_frame",
+        "pressurized_command_cabin"
+      ],
+      "description": "Pressurized forward command bridge floor datum"
+    }
+  ],
   "assumptions": [
     "UEG Arctic Mobile Command & Ice-Core Survey Rig modeled in 1:1 metric scale (~10.5 m long x 4.4 m wide x 5.2 m tall, +X forward, +Z up, Z=0.0 ground plane).",
     "Quad articulated permafrost track pontoons support a central box-girder suspension chassis with angled front ice-plow blade, a faceted pressurized forward command cabin with recessed armored glass & arctic thermal insulation panels, a rear cryo-turbine reactor pack, a roof azimuth lidar/comms dual-dish turret, and a rear hinged truss ice-core drilling derrick.",
@@ -27,7 +103,11 @@
       "finish": "worn_industrial_metal",
       "base_color_hex": "#363C44",
       "metallic": 0.52,
-      "roughness": 0.50
+      "roughness": 0.5,
+      "density_kg_m3": 7850.0,
+      "youngs_modulus_gpa": 205.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 500.0
     },
     {
       "id": "hazard_ochre",
@@ -36,7 +116,11 @@
       "base_color_hex": "#D89624",
       "metallic": 0.18,
       "roughness": 0.44,
-      "coat_weight": 0.25
+      "coat_weight": 0.25,
+      "density_kg_m3": 7850.0,
+      "youngs_modulus_gpa": 200.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 355.0
     },
     {
       "id": "arctic_insulation",
@@ -45,7 +129,11 @@
       "base_color_hex": "#B8C0C8",
       "metallic": 0.12,
       "roughness": 0.56,
-      "coat_weight": 0.15
+      "coat_weight": 0.15,
+      "density_kg_m3": 650.0,
+      "youngs_modulus_gpa": 3.5,
+      "poisson_ratio": 0.32,
+      "yield_strength_mpa": 28.0
     },
     {
       "id": "track_steel_rubber",
@@ -53,15 +141,23 @@
       "finish": "matte_rubber",
       "base_color_hex": "#1D2024",
       "metallic": 0.18,
-      "roughness": 0.84
+      "roughness": 0.84,
+      "density_kg_m3": 4200.0,
+      "youngs_modulus_gpa": 35.0,
+      "poisson_ratio": 0.35,
+      "yield_strength_mpa": 180.0
     },
     {
       "id": "brushed_titanium",
       "name": "Brushed Titanium Pistons, Dishes & Exhausts",
       "finish": "brushed_titanium",
       "base_color_hex": "#C2CBD4",
-      "metallic": 0.90,
-      "roughness": 0.22
+      "metallic": 0.9,
+      "roughness": 0.22,
+      "density_kg_m3": 4500.0,
+      "youngs_modulus_gpa": 114.0,
+      "poisson_ratio": 0.34,
+      "yield_strength_mpa": 880.0
     },
     {
       "id": "armored_glass",
@@ -70,7 +166,11 @@
       "base_color_hex": "#192A3B",
       "metallic": 0.16,
       "roughness": 0.08,
-      "coat_weight": 0.88
+      "coat_weight": 0.88,
+      "density_kg_m3": 2550.0,
+      "youngs_modulus_gpa": 72.0,
+      "poisson_ratio": 0.22,
+      "yield_strength_mpa": 120.0
     },
     {
       "id": "led_floodlight",
@@ -80,7 +180,11 @@
       "metallic": 0.0,
       "roughness": 0.12,
       "emission_color_hex": "#E0F4FF",
-      "emission_strength": 26.0
+      "emission_strength": 26.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     },
     {
       "id": "beacon_amber",
@@ -90,7 +194,11 @@
       "metallic": 0.0,
       "roughness": 0.14,
       "emission_color_hex": "#FFB020",
-      "emission_strength": 22.0
+      "emission_strength": 22.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     },
     {
       "id": "beacon_red",
@@ -100,14 +208,26 @@
       "metallic": 0.0,
       "roughness": 0.14,
       "emission_color_hex": "#FF2222",
-      "emission_strength": 22.0
+      "emission_strength": 22.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     }
   ],
   "interfaces": [
     {
       "id": "iface_tracks_to_chassis",
-      "position": [0.0, 0.0, 1.484],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        0.0,
+        0.0,
+        1.484
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "armored_track_pontoons",
@@ -116,8 +236,16 @@
     },
     {
       "id": "iface_chassis_to_cabin",
-      "position": [2.1, 0.0, 2.024],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        2.1,
+        0.0,
+        2.024
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "chassis_suspension_frame",
@@ -126,8 +254,16 @@
     },
     {
       "id": "iface_chassis_to_reactor",
-      "position": [-2.55, 0.0, 2.024],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        -2.55,
+        0.0,
+        2.024
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "chassis_suspension_frame",
@@ -136,8 +272,16 @@
     },
     {
       "id": "iface_cabin_to_lights",
-      "position": [3.65, 0.0, 3.884],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        3.65,
+        0.0,
+        3.884
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "pressurized_command_cabin",
@@ -146,8 +290,16 @@
     },
     {
       "id": "iface_cabin_to_turret",
-      "position": [1.4, 0.0, 3.884],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        1.4,
+        0.0,
+        3.884
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "flange",
       "owner_part_id": "pressurized_command_cabin",
@@ -156,8 +308,16 @@
     },
     {
       "id": "iface_turret_azimuth",
-      "position": [1.4, 0.0, 4.084],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        1.4,
+        0.0,
+        4.084
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "hinge_axis",
       "owner_part_id": "turret_azimuth_ring",
@@ -166,8 +326,16 @@
     },
     {
       "id": "iface_reactor_to_drill",
-      "position": [-2.2, 0.0, 3.724],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        -2.2,
+        0.0,
+        3.724
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "hinge_axis",
       "owner_part_id": "rear_reactor_generator_pack",
@@ -175,26 +343,64 @@
       "description": "Reactor rear deck saddle (Z=3.720) supporting hinged cryo_core_drill_mast trunnion base (Z=3.728); gap=0.008 m."
     }
   ],
+  "tolerance_chains": [
+    {
+      "id": "crawler_turret_stack",
+      "interface_ids": [
+        "iface_tracks_to_chassis",
+        "iface_chassis_to_cabin",
+        "iface_cabin_to_turret",
+        "iface_turret_azimuth"
+      ],
+      "nominal_gap": 0.032,
+      "stackup_mode": "worst_case",
+      "description": "Vertical stackup from quad track pontoons to roof lidar turret"
+    }
+  ],
   "articulations": [
     {
       "id": "lidar_turret_azimuth",
       "part_id": "orbital_lidar_turret",
       "joint_type": "revolute",
-      "axis": [0.0, 0.0, 1.0],
-      "pivot": [1.4, 0.0, 4.088],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        1.4,
+        0.0,
+        4.088
+      ],
       "min_value": -150.0,
       "max_value": 150.0,
-      "check_states": [-120.0, 0.0, 120.0]
+      "check_states": [
+        -120.0,
+        0.0,
+        120.0
+      ]
     },
     {
       "id": "drill_mast_pitch",
       "part_id": "cryo_core_drill_mast",
       "joint_type": "revolute",
-      "axis": [0.0, 1.0, 0.0],
-      "pivot": [-2.2, 0.0, 3.728],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        -2.2,
+        0.0,
+        3.728
+      ],
       "min_value": 0.0,
       "max_value": 45.0,
-      "check_states": [0.0, 22.0, 44.0]
+      "check_states": [
+        0.0,
+        22.0,
+        44.0
+      ]
     }
   ],
   "sections": [
@@ -204,8 +410,16 @@
       "script_file": "sections/s10_tracked_chassis.py",
       "envelope": {
         "shape": "aabb",
-        "min": [-5.25, -2.22, 0.0],
-        "max": [5.28, 2.22, 2.025]
+        "min": [
+          -5.25,
+          -2.22,
+          0.0
+        ],
+        "max": [
+          5.28,
+          2.22,
+          2.025
+        ]
       },
       "parts": [
         {
@@ -213,13 +427,28 @@
           "name": "Quad Articulated Heavy Permafrost Track Pods, Ochre Sprockets & Mudguards",
           "bounds": {
             "shape": "aabb",
-            "min": [-4.65, -2.2, 0.0],
-            "max": [4.35, 2.2, 1.48]
+            "min": [
+              -4.65,
+              -2.2,
+              0.0
+            ],
+            "max": [
+              4.35,
+              2.2,
+              1.48
+            ]
           },
           "material_id": "track_steel_rubber",
-          "material_slots": ["track_steel_rubber", "hull_gunmetal", "hazard_ochre", "brushed_titanium"],
+          "material_slots": [
+            "track_steel_rubber",
+            "hull_gunmetal",
+            "hazard_ochre",
+            "brushed_titanium"
+          ],
           "depends_on": [],
-          "interface_refs": ["iface_tracks_to_chassis"],
+          "interface_refs": [
+            "iface_tracks_to_chassis"
+          ],
           "structural_role": "ground_base",
           "triangle_budget": 4600,
           "hero_triangle_budget": 13800
@@ -229,13 +458,33 @@
           "name": "Central Box-Girder Bridge, Suspension Bogies, Boarding Steps & Front Ice-Plow",
           "bounds": {
             "shape": "aabb",
-            "min": [-5.2, -2.2, 1.488],
-            "max": [5.25, 2.2, 2.02]
+            "min": [
+              -5.2,
+              -2.2,
+              1.488
+            ],
+            "max": [
+              5.25,
+              2.2,
+              2.02
+            ]
           },
           "material_id": "hull_gunmetal",
-          "material_slots": ["hull_gunmetal", "hazard_ochre", "brushed_titanium", "track_steel_rubber"],
-          "depends_on": ["armored_track_pontoons", "iface_tracks_to_chassis"],
-          "interface_refs": ["iface_tracks_to_chassis", "iface_chassis_to_cabin", "iface_chassis_to_reactor"],
+          "material_slots": [
+            "hull_gunmetal",
+            "hazard_ochre",
+            "brushed_titanium",
+            "track_steel_rubber"
+          ],
+          "depends_on": [
+            "armored_track_pontoons",
+            "iface_tracks_to_chassis"
+          ],
+          "interface_refs": [
+            "iface_tracks_to_chassis",
+            "iface_chassis_to_cabin",
+            "iface_chassis_to_reactor"
+          ],
           "structural_role": "frame",
           "triangle_budget": 2400,
           "hero_triangle_budget": 7200
@@ -248,8 +497,16 @@
       "script_file": "sections/s20_command_hull.py",
       "envelope": {
         "shape": "aabb",
-        "min": [-4.8, -2.1, 2.025],
-        "max": [4.6, 2.1, 4.2]
+        "min": [
+          -4.8,
+          -2.1,
+          2.025
+        ],
+        "max": [
+          4.6,
+          2.1,
+          4.2
+        ]
       },
       "parts": [
         {
@@ -257,13 +514,35 @@
           "name": "Multi-Faceted Arctic Command Bridge w/ Armored Glass, Insulation Panels & Roof Rails",
           "bounds": {
             "shape": "aabb",
-            "min": [-0.35, -2.05, 2.028],
-            "max": [4.55, 2.05, 3.88]
+            "min": [
+              -0.35,
+              -2.05,
+              2.028
+            ],
+            "max": [
+              4.55,
+              2.05,
+              3.88
+            ]
           },
           "material_id": "hull_gunmetal",
-          "material_slots": ["hull_gunmetal", "arctic_insulation", "hazard_ochre", "armored_glass", "brushed_titanium", "led_floodlight"],
-          "depends_on": ["chassis_suspension_frame", "iface_chassis_to_cabin"],
-          "interface_refs": ["iface_chassis_to_cabin", "iface_cabin_to_lights", "iface_cabin_to_turret"],
+          "material_slots": [
+            "hull_gunmetal",
+            "arctic_insulation",
+            "hazard_ochre",
+            "armored_glass",
+            "brushed_titanium",
+            "led_floodlight"
+          ],
+          "depends_on": [
+            "chassis_suspension_frame",
+            "iface_chassis_to_cabin"
+          ],
+          "interface_refs": [
+            "iface_chassis_to_cabin",
+            "iface_cabin_to_lights",
+            "iface_cabin_to_turret"
+          ],
           "structural_role": "enclosure",
           "triangle_budget": 2800,
           "hero_triangle_budget": 8400
@@ -273,13 +552,33 @@
           "name": "Rear Cryo-Turbine Power Module, Twin Exhaust Stacks, Radiator Slats & Sample Lockers",
           "bounds": {
             "shape": "aabb",
-            "min": [-4.75, -1.98, 2.028],
-            "max": [-0.358, 1.98, 3.72]
+            "min": [
+              -4.75,
+              -1.98,
+              2.028
+            ],
+            "max": [
+              -0.358,
+              1.98,
+              3.72
+            ]
           },
           "material_id": "hull_gunmetal",
-          "material_slots": ["hull_gunmetal", "arctic_insulation", "hazard_ochre", "brushed_titanium", "beacon_red"],
-          "depends_on": ["chassis_suspension_frame", "iface_chassis_to_reactor"],
-          "interface_refs": ["iface_chassis_to_reactor", "iface_reactor_to_drill"],
+          "material_slots": [
+            "hull_gunmetal",
+            "arctic_insulation",
+            "hazard_ochre",
+            "brushed_titanium",
+            "beacon_red"
+          ],
+          "depends_on": [
+            "chassis_suspension_frame",
+            "iface_chassis_to_reactor"
+          ],
+          "interface_refs": [
+            "iface_chassis_to_reactor",
+            "iface_reactor_to_drill"
+          ],
           "structural_role": "enclosure",
           "triangle_budget": 2200,
           "hero_triangle_budget": 6600
@@ -289,13 +588,32 @@
           "name": "Forward Roof Brow Quad Cold-White Work Floodlights & Corner Amber/Red Strobes",
           "bounds": {
             "shape": "aabb",
-            "min": [3.1, -1.85, 3.888],
-            "max": [4.2, 1.85, 4.18]
+            "min": [
+              3.1,
+              -1.85,
+              3.888
+            ],
+            "max": [
+              4.2,
+              1.85,
+              4.18
+            ]
           },
           "material_id": "hull_gunmetal",
-          "material_slots": ["hull_gunmetal", "led_floodlight", "beacon_amber", "beacon_red", "hazard_ochre"],
-          "depends_on": ["pressurized_command_cabin", "iface_cabin_to_lights"],
-          "interface_refs": ["iface_cabin_to_lights"],
+          "material_slots": [
+            "hull_gunmetal",
+            "led_floodlight",
+            "beacon_amber",
+            "beacon_red",
+            "hazard_ochre"
+          ],
+          "depends_on": [
+            "pressurized_command_cabin",
+            "iface_cabin_to_lights"
+          ],
+          "interface_refs": [
+            "iface_cabin_to_lights"
+          ],
           "structural_role": "optics",
           "triangle_budget": 700,
           "hero_triangle_budget": 2100
@@ -308,8 +626,16 @@
       "script_file": "sections/s30_comms_drill_rig.py",
       "envelope": {
         "shape": "aabb",
-        "min": [-5.25, -1.3, 3.725],
-        "max": [2.7, 1.3, 5.15]
+        "min": [
+          -5.25,
+          -1.3,
+          3.725
+        ],
+        "max": [
+          2.7,
+          1.3,
+          5.15
+        ]
       },
       "parts": [
         {
@@ -317,13 +643,31 @@
           "name": "Heavy Bolted Azimuth Bearing Turret Ring on Command Cabin Roof",
           "bounds": {
             "shape": "aabb",
-            "min": [0.6, -0.8, 3.888],
-            "max": [2.2, 0.8, 4.08]
+            "min": [
+              0.6,
+              -0.8,
+              3.888
+            ],
+            "max": [
+              2.2,
+              0.8,
+              4.08
+            ]
           },
           "material_id": "hull_gunmetal",
-          "material_slots": ["hull_gunmetal", "brushed_titanium", "hazard_ochre"],
-          "depends_on": ["pressurized_command_cabin", "iface_cabin_to_turret"],
-          "interface_refs": ["iface_cabin_to_turret", "iface_turret_azimuth"],
+          "material_slots": [
+            "hull_gunmetal",
+            "brushed_titanium",
+            "hazard_ochre"
+          ],
+          "depends_on": [
+            "pressurized_command_cabin",
+            "iface_cabin_to_turret"
+          ],
+          "interface_refs": [
+            "iface_cabin_to_turret",
+            "iface_turret_azimuth"
+          ],
           "structural_role": "frame",
           "triangle_budget": 900,
           "hero_triangle_budget": 2700
@@ -333,34 +677,92 @@
           "name": "Rotating Dual-Dish Satellite Comms & Optical Lidar Sensor Head",
           "bounds": {
             "shape": "aabb",
-            "min": [0.15, -1.25, 4.088],
-            "max": [2.65, 1.25, 5.1]
+            "min": [
+              0.15,
+              -1.25,
+              4.088
+            ],
+            "max": [
+              2.65,
+              1.25,
+              5.1
+            ]
           },
           "material_id": "hull_gunmetal",
-          "material_slots": ["hull_gunmetal", "arctic_insulation", "brushed_titanium", "hazard_ochre", "armored_glass", "beacon_amber"],
-          "depends_on": ["turret_azimuth_ring", "iface_turret_azimuth"],
-          "interface_refs": ["iface_turret_azimuth"],
-          "pivot": [1.4, 0.0, 4.088],
+          "material_slots": [
+            "hull_gunmetal",
+            "arctic_insulation",
+            "brushed_titanium",
+            "hazard_ochre",
+            "armored_glass",
+            "beacon_amber"
+          ],
+          "depends_on": [
+            "turret_azimuth_ring",
+            "iface_turret_azimuth"
+          ],
+          "interface_refs": [
+            "iface_turret_azimuth"
+          ],
+          "pivot": [
+            1.4,
+            0.0,
+            4.088
+          ],
           "structural_role": "optics",
           "triangle_budget": 2100,
-          "hero_triangle_budget": 6300
+          "hero_triangle_budget": 6300,
+          "param_refs": [
+            "turret_slew_limit_deg"
+          ],
+          "drawing_hints": {
+            "profile_2d": "cylinder"
+          }
         },
         {
           "id": "cryo_core_drill_mast",
           "name": "Rear Hinged Truss Ice-Core Drilling Derrick, Auger Barrel & Hydraulic Pitch Mast",
           "bounds": {
             "shape": "aabb",
-            "min": [-5.2, -1.0, 3.728],
-            "max": [-2.05, 1.0, 5.08]
+            "min": [
+              -5.2,
+              -1.0,
+              3.728
+            ],
+            "max": [
+              -2.05,
+              1.0,
+              5.08
+            ]
           },
           "material_id": "hazard_ochre",
-          "material_slots": ["hazard_ochre", "hull_gunmetal", "brushed_titanium", "beacon_red"],
-          "depends_on": ["rear_reactor_generator_pack", "iface_reactor_to_drill"],
-          "interface_refs": ["iface_reactor_to_drill"],
-          "pivot": [-2.2, 0.0, 3.728],
+          "material_slots": [
+            "hazard_ochre",
+            "hull_gunmetal",
+            "brushed_titanium",
+            "beacon_red"
+          ],
+          "depends_on": [
+            "rear_reactor_generator_pack",
+            "iface_reactor_to_drill"
+          ],
+          "interface_refs": [
+            "iface_reactor_to_drill"
+          ],
+          "pivot": [
+            -2.2,
+            0.0,
+            3.728
+          ],
           "structural_role": "actuator",
           "triangle_budget": 2300,
-          "hero_triangle_budget": 6900
+          "hero_triangle_budget": 6900,
+          "param_refs": [
+            "drill_mast_pitch_deg"
+          ],
+          "drawing_hints": {
+            "profile_2d": "extrude_xz"
+          }
         }
       ]
     }

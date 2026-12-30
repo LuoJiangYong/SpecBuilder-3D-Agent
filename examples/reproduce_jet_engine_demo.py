@@ -23,7 +23,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 JET_ENGINE_DIR = REPO_ROOT / "examples" / "jet-engine"
-VIEWER_HTML = REPO_ROOT / "examples" / "threejs-viewer" / "index.html"
+WORKBENCH_DIR = REPO_ROOT / "workbench"
 
 
 def _run_json(cmd: list[str], *, label: str) -> dict[str, Any]:
@@ -229,9 +229,35 @@ def run_showcase(
     )
     (d_rep / "collect_frames_report.json").write_text(json.dumps(col_rep, indent=2), encoding="utf-8")
 
-    # 6. Skill 3: Cycles PBR baked Three.js GLB export + binary GLB verification + viewer copy
-    shutil.copy(JET_ENGINE_DIR / "parts.json", d_web / "parts.json")
-    shutil.copy(VIEWER_HTML, d_web / "index.html")
+    # 6. Skill 3: Cycles PBR baked Three.js GLB export + binary GLB verification + modular WB-3 workbench copy
+    shutil.copy2(JET_ENGINE_DIR / "parts.json", d_web / "parts.json")
+    shutil.copy2(WORKBENCH_DIR / "index.html", d_web / "index.html")
+    for sub in ("styles", "js"):
+        if (WORKBENCH_DIR / sub).is_dir():
+            shutil.copytree(WORKBENCH_DIR / sub, d_web / sub, dirs_exist_ok=True)
+    shutil.copy2(bp_svg, d_web / "jet_engine_blueprint.svg")
+    (d_web / "showcase_manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0.0",
+                "workbench_version": "4.1-wb3",
+                "asset_count": 1,
+                "assets": [
+                    {
+                        "asset_id": "jet_engine",
+                        "label": "Jet Engine v4.4 Turbofan (10 parts)",
+                        "glb": "jet_engine_v4_baked.glb",
+                        "parts_spec": "parts.json",
+                        "blueprint_svg": "jet_engine_blueprint.svg",
+                    }
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     ds_file = d_web / "delivery-spec.json"
     _run_json(
         [
@@ -308,7 +334,7 @@ def run_showcase(
         subprocess.run(hero_cmd, check=True)
         hero_note = f"Rendered: `{hero_out.name}`"
 
-    summary_md = f"""# Jet Engine v4.3 Local Showcase Pack
+    summary_md = f"""# Jet Engine v4.4 Local Showcase Pack
 
 Generated deterministically by `examples/reproduce_jet_engine_demo.py`.
 
@@ -317,12 +343,12 @@ Generated deterministically by `examples/reproduce_jet_engine_demo.py`.
 - `02_reports/` — Full JSON audit reports (L1, DAG, L2 zero-collision/zero-floating, bundle manifest, frames manifest, GLB budget)
 - `03_previews/` — Multi-view material (`q_front/side/front/top`), clay, section-color diagnostics & leak-proof blind A/B sheet
 - `04_renders/` — Skill 2 sharded Cycles turntable (`{col_rep['stats']['verified_count']}` verified PNGs) + Hero shot ({hero_note})
-- `05_web_glb/` — Skill 3 Cycles-baked `jet_engine_v4_baked.glb` (`{ver_rep['metrics']['file_size_mb']} MB`, `{ver_rep['metrics']['total_triangles']}` tris, `{ver_rep['metrics']['max_texture_dimension']}px` baked maps, `14/14` semantic nodes `100%`) + `index.html` interactive Three.js viewer
+- `05_web_glb/` — Skill 3 Cycles-baked `jet_engine_v4_baked.glb` (`{ver_rep['metrics']['file_size_mb']} MB`, `{ver_rep['metrics']['total_triangles']}` tris, `{ver_rep['metrics']['max_texture_dimension']}px` baked maps, `14/14` semantic nodes `100%`) + modular WB-3 Workbench (`index.html`, `styles/`, `js/`, `showcase_manifest.json`)
 
-## Open Interactive Three.js Teardown Viewer Locally
+## Open Interactive WB-3 Workbench Locally
 ```bash
 python -m http.server 8765 --bind 127.0.0.1 --directory "{d_web}"
-# Then open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb
+# Then open: http://127.0.0.1:8765/index.html?model=jet_engine_v4_baked.glb&parts=parts.json
 ```
 """
     (out_dir / "README_LOCAL_RESULTS.md").write_text(summary_md, encoding="utf-8")
@@ -331,7 +357,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory "{d_web}"
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Reproduce the complete Jet Engine v4.3 showcase pack locally.")
+    parser = argparse.ArgumentParser(description="Reproduce the complete Jet Engine v4.4 showcase pack locally.")
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "output" / "jet-engine-demo")
     parser.add_argument("--include-hero-frame", action="store_true", help="Also render the hero 1080p Mach-diamond afterburner & test-stand shot")
     parser.add_argument("--bake-texture-size", type=int, default=512, choices=[256, 512, 1024])

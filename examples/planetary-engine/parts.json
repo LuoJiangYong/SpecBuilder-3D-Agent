@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "project_id": "planetary_engine_sulawesi03",
   "asset_class": "mechanical_assembly",
   "domain_profile": "heavy_machinery",
@@ -11,9 +11,178 @@
   },
   "global_bounds": {
     "shape": "aabb",
-    "min": [-15.2, -15.2, 0.0],
-    "max": [15.2, 15.2, 9.6]
+    "min": [
+      -15.2,
+      -15.2,
+      0.0
+    ],
+    "max": [
+      15.2,
+      15.2,
+      9.6
+    ]
   },
+  "parameters": [
+    {
+      "id": "crater_diameter_m",
+      "label": "坑坝外径",
+      "value": 30.0,
+      "type": "float",
+      "unit": "m",
+      "min": 28.0,
+      "max": 30.4,
+      "step": 0.2,
+      "group": "macro",
+      "locked": true,
+      "description": "Outer crater perimeter dam diameter (1:1000 scale, locked to Sulawesi 03 film datum)",
+      "affects_parts": [
+        "crater_perimeter_ring"
+      ],
+      "ui_widget": "number"
+    },
+    {
+      "id": "crown_height_m",
+      "label": "皇冠总高",
+      "value": 9.4,
+      "type": "float",
+      "unit": "m",
+      "min": 8.8,
+      "max": 9.6,
+      "step": 0.1,
+      "group": "macro",
+      "locked": true,
+      "description": "Crenellated bronze thruster crown height locking D:H = 3.19:1",
+      "affects_parts": [
+        "thruster_outer_crown_wall",
+        "crown_exoskeleton_brackets"
+      ],
+      "ui_widget": "number"
+    },
+    {
+      "id": "leg_upper_slope_deg",
+      "label": "拱腿上段倾角",
+      "value": 20.0,
+      "type": "float",
+      "unit": "deg",
+      "min": 18.0,
+      "max": 22.0,
+      "step": 0.5,
+      "group": "legs",
+      "locked": false,
+      "description": "Upper haunch dorsal spine pitch angle along R in [6.50, 8.80] m",
+      "affects_parts": [
+        "seven_arch_buttress_legs",
+        "leg_conveyor_spines",
+        "fiber_beacon_lighting_array"
+      ],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "leg_lower_slope_deg",
+      "label": "拱腿下段倾角",
+      "value": 31.0,
+      "type": "float",
+      "unit": "deg",
+      "min": 29.0,
+      "max": 33.0,
+      "step": 0.5,
+      "group": "legs",
+      "locked": false,
+      "description": "Lower flank dorsal spine pitch angle along R in [8.80, 12.85] m",
+      "affects_parts": [
+        "seven_arch_buttress_legs",
+        "leg_conveyor_spines",
+        "fiber_beacon_lighting_array"
+      ],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "standoff_gap_m",
+      "label": "装配净空间隙",
+      "value": 0.008,
+      "type": "float",
+      "unit": "m",
+      "min": 0.004,
+      "max": 0.01,
+      "step": 0.001,
+      "group": "tolerance",
+      "locked": false,
+      "description": "Uniform flat mating standoff clearance across all 12 structural interfaces",
+      "affects_parts": [
+        "central_core_pedestal",
+        "heptagonal_shoulder_deck",
+        "thruster_outer_crown_wall"
+      ],
+      "ui_widget": "slider"
+    },
+    {
+      "id": "deflector_slew_limit_deg",
+      "label": "偏流环限位角",
+      "value": 25.0,
+      "type": "float",
+      "unit": "deg",
+      "min": 10.0,
+      "max": 30.0,
+      "step": 1.0,
+      "group": "kinematics",
+      "locked": false,
+      "description": "Symmetric torque-vector deflector louver azimuth sweep half-range",
+      "affects_parts": [
+        "vector_deflector_louvers"
+      ],
+      "ui_widget": "slider"
+    }
+  ],
+  "datums": [
+    {
+      "id": "aspect_ratio_d_to_h",
+      "label": "高径比 D:H",
+      "kind": "curve_1d",
+      "expression": "crater_diameter_m / crown_height_m",
+      "affects_parts": [
+        "crater_perimeter_ring",
+        "thruster_outer_crown_wall"
+      ],
+      "description": "Locked Sulawesi 03 global silhouette aspect ratio (target 3.20 +/- 0.15)"
+    },
+    {
+      "id": "leg_knee_z_m",
+      "label": "拱腿折点标高",
+      "kind": "curve_1d",
+      "expression": "4.65 - (8.80 - 6.50) * tan(radians(leg_upper_slope_deg))",
+      "affects_parts": [
+        "seven_arch_buttress_legs",
+        "leg_conveyor_spines",
+        "fiber_beacon_lighting_array"
+      ],
+      "description": "Piecewise dorsal conveyor spine knee elevation Z_knee at R=8.80 m"
+    },
+    {
+      "id": "leg_foot_z_m",
+      "label": "拱腿坡脚标高",
+      "kind": "curve_1d",
+      "expression": "leg_knee_z_m - (12.85 - 8.80) * tan(radians(leg_lower_slope_deg))",
+      "affects_parts": [
+        "seven_arch_buttress_legs",
+        "leg_conveyor_spines"
+      ],
+      "description": "Dorsal conveyor spine lower terminal elevation at R=12.85 m"
+    },
+    {
+      "id": "seven_fold_symmetry",
+      "label": "七重径向对称阵",
+      "kind": "radial_pattern",
+      "count": 7,
+      "offset_deg": 0.0,
+      "affects_parts": [
+        "seven_arch_buttress_legs",
+        "seven_intake_hoods",
+        "seven_radial_divider_fins",
+        "aerospike_sector_clusters"
+      ],
+      "description": "Primary 7-fold radial sector symmetry (51.4286 deg pitch)"
+    }
+  ],
   "assumptions": [
     "Locked to official The Wandering Earth Sulawesi 03 Equatorial Torque Engine plates via 3 multi-angle analysts (WE2-ENG026 R01/R02/R04/R05/R07/R09, WE2-ENG021 R02/R03/R06, WE2-ENG012 R02/R04, WE2-ENG025 R01/R02, WE2-ENG008 R01/R02).",
     "Engineering scale 1:1000 in meters (1.0 m = 1,000 m real): 30.0 m outer crater dam diameter x 9.400 m crenellated bronze crown height, locking D:H = 3.19:1 (Sulawesi 03 film-final 3.20 +/- 0.15 : 1).",
@@ -24,25 +193,37 @@
   "conflict_resolutions": [
     {
       "id": "cr_aspect_ratio_320",
-      "views_in_conflict": ["WE2-ENG021_R03_3.75to1", "WE2-ENG026_R01_R05_3.20to1"],
+      "views_in_conflict": [
+        "WE2-ENG021_R03_3.75to1",
+        "WE2-ENG026_R01_R05_3.20to1"
+      ],
       "decision": "Lock Sulawesi 03 film-final ratio D_crater=30.0 m : H_crown=9.400 m (3.19:1), with central shaft D=7.10 m (24% of leg span).",
       "rationale": "Matches official Sulawesi 03 1:110000 master (30 cm x 10 cm) and Angle Group A lock (3.20 +/- 0.15 : 1)."
     },
     {
       "id": "cr_crown_interior_aerospike",
-      "views_in_conflict": ["WE2-ENG026_R02_blue_diffuser", "WE2-ENG012_R02_R04_84nozzle_aerospike"],
+      "views_in_conflict": [
+        "WE2-ENG026_R02_blue_diffuser",
+        "WE2-ENG012_R02_R04_84nozzle_aerospike"
+      ],
       "decision": "Build full 3D WE2-ENG012 internal geometry (7 concave divider walls on theta_k + 84 tiered sub-nozzles on phi_k bays + asymmetric central ignition pit) illuminated by Sulawesi 03 ice-blue plasma glow, and recess rotary vector_deflector_louvers inside the upper throat (Z=[8.960, 9.340]) strictly below the Z=9.400 crenellated battlements.",
       "rationale": "Preserves exact 14-panel crenellated crown silhouette on all official plates while providing real 3D interior depth and articulated torque vectoring."
     },
     {
       "id": "cr_interleaved_7fold_sectors",
-      "views_in_conflict": ["WE2-ENG025_leg_layout", "WE2-ENG012_crown_phase"],
+      "views_in_conflict": [
+        "WE2-ENG025_leg_layout",
+        "WE2-ENG012_crown_phase"
+      ],
       "decision": "Assign 7 arched legs, anchor footings, yellow X-intake hoods, stabilizer clamp arms, ochre crown truss cages, and 7 internal concave divider walls to primary axes theta_k = 2*pi*k/7; assign 7 keystone bridge modules, 7 subsurface elevator bunkers, 7 valley service bridges, 7 silver hydraulic crown A-frame buttresses, 7 aerospike nozzle sector bays, and inter-arm coolant accumulators to bisector axes phi_k = theta_k + pi/7.",
       "rationale": "Matches WE2-ENG012 exact alternating 7+7 crown phase lock (ochre trusses on divider axes, silver A-frames on bay centerlines) and eliminates angular collisions."
     },
     {
       "id": "cr_low_profile_rim_crane",
-      "views_in_conflict": ["WE2-ENG026_R01_pure_7fold", "WE2-ENG003_surface_gantries"],
+      "views_in_conflict": [
+        "WE2-ENG026_R01_pure_7fold",
+        "WE2-ENG003_surface_gantries"
+      ],
       "decision": "Retain one low-profile rim maintenance slewing crane (Z_max=2.150 m, <=23% H) mounted on an explicit phi_0 crater-rim bastion shelf (R=13.80 m, Z=0.922 m) instead of a tall tower crane.",
       "rationale": "Preserves clean 7-fold Sulawesi 03 mountain silhouette from elevation while providing heavy-machinery articulated slewing maintenance tooling per domain profile."
     }
@@ -54,7 +235,11 @@
       "finish": "worn_industrial_metal",
       "base_color_hex": "#3B4148",
       "metallic": 0.36,
-      "roughness": 0.50
+      "roughness": 0.5,
+      "density_kg_m3": 7850.0,
+      "youngs_modulus_gpa": 205.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 520.0
     },
     {
       "id": "permafrost_concrete",
@@ -62,7 +247,11 @@
       "finish": "matte_rough_concrete",
       "base_color_hex": "#4A5058",
       "metallic": 0.08,
-      "roughness": 0.80
+      "roughness": 0.8,
+      "density_kg_m3": 2400.0,
+      "youngs_modulus_gpa": 32.0,
+      "poisson_ratio": 0.2,
+      "yield_strength_mpa": 45.0
     },
     {
       "id": "dark_chassis_steel",
@@ -70,7 +259,11 @@
       "finish": "dark_structural_metal",
       "base_color_hex": "#24292F",
       "metallic": 0.78,
-      "roughness": 0.44
+      "roughness": 0.44,
+      "density_kg_m3": 7850.0,
+      "youngs_modulus_gpa": 205.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 460.0
     },
     {
       "id": "safety_ochre_yellow",
@@ -79,15 +272,23 @@
       "base_color_hex": "#C88A16",
       "metallic": 0.22,
       "roughness": 0.48,
-      "coat_weight": 0.25
+      "coat_weight": 0.25,
+      "density_kg_m3": 7850.0,
+      "youngs_modulus_gpa": 200.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 355.0
     },
     {
       "id": "hydraulic_titanium",
       "name": "Brushed Silver Steel & Photo-Etch Lattice Hardware",
       "finish": "brushed_titanium",
       "base_color_hex": "#B4BCC4",
-      "metallic": 0.90,
-      "roughness": 0.20
+      "metallic": 0.9,
+      "roughness": 0.2,
+      "density_kg_m3": 4500.0,
+      "youngs_modulus_gpa": 114.0,
+      "poisson_ratio": 0.34,
+      "yield_strength_mpa": 880.0
     },
     {
       "id": "crown_bronze_alloy",
@@ -95,7 +296,11 @@
       "finish": "scorched_crown_metal",
       "base_color_hex": "#52463A",
       "metallic": 0.84,
-      "roughness": 0.34
+      "roughness": 0.34,
+      "density_kg_m3": 8800.0,
+      "youngs_modulus_gpa": 115.0,
+      "poisson_ratio": 0.34,
+      "yield_strength_mpa": 380.0
     },
     {
       "id": "sage_divider_cap",
@@ -103,7 +308,11 @@
       "finish": "worn_industrial_metal",
       "base_color_hex": "#4D5C4E",
       "metallic": 0.48,
-      "roughness": 0.52
+      "roughness": 0.52,
+      "density_kg_m3": 7800.0,
+      "youngs_modulus_gpa": 200.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 420.0
     },
     {
       "id": "scorched_nozzle_liner",
@@ -111,7 +320,11 @@
       "finish": "scorched_heat_metal",
       "base_color_hex": "#332D29",
       "metallic": 0.78,
-      "roughness": 0.38
+      "roughness": 0.38,
+      "density_kg_m3": 8200.0,
+      "youngs_modulus_gpa": 210.0,
+      "poisson_ratio": 0.29,
+      "yield_strength_mpa": 680.0
     },
     {
       "id": "ember_nozzle_throat",
@@ -121,7 +334,11 @@
       "metallic": 0.0,
       "roughness": 0.22,
       "emission_color_hex": "#B91C1C",
-      "emission_strength": 5.5
+      "emission_strength": 5.5,
+      "density_kg_m3": 3200.0,
+      "youngs_modulus_gpa": 310.0,
+      "poisson_ratio": 0.17,
+      "yield_strength_mpa": 350.0
     },
     {
       "id": "plasma_core_blue",
@@ -129,9 +346,13 @@
       "finish": "emissive_plasma",
       "base_color_hex": "#1E88FF",
       "metallic": 0.0,
-      "roughness": 0.10,
+      "roughness": 0.1,
       "emission_color_hex": "#28A2FF",
-      "emission_strength": 36.0
+      "emission_strength": 36.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     },
     {
       "id": "warm_amber_beacon",
@@ -141,7 +362,11 @@
       "metallic": 0.0,
       "roughness": 0.12,
       "emission_color_hex": "#F97316",
-      "emission_strength": 22.0
+      "emission_strength": 22.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     },
     {
       "id": "floodlight_cold_white",
@@ -149,9 +374,13 @@
       "finish": "emissive_beacon",
       "base_color_hex": "#E8F8FF",
       "metallic": 0.0,
-      "roughness": 0.10,
+      "roughness": 0.1,
       "emission_color_hex": "#D0F0FF",
-      "emission_strength": 32.0
+      "emission_strength": 32.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     },
     {
       "id": "aviation_beacon_red",
@@ -161,14 +390,26 @@
       "metallic": 0.0,
       "roughness": 0.12,
       "emission_color_hex": "#FF1A1A",
-      "emission_strength": 24.0
+      "emission_strength": 24.0,
+      "density_kg_m3": 2500.0,
+      "youngs_modulus_gpa": 65.0,
+      "poisson_ratio": 0.23,
+      "yield_strength_mpa": 90.0
     }
   ],
   "interfaces": [
     {
       "id": "iface_plinth_to_core",
-      "position": [0.0, 0.0, 0.144],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        0.0,
+        0.0,
+        0.144
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "crater_perimeter_ring",
@@ -177,8 +418,16 @@
     },
     {
       "id": "iface_plinth_to_footings",
-      "position": [12.35, 0.0, 0.144],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        12.35,
+        0.0,
+        0.144
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "crater_perimeter_ring",
@@ -187,8 +436,16 @@
     },
     {
       "id": "iface_plinth_to_crane",
-      "position": [12.433, 5.988, 0.926],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        12.433,
+        5.988,
+        0.926
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "crater_perimeter_ring",
@@ -197,8 +454,16 @@
     },
     {
       "id": "iface_foundation_to_core",
-      "position": [0.0, 0.0, 4.656],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        0.0,
+        0.0,
+        4.656
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "flange",
       "owner_part_id": "central_core_pedestal",
@@ -207,8 +472,16 @@
     },
     {
       "id": "iface_legs_to_shoulder",
-      "position": [5.4, 0.0, 4.656],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        5.4,
+        0.0,
+        4.656
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "seven_arch_buttress_legs",
@@ -217,8 +490,16 @@
     },
     {
       "id": "iface_core_to_thruster",
-      "position": [0.0, 0.0, 7.624],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        0.0,
+        0.0,
+        7.624
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "flange",
       "owner_part_id": "upper_reactor_collar",
@@ -227,8 +508,16 @@
     },
     {
       "id": "iface_thruster_to_deflector",
-      "position": [4.1, 0.0, 8.956],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        4.1,
+        0.0,
+        8.956
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "hinge_axis",
       "owner_part_id": "thruster_outer_crown_wall",
@@ -237,8 +526,16 @@
     },
     {
       "id": "iface_foundation_to_logistics",
-      "position": [9.2, 4.43, 0.144],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        9.2,
+        4.43,
+        0.144
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "crater_perimeter_ring",
@@ -247,8 +544,16 @@
     },
     {
       "id": "iface_crane_slew",
-      "position": [12.433, 5.988, 1.654],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        12.433,
+        5.988,
+        1.654
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "hinge_axis",
       "owner_part_id": "perimeter_crane_pedestal",
@@ -257,8 +562,16 @@
     },
     {
       "id": "iface_spine_to_lighting",
-      "position": [8.8, 0.0, 3.817],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        8.8,
+        0.0,
+        3.817
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "leg_conveyor_spines",
@@ -267,8 +580,16 @@
     },
     {
       "id": "iface_plinth_to_radar",
-      "position": [-13.8, 0.0, 0.926],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        -13.8,
+        0.0,
+        0.926
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "structural_mount",
       "owner_part_id": "crater_perimeter_ring",
@@ -277,8 +598,16 @@
     },
     {
       "id": "iface_radar_azimuth",
-      "position": [-13.8, 0.0, 1.724],
-      "normal": [0.0, 0.0, 1.0],
+      "position": [
+        -13.8,
+        0.0,
+        1.724
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
       "tolerance": 0.004,
       "interface_type": "hinge_axis",
       "owner_part_id": "orbital_radar_pedestal",
@@ -286,46 +615,118 @@
       "description": "Rotary azimuth bearing seat: orbital_radar_pedestal owns azimuth slew flange (Z=1.720); orbital_radar_dish_array owns rotary yoke base (Z=1.728); exact gap=0.008 m."
     }
   ],
+  "tolerance_chains": [
+    {
+      "id": "z_stack_crater_to_deflector",
+      "interface_ids": [
+        "iface_plinth_to_core",
+        "iface_foundation_to_core",
+        "iface_core_to_thruster",
+        "iface_thruster_to_deflector"
+      ],
+      "nominal_gap": 0.032,
+      "stackup_mode": "worst_case",
+      "description": "4-interface vertical structural load path from crater pit slab to upper deflector bearing ledge (4 * 0.004 = 0.016 m <= 0.032 m)"
+    },
+    {
+      "id": "z_stack_crater_to_crane_jib",
+      "interface_ids": [
+        "iface_plinth_to_crane",
+        "iface_crane_slew"
+      ],
+      "nominal_gap": 0.016,
+      "stackup_mode": "worst_case",
+      "description": "Rim maintenance crane stackup from phi_0 bastion shelf to slewing boom pivot"
+    }
+  ],
   "articulations": [
     {
       "id": "thruster_azimuth_deflector",
       "part_id": "vector_deflector_louvers",
       "joint_type": "revolute",
-      "axis": [0.0, 0.0, 1.0],
-      "pivot": [0.0, 0.0, 8.96],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        0.0,
+        0.0,
+        8.96
+      ],
       "min_value": -25.0,
       "max_value": 25.0,
-      "check_states": [-20.0, 0.0, 20.0]
+      "check_states": [
+        -20.0,
+        0.0,
+        20.0
+      ]
     },
     {
       "id": "perimeter_crane_slewing",
       "part_id": "slewing_crane_boom",
       "joint_type": "revolute",
-      "axis": [0.0, 0.0, 1.0],
-      "pivot": [12.433, 5.988, 1.658],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        12.433,
+        5.988,
+        1.658
+      ],
       "min_value": -180.0,
       "max_value": 180.0,
-      "check_states": [-120.0, 0.0, 120.0]
+      "check_states": [
+        -120.0,
+        0.0,
+        120.0
+      ]
     },
     {
       "id": "ignition_emitter_ring_slew",
       "part_id": "central_ignition_core",
       "joint_type": "revolute",
-      "axis": [0.0, 0.0, 1.0],
-      "pivot": [0.0, 0.0, 7.66],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        0.0,
+        0.0,
+        7.66
+      ],
       "min_value": -180.0,
       "max_value": 180.0,
-      "check_states": [-90.0, 0.0, 90.0]
+      "check_states": [
+        -90.0,
+        0.0,
+        90.0
+      ]
     },
     {
       "id": "orbital_radar_azimuth",
       "part_id": "orbital_radar_dish_array",
       "joint_type": "revolute",
-      "axis": [0.0, 0.0, 1.0],
-      "pivot": [-13.8, 0.0, 1.728],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        -13.8,
+        0.0,
+        1.728
+      ],
       "min_value": -120.0,
       "max_value": 120.0,
-      "check_states": [-120.0, 0.0, 120.0]
+      "check_states": [
+        -120.0,
+        0.0,
+        120.0
+      ]
     }
   ],
   "sections": [
@@ -336,7 +737,11 @@
       "envelope": {
         "shape": "cylinder",
         "axis": "Z",
-        "center": [0.0, 0.0, 2.33],
+        "center": [
+          0.0,
+          0.0,
+          2.33
+        ],
         "radius": 15.1,
         "length": 4.66
       },
@@ -347,17 +752,44 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 0.461],
+            "center": [
+              0.0,
+              0.0,
+              0.461
+            ],
             "radius": 15.02,
             "length": 0.922
           },
           "material_id": "permafrost_concrete",
-          "material_slots": ["permafrost_concrete", "dark_chassis_steel", "armor_gunmetal"],
+          "material_slots": [
+            "permafrost_concrete",
+            "dark_chassis_steel",
+            "armor_gunmetal"
+          ],
           "depends_on": [],
-          "interface_refs": ["iface_plinth_to_core", "iface_plinth_to_footings", "iface_plinth_to_crane", "iface_plinth_to_radar", "iface_foundation_to_logistics"],
+          "interface_refs": [
+            "iface_plinth_to_core",
+            "iface_plinth_to_footings",
+            "iface_plinth_to_crane",
+            "iface_plinth_to_radar",
+            "iface_foundation_to_logistics"
+          ],
           "structural_role": "ground_base",
           "triangle_budget": 4200,
-          "hero_triangle_budget": 14000
+          "hero_triangle_budget": 14000,
+          "param_refs": [
+            "crater_diameter_m",
+            "standoff_gap_m"
+          ],
+          "drawing_hints": {
+            "profile_2d": "revolve_rz",
+            "cutaway_hatch": true,
+            "elevation_datums": [
+              0.0,
+              0.14,
+              0.922
+            ]
+          }
         },
         {
           "id": "central_core_pedestal",
@@ -365,18 +797,49 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 2.4],
+            "center": [
+              0.0,
+              0.0,
+              2.4
+            ],
             "radius": 3.55,
             "length": 4.504
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "armor_gunmetal", "permafrost_concrete"],
-          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_core"],
-          "interface_refs": ["iface_plinth_to_core", "iface_foundation_to_core"],
-          "allowed_overlaps": ["crater_perimeter_ring"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "armor_gunmetal",
+            "permafrost_concrete"
+          ],
+          "depends_on": [
+            "crater_perimeter_ring",
+            "iface_plinth_to_core"
+          ],
+          "interface_refs": [
+            "iface_plinth_to_core",
+            "iface_foundation_to_core"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "crater_perimeter_ring",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
           "structural_role": "frame",
           "triangle_budget": 3400,
-          "hero_triangle_budget": 14000
+          "hero_triangle_budget": 14000,
+          "param_refs": [
+            "standoff_gap_m"
+          ],
+          "drawing_hints": {
+            "profile_2d": "revolve_rz",
+            "cutaway_hatch": true,
+            "elevation_datums": [
+              0.148,
+              4.652
+            ]
+          }
         },
         {
           "id": "leg_anchor_footings",
@@ -384,16 +847,45 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 0.85],
+            "center": [
+              0.0,
+              0.0,
+              0.85
+            ],
             "radius": 13.52,
             "length": 1.404
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "permafrost_concrete", "dark_chassis_steel"],
-          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_footings"],
-          "interface_refs": ["iface_plinth_to_footings"],
-          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 12.35 },
+          "material_slots": [
+            "armor_gunmetal",
+            "permafrost_concrete",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
+            "crater_perimeter_ring",
+            "iface_plinth_to_footings"
+          ],
+          "interface_refs": [
+            "iface_plinth_to_footings"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "crater_perimeter_ring",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 12.35
+          },
           "structural_role": "frame",
           "triangle_budget": 3600,
           "hero_triangle_budget": 14000
@@ -404,19 +896,68 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 2.76],
+            "center": [
+              0.0,
+              0.0,
+              2.76
+            ],
             "radius": 13.32,
             "length": 3.784
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "safety_ochre_yellow", "hydraulic_titanium"],
-          "depends_on": ["central_core_pedestal", "leg_anchor_footings"],
-          "interface_refs": ["iface_legs_to_shoulder"],
-          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal", "leg_anchor_footings"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 8.4 },
+          "material_slots": [
+            "armor_gunmetal",
+            "dark_chassis_steel",
+            "safety_ochre_yellow",
+            "hydraulic_titanium"
+          ],
+          "depends_on": [
+            "central_core_pedestal",
+            "leg_anchor_footings"
+          ],
+          "interface_refs": [
+            "iface_legs_to_shoulder"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "crater_perimeter_ring",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_anchor_footings",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 8.4
+          },
           "structural_role": "frame",
           "triangle_budget": 9500,
-          "hero_triangle_budget": 38000
+          "hero_triangle_budget": 38000,
+          "param_refs": [
+            "leg_upper_slope_deg",
+            "leg_lower_slope_deg",
+            "standoff_gap_m"
+          ],
+          "drawing_hints": {
+            "profile_2d": "custom",
+            "radial_symmetry": 7,
+            "elevation_datums": [
+              0.868,
+              3.813,
+              4.652
+            ]
+          }
         },
         {
           "id": "inter_leg_truss_webs",
@@ -424,16 +965,43 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 3.74],
+            "center": [
+              0.0,
+              0.0,
+              3.74
+            ],
             "radius": 8.6,
             "length": 1.82
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "hydraulic_titanium", "armor_gunmetal", "safety_ochre_yellow"],
-          "depends_on": ["seven_arch_buttress_legs"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "hydraulic_titanium",
+            "armor_gunmetal",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "seven_arch_buttress_legs"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["central_core_pedestal", "seven_arch_buttress_legs"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.8 },
+          "allowed_overlaps": [
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 6.8
+          },
           "structural_role": "frame",
           "triangle_budget": 4800,
           "hero_triangle_budget": 18000
@@ -444,19 +1012,65 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 2.86],
+            "center": [
+              0.0,
+              0.0,
+              2.86
+            ],
             "radius": 12.85,
             "length": 3.58
           },
           "material_id": "safety_ochre_yellow",
-          "material_slots": ["safety_ochre_yellow", "dark_chassis_steel", "armor_gunmetal"],
-          "depends_on": ["seven_arch_buttress_legs"],
-          "interface_refs": ["iface_spine_to_lighting"],
-          "allowed_overlaps": ["central_core_pedestal", "leg_anchor_footings", "seven_arch_buttress_legs", "inter_leg_truss_webs"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 8.5 },
+          "material_slots": [
+            "safety_ochre_yellow",
+            "dark_chassis_steel",
+            "armor_gunmetal"
+          ],
+          "depends_on": [
+            "seven_arch_buttress_legs"
+          ],
+          "interface_refs": [
+            "iface_spine_to_lighting"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_anchor_footings",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "inter_leg_truss_webs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 8.5
+          },
           "structural_role": "enclosure",
           "triangle_budget": 4800,
-          "hero_triangle_budget": 18000
+          "hero_triangle_budget": 18000,
+          "param_refs": [
+            "leg_upper_slope_deg",
+            "leg_lower_slope_deg"
+          ],
+          "drawing_hints": {
+            "profile_2d": "custom",
+            "radial_symmetry": 7
+          }
         }
       ]
     },
@@ -467,7 +1081,11 @@
       "envelope": {
         "shape": "cylinder",
         "axis": "Z",
-        "center": [0.0, 0.0, 6.14],
+        "center": [
+          0.0,
+          0.0,
+          6.14
+        ],
         "radius": 7.7,
         "length": 2.96
       },
@@ -478,17 +1096,44 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 4.856],
+            "center": [
+              0.0,
+              0.0,
+              4.856
+            ],
             "radius": 7.3,
             "length": 0.392
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "safety_ochre_yellow"],
-          "depends_on": ["central_core_pedestal", "seven_arch_buttress_legs", "iface_foundation_to_core", "iface_legs_to_shoulder"],
-          "interface_refs": ["iface_foundation_to_core", "iface_legs_to_shoulder"],
+          "material_slots": [
+            "armor_gunmetal",
+            "dark_chassis_steel",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "central_core_pedestal",
+            "seven_arch_buttress_legs",
+            "iface_foundation_to_core",
+            "iface_legs_to_shoulder"
+          ],
+          "interface_refs": [
+            "iface_foundation_to_core",
+            "iface_legs_to_shoulder"
+          ],
           "structural_role": "frame",
           "triangle_budget": 3200,
-          "hero_triangle_budget": 12000
+          "hero_triangle_budget": 12000,
+          "param_refs": [
+            "standoff_gap_m"
+          ],
+          "drawing_hints": {
+            "profile_2d": "revolve_rz",
+            "radial_symmetry": 7,
+            "elevation_datums": [
+              4.66,
+              5.052
+            ]
+          }
         },
         {
           "id": "seven_intake_hoods",
@@ -496,16 +1141,42 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 5.086],
+            "center": [
+              0.0,
+              0.0,
+              5.086
+            ],
             "radius": 7.45,
             "length": 0.852
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "safety_ochre_yellow", "dark_chassis_steel"],
-          "depends_on": ["heptagonal_shoulder_deck"],
+          "material_slots": [
+            "armor_gunmetal",
+            "safety_ochre_yellow",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
+            "heptagonal_shoulder_deck"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["heptagonal_shoulder_deck", "lower_reactor_drum"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.85 },
+          "allowed_overlaps": [
+            {
+              "part_id": "heptagonal_shoulder_deck",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "lower_reactor_drum",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 6.85
+          },
           "structural_role": "enclosure",
           "triangle_budget": 3600,
           "hero_triangle_budget": 14000
@@ -516,15 +1187,31 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 5.82],
+            "center": [
+              0.0,
+              0.0,
+              5.82
+            ],
             "radius": 6.32,
             "length": 1.52
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "armor_gunmetal", "safety_ochre_yellow"],
-          "depends_on": ["heptagonal_shoulder_deck"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "armor_gunmetal",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "heptagonal_shoulder_deck"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["seven_intake_hoods"],
+          "allowed_overlaps": [
+            {
+              "part_id": "seven_intake_hoods",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
           "structural_role": "enclosure",
           "triangle_budget": 3800,
           "hero_triangle_budget": 14000
@@ -535,14 +1222,27 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 7.104],
+            "center": [
+              0.0,
+              0.0,
+              7.104
+            ],
             "radius": 5.52,
             "length": 1.032
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "safety_ochre_yellow", "hydraulic_titanium"],
-          "depends_on": ["lower_reactor_drum"],
-          "interface_refs": ["iface_core_to_thruster"],
+          "material_slots": [
+            "armor_gunmetal",
+            "dark_chassis_steel",
+            "safety_ochre_yellow",
+            "hydraulic_titanium"
+          ],
+          "depends_on": [
+            "lower_reactor_drum"
+          ],
+          "interface_refs": [
+            "iface_core_to_thruster"
+          ],
           "structural_role": "frame",
           "triangle_budget": 3800,
           "hero_triangle_budget": 15000
@@ -553,16 +1253,44 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 6.2],
+            "center": [
+              0.0,
+              0.0,
+              6.2
+            ],
             "radius": 7.65,
             "length": 1.36
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "hydraulic_titanium", "safety_ochre_yellow"],
-          "depends_on": ["lower_reactor_drum", "seven_intake_hoods"],
+          "material_slots": [
+            "armor_gunmetal",
+            "dark_chassis_steel",
+            "hydraulic_titanium",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "lower_reactor_drum",
+            "seven_intake_hoods"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["lower_reactor_drum", "upper_reactor_collar"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.5 },
+          "allowed_overlaps": [
+            {
+              "part_id": "lower_reactor_drum",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "upper_reactor_collar",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 6.5
+          },
           "structural_role": "actuator",
           "triangle_budget": 4800,
           "hero_triangle_budget": 20000
@@ -573,15 +1301,42 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 6.53],
+            "center": [
+              0.0,
+              0.0,
+              6.53
+            ],
             "radius": 5.42,
             "length": 1.98
           },
           "material_id": "hydraulic_titanium",
-          "material_slots": ["hydraulic_titanium", "dark_chassis_steel", "safety_ochre_yellow"],
-          "depends_on": ["lower_reactor_drum", "upper_reactor_collar"],
+          "material_slots": [
+            "hydraulic_titanium",
+            "dark_chassis_steel",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "lower_reactor_drum",
+            "upper_reactor_collar"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["lower_reactor_drum", "upper_reactor_collar", "seven_stabilizer_gantry_arms"],
+          "allowed_overlaps": [
+            {
+              "part_id": "lower_reactor_drum",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "upper_reactor_collar",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_stabilizer_gantry_arms",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
           "structural_role": "enclosure",
           "triangle_budget": 3400,
           "hero_triangle_budget": 14000
@@ -595,7 +1350,11 @@
       "envelope": {
         "shape": "cylinder",
         "axis": "Z",
-        "center": [0.0, 0.0, 8.516],
+        "center": [
+          0.0,
+          0.0,
+          8.516
+        ],
         "radius": 5.16,
         "length": 1.776
       },
@@ -606,17 +1365,44 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 8.514],
+            "center": [
+              0.0,
+              0.0,
+              8.514
+            ],
             "radius": 4.68,
             "length": 1.772
           },
           "material_id": "crown_bronze_alloy",
-          "material_slots": ["crown_bronze_alloy", "scorched_nozzle_liner", "dark_chassis_steel"],
-          "depends_on": ["upper_reactor_collar", "iface_core_to_thruster"],
-          "interface_refs": ["iface_core_to_thruster", "iface_thruster_to_deflector"],
+          "material_slots": [
+            "crown_bronze_alloy",
+            "scorched_nozzle_liner",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
+            "upper_reactor_collar",
+            "iface_core_to_thruster"
+          ],
+          "interface_refs": [
+            "iface_core_to_thruster",
+            "iface_thruster_to_deflector"
+          ],
           "structural_role": "enclosure",
           "triangle_budget": 4200,
-          "hero_triangle_budget": 18000
+          "hero_triangle_budget": 18000,
+          "param_refs": [
+            "crown_height_m",
+            "standoff_gap_m"
+          ],
+          "drawing_hints": {
+            "profile_2d": "revolve_rz",
+            "cutaway_hatch": true,
+            "elevation_datums": [
+              7.628,
+              8.952,
+              9.4
+            ]
+          }
         },
         {
           "id": "crown_exoskeleton_brackets",
@@ -624,16 +1410,38 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 8.406],
+            "center": [
+              0.0,
+              0.0,
+              8.406
+            ],
             "radius": 5.1,
             "length": 1.548
           },
           "material_id": "safety_ochre_yellow",
-          "material_slots": ["safety_ochre_yellow", "hydraulic_titanium", "crown_bronze_alloy", "dark_chassis_steel"],
-          "depends_on": ["thruster_outer_crown_wall"],
+          "material_slots": [
+            "safety_ochre_yellow",
+            "hydraulic_titanium",
+            "crown_bronze_alloy",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
+            "thruster_outer_crown_wall"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["thruster_outer_crown_wall"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 4.82 },
+          "allowed_overlaps": [
+            {
+              "part_id": "thruster_outer_crown_wall",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 4.82
+          },
           "structural_role": "frame",
           "triangle_budget": 4800,
           "hero_triangle_budget": 20000
@@ -644,16 +1452,42 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 8.3],
+            "center": [
+              0.0,
+              0.0,
+              8.3
+            ],
             "radius": 4.212,
             "length": 1.28
           },
           "material_id": "scorched_nozzle_liner",
-          "material_slots": ["scorched_nozzle_liner", "sage_divider_cap", "hydraulic_titanium"],
-          "depends_on": ["thruster_outer_crown_wall"],
+          "material_slots": [
+            "scorched_nozzle_liner",
+            "sage_divider_cap",
+            "hydraulic_titanium"
+          ],
+          "depends_on": [
+            "thruster_outer_crown_wall"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 2.55 },
+          "allowed_overlaps": [
+            {
+              "part_id": "thruster_outer_crown_wall",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "crown_exoskeleton_brackets",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 2.55
+          },
           "structural_role": "frame",
           "triangle_budget": 3200,
           "hero_triangle_budget": 12000
@@ -664,19 +1498,56 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 8.17],
+            "center": [
+              0.0,
+              0.0,
+              8.17
+            ],
             "radius": 4.18,
             "length": 1.02
           },
           "material_id": "scorched_nozzle_liner",
-          "material_slots": ["scorched_nozzle_liner", "ember_nozzle_throat", "plasma_core_blue", "hydraulic_titanium", "dark_chassis_steel"],
-          "depends_on": ["seven_radial_divider_fins"],
+          "material_slots": [
+            "scorched_nozzle_liner",
+            "ember_nozzle_throat",
+            "plasma_core_blue",
+            "hydraulic_titanium",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
+            "seven_radial_divider_fins"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets", "seven_radial_divider_fins"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 2.75 },
+          "allowed_overlaps": [
+            {
+              "part_id": "thruster_outer_crown_wall",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "crown_exoskeleton_brackets",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_radial_divider_fins",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 2.75
+          },
           "structural_role": "actuator",
           "triangle_budget": 5600,
-          "hero_triangle_budget": 24000
+          "hero_triangle_budget": 24000,
+          "drawing_hints": {
+            "profile_2d": "custom",
+            "radial_symmetry": 7
+          }
         },
         {
           "id": "central_ignition_core",
@@ -684,16 +1555,52 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 8.3],
+            "center": [
+              0.0,
+              0.0,
+              8.3
+            ],
             "radius": 0.9,
             "length": 1.28
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "plasma_core_blue", "hydraulic_titanium", "warm_amber_beacon"],
-          "depends_on": ["seven_radial_divider_fins"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "plasma_core_blue",
+            "hydraulic_titanium",
+            "warm_amber_beacon"
+          ],
+          "depends_on": [
+            "seven_radial_divider_fins"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets", "seven_radial_divider_fins", "aerospike_sector_clusters"],
-          "pivot": [0.0, 0.0, 7.66],
+          "allowed_overlaps": [
+            {
+              "part_id": "thruster_outer_crown_wall",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "crown_exoskeleton_brackets",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_radial_divider_fins",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "aerospike_sector_clusters",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            7.66
+          ],
           "structural_role": "actuator",
           "triangle_budget": 2800,
           "hero_triangle_budget": 12000
@@ -704,19 +1611,54 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 9.15],
+            "center": [
+              0.0,
+              0.0,
+              9.15
+            ],
             "radius": 4.212,
             "length": 0.38
           },
           "material_id": "crown_bronze_alloy",
-          "material_slots": ["crown_bronze_alloy", "safety_ochre_yellow", "dark_chassis_steel"],
-          "depends_on": ["thruster_outer_crown_wall", "iface_thruster_to_deflector"],
-          "interface_refs": ["iface_thruster_to_deflector"],
-          "allowed_overlaps": ["thruster_outer_crown_wall", "crown_exoskeleton_brackets"],
-          "pivot": [0.0, 0.0, 8.96],
+          "material_slots": [
+            "crown_bronze_alloy",
+            "safety_ochre_yellow",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
+            "thruster_outer_crown_wall",
+            "iface_thruster_to_deflector"
+          ],
+          "interface_refs": [
+            "iface_thruster_to_deflector"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "thruster_outer_crown_wall",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "crown_exoskeleton_brackets",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            8.96
+          ],
           "structural_role": "actuator",
           "triangle_budget": 2800,
-          "hero_triangle_budget": 12000
+          "hero_triangle_budget": 12000,
+          "param_refs": [
+            "deflector_slew_limit_deg"
+          ],
+          "drawing_hints": {
+            "profile_2d": "revolve_rz",
+            "radial_symmetry": 7
+          }
         },
         {
           "id": "crown_cooling_louver_ring",
@@ -724,22 +1666,57 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 8.67],
+            "center": [
+              0.0,
+              0.0,
+              8.67
+            ],
             "radius": 4.244,
             "length": 0.5
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "plasma_core_blue", "hydraulic_titanium"],
-          "depends_on": ["thruster_outer_crown_wall"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "plasma_core_blue",
+            "hydraulic_titanium"
+          ],
+          "depends_on": [
+            "thruster_outer_crown_wall"
+          ],
           "interface_refs": [],
           "allowed_overlaps": [
-            "thruster_outer_crown_wall",
-            "crown_exoskeleton_brackets",
-            "seven_radial_divider_fins",
-            "aerospike_sector_clusters",
-            "central_ignition_core"
+            {
+              "part_id": "thruster_outer_crown_wall",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "crown_exoskeleton_brackets",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_radial_divider_fins",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "aerospike_sector_clusters",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "central_ignition_core",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
           ],
-          "array_pattern": { "type": "circular", "count": 14, "axis": "Z", "radius": 4.23 },
+          "array_pattern": {
+            "type": "circular",
+            "count": 14,
+            "axis": "Z",
+            "radius": 4.23
+          },
           "structural_role": "enclosure",
           "triangle_budget": 2800,
           "hero_triangle_budget": 10000
@@ -752,8 +1729,16 @@
       "script_file": "sections/s40_gantry_logistics.py",
       "envelope": {
         "shape": "aabb",
-        "min": [-15.1, -15.1, 0.14],
-        "max": [15.1, 15.1, 4.6]
+        "min": [
+          -15.1,
+          -15.1,
+          0.14
+        ],
+        "max": [
+          15.1,
+          15.1,
+          4.6
+        ]
       },
       "parts": [
         {
@@ -762,16 +1747,60 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 0.78],
+            "center": [
+              0.0,
+              0.0,
+              0.78
+            ],
             "radius": 11.95,
             "length": 1.264
           },
           "material_id": "permafrost_concrete",
-          "material_slots": ["permafrost_concrete", "armor_gunmetal", "safety_ochre_yellow"],
-          "depends_on": ["crater_perimeter_ring", "iface_foundation_to_logistics"],
-          "interface_refs": ["iface_foundation_to_logistics"],
-          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal", "leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 10.2 },
+          "material_slots": [
+            "permafrost_concrete",
+            "armor_gunmetal",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "crater_perimeter_ring",
+            "iface_foundation_to_logistics"
+          ],
+          "interface_refs": [
+            "iface_foundation_to_logistics"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "crater_perimeter_ring",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_anchor_footings",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 10.2
+          },
           "structural_role": "enclosure",
           "triangle_budget": 3400,
           "hero_triangle_budget": 13000
@@ -782,16 +1811,62 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 1.25],
+            "center": [
+              0.0,
+              0.0,
+              1.25
+            ],
             "radius": 8.6,
             "length": 2.204
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "armor_gunmetal", "safety_ochre_yellow"],
-          "depends_on": ["subsurface_elevator_hubs"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "armor_gunmetal",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "subsurface_elevator_hubs"
+          ],
           "interface_refs": [],
-          "allowed_overlaps": ["crater_perimeter_ring", "central_core_pedestal", "leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines", "subsurface_elevator_hubs"],
-          "array_pattern": { "type": "circular", "count": 7, "axis": "Z", "radius": 6.6 },
+          "allowed_overlaps": [
+            {
+              "part_id": "crater_perimeter_ring",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_anchor_footings",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "subsurface_elevator_hubs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "array_pattern": {
+            "type": "circular",
+            "count": 7,
+            "axis": "Z",
+            "radius": 6.6
+          },
           "structural_role": "frame",
           "triangle_budget": 3600,
           "hero_triangle_budget": 14000
@@ -801,14 +1876,52 @@
           "name": "Low-Profile Crater-Rim Bastion Service Crane Pedestal",
           "bounds": {
             "shape": "aabb",
-            "min": [12.053, 5.608, 0.93],
-            "max": [12.813, 6.368, 1.65]
+            "min": [
+              12.053,
+              5.608,
+              0.93
+            ],
+            "max": [
+              12.813,
+              6.368,
+              1.65
+            ]
           },
           "material_id": "dark_chassis_steel",
-          "material_slots": ["dark_chassis_steel", "safety_ochre_yellow"],
-          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_crane"],
-          "interface_refs": ["iface_plinth_to_crane", "iface_crane_slew"],
-          "allowed_overlaps": ["leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines", "subsurface_elevator_hubs"],
+          "material_slots": [
+            "dark_chassis_steel",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "crater_perimeter_ring",
+            "iface_plinth_to_crane"
+          ],
+          "interface_refs": [
+            "iface_plinth_to_crane",
+            "iface_crane_slew"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "leg_anchor_footings",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "subsurface_elevator_hubs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
           "structural_role": "frame",
           "triangle_budget": 1800,
           "hero_triangle_budget": 7000
@@ -819,16 +1932,44 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [12.433, 5.988, 1.904],
+            "center": [
+              12.433,
+              5.988,
+              1.904
+            ],
             "radius": 1.15,
             "length": 0.492
           },
           "material_id": "safety_ochre_yellow",
-          "material_slots": ["safety_ochre_yellow", "dark_chassis_steel", "hydraulic_titanium"],
-          "depends_on": ["perimeter_crane_pedestal", "iface_crane_slew"],
-          "interface_refs": ["iface_crane_slew"],
-          "allowed_overlaps": ["seven_arch_buttress_legs", "leg_conveyor_spines"],
-          "pivot": [12.433, 5.988, 1.658],
+          "material_slots": [
+            "safety_ochre_yellow",
+            "dark_chassis_steel",
+            "hydraulic_titanium"
+          ],
+          "depends_on": [
+            "perimeter_crane_pedestal",
+            "iface_crane_slew"
+          ],
+          "interface_refs": [
+            "iface_crane_slew"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "pivot": [
+            12.433,
+            5.988,
+            1.658
+          ],
           "structural_role": "actuator",
           "triangle_budget": 1800,
           "hero_triangle_budget": 7000
@@ -839,38 +1980,120 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [0.0, 0.0, 3.15],
+            "center": [
+              0.0,
+              0.0,
+              3.15
+            ],
             "radius": 12.2,
             "length": 2.86
           },
           "material_id": "floodlight_cold_white",
-          "material_slots": ["floodlight_cold_white", "warm_amber_beacon", "aviation_beacon_red", "dark_chassis_steel"],
-          "depends_on": ["leg_conveyor_spines", "iface_spine_to_lighting"],
-          "interface_refs": ["iface_spine_to_lighting"],
-          "allowed_overlaps": [
-            "central_core_pedestal",
-            "seven_arch_buttress_legs",
-            "inter_leg_truss_webs",
+          "material_slots": [
+            "floodlight_cold_white",
+            "warm_amber_beacon",
+            "aviation_beacon_red",
+            "dark_chassis_steel"
+          ],
+          "depends_on": [
             "leg_conveyor_spines",
-            "radial_service_gantries"
+            "iface_spine_to_lighting"
+          ],
+          "interface_refs": [
+            "iface_spine_to_lighting"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "central_core_pedestal",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "inter_leg_truss_webs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "radial_service_gantries",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
           ],
           "structural_role": "optics",
           "triangle_budget": 2800,
-          "hero_triangle_budget": 10000
+          "hero_triangle_budget": 10000,
+          "param_refs": [
+            "leg_upper_slope_deg",
+            "leg_lower_slope_deg"
+          ],
+          "drawing_hints": {
+            "profile_2d": "custom",
+            "radial_symmetry": 7
+          }
         },
         {
           "id": "orbital_radar_pedestal",
           "name": "Armored phi_3 Crater-Rim Bastion UEG Orbital Radar Pedestal Tower",
           "bounds": {
             "shape": "aabb",
-            "min": [-14.22, -0.42, 0.93],
-            "max": [-13.38, 0.42, 1.72]
+            "min": [
+              -14.22,
+              -0.42,
+              0.93
+            ],
+            "max": [
+              -13.38,
+              0.42,
+              1.72
+            ]
           },
           "material_id": "armor_gunmetal",
-          "material_slots": ["armor_gunmetal", "dark_chassis_steel", "hydraulic_titanium", "safety_ochre_yellow"],
-          "depends_on": ["crater_perimeter_ring", "iface_plinth_to_radar"],
-          "interface_refs": ["iface_plinth_to_radar", "iface_radar_azimuth"],
-          "allowed_overlaps": ["leg_anchor_footings", "seven_arch_buttress_legs", "leg_conveyor_spines", "subsurface_elevator_hubs"],
+          "material_slots": [
+            "armor_gunmetal",
+            "dark_chassis_steel",
+            "hydraulic_titanium",
+            "safety_ochre_yellow"
+          ],
+          "depends_on": [
+            "crater_perimeter_ring",
+            "iface_plinth_to_radar"
+          ],
+          "interface_refs": [
+            "iface_plinth_to_radar",
+            "iface_radar_azimuth"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "leg_anchor_footings",
+              "reason": "concentric_hollow",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "subsurface_elevator_hubs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
           "structural_role": "frame",
           "triangle_budget": 1600,
           "hero_triangle_budget": 5600
@@ -881,16 +2104,46 @@
           "bounds": {
             "shape": "cylinder",
             "axis": "Z",
-            "center": [-13.8, 0.0, 2.189],
+            "center": [
+              -13.8,
+              0.0,
+              2.189
+            ],
             "radius": 0.95,
             "length": 0.922
           },
           "material_id": "hydraulic_titanium",
-          "material_slots": ["hydraulic_titanium", "dark_chassis_steel", "armor_gunmetal", "safety_ochre_yellow", "aviation_beacon_red"],
-          "depends_on": ["orbital_radar_pedestal", "iface_radar_azimuth"],
-          "interface_refs": ["iface_radar_azimuth"],
-          "allowed_overlaps": ["seven_arch_buttress_legs", "leg_conveyor_spines"],
-          "pivot": [-13.8, 0.0, 1.728],
+          "material_slots": [
+            "hydraulic_titanium",
+            "dark_chassis_steel",
+            "armor_gunmetal",
+            "safety_ochre_yellow",
+            "aviation_beacon_red"
+          ],
+          "depends_on": [
+            "orbital_radar_pedestal",
+            "iface_radar_azimuth"
+          ],
+          "interface_refs": [
+            "iface_radar_azimuth"
+          ],
+          "allowed_overlaps": [
+            {
+              "part_id": "seven_arch_buttress_legs",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            },
+            {
+              "part_id": "leg_conveyor_spines",
+              "reason": "angular_interleave",
+              "note": "Coarse bounding cylinder/AABB envelope overlap; physical meshes maintain >= 0.008 m BVH clearance."
+            }
+          ],
+          "pivot": [
+            -13.8,
+            0.0,
+            1.728
+          ],
           "structural_role": "actuator",
           "triangle_budget": 2200,
           "hero_triangle_budget": 8000
