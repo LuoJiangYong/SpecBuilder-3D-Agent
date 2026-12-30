@@ -85,6 +85,11 @@ def build_section(
     # 3 distinct glossy tinted armored bridge windows proud of bezel
     for wy, ww in ((0.0, 1.32), (-1.14, 0.72), (1.14, 0.72)):
         kit.add_box(bm, (4.19, wy, 3.30), (0.05, ww, 0.60), rot_y=wind_tilt, mat_idx=3)
+    # Armored vertical window mullions & dual heavy windshield wiper arms
+    for my in (-0.72, 0.72):
+        kit.add_box(bm, (4.205, my, 3.30), (0.07, 0.095, 0.74), rot_y=wind_tilt, mat_idx=0)
+    for wy in (-0.34, 0.34):
+        kit.add_box(bm, (4.23, wy, 3.24), (0.025, 0.032, 0.44), rot_y=wind_tilt, rot_x=math.radians(14.0), mat_idx=4)
     # Protective upper glacial brow visor overhanging windshield (Z = 3.69..3.81, below roof cap)
     kit.add_box(bm, (3.88, 0.0, 3.75), (0.58, 3.46, 0.12), mat_idx=0)
     kit.add_box(bm, (4.18, 0.0, 3.75), (0.05, 3.36, 0.07), mat_idx=2)

@@ -66,9 +66,15 @@ def build_section(
     kit.add_box(bm, (tx - 0.58, ty, 4.50), (0.34, 0.76, 0.42), mat_idx=1)
     kit.add_box(bm, (tx - 0.76, ty, 4.50), (0.04, 0.68, 0.14), mat_idx=3)
 
-    # Forward optical lidar & multi-spectral laser rangefinder turret head (+X)
+    # Forward optical lidar & multi-spectral laser rangefinder turret head (+X) + armored shroud cheeks
     kit.add_box(bm, (tx + 0.56, ty, 4.52), (0.46, 0.66, 0.38), mat_idx=0)
     kit.add_box(bm, (tx + 0.78, ty, 4.52), (0.06, 0.56, 0.28), mat_idx=4)  # Tinted optical viewport
+    for sy_sh in (-0.36, 0.36):
+        kit.add_box(bm, (tx + 0.66, sy_sh, 4.52), (0.44, 0.055, 0.36), mat_idx=0)
+    kit.add_box(bm, (tx + 0.68, ty, 4.725), (0.48, 0.76, 0.045), mat_idx=3)  # Top sensor glare hood
+    # Rear armored power/data conduit arches linking counterweight pack into turret base
+    for cy in (-0.28, 0.28):
+        kit.add_cylinder_pts(bm, (tx - 0.56, cy, 4.32), (tx - 0.42, cy, 4.18), 0.036, 0.036, segments=8, mat_idx=2)
     # Twin titanium lidar optical barrels protruding forward
     for ly in (-0.16, 0.16):
         kit.add_cylinder_pts(bm, (tx + 0.74, ly, 4.52), (tx + 0.94, ly, 4.52), 0.095, 0.085, segments=csegs, mat_idx=2)

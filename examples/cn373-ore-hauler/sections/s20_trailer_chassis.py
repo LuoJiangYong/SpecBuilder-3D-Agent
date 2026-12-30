@@ -49,10 +49,16 @@ def build_section(
         kit.add_cylinder_pts(bm, (2.42, sy * 0.56, 1.90), (1.30, sy * 0.88, 1.90), 0.055, 0.055, segments=8, mat_idx=1)
     # Rear coupler crossbeam bulkhead at X = 1.058..1.38
     kit.add_box(bm, (1.219, 0.0, 1.90), (0.322, 2.16, 0.24), mat_idx=3)
-    if is_hero:
-        # Twin pneumatic coiled umbilical lines over gooseneck
-        for uy in (-0.28, 0.28):
-            kit.add_cylinder_pts(bm, (2.60, uy, 2.16), (1.15, uy, 2.08), 0.032, 0.032, segments=8, mat_idx=2)
+    # Twin arched hydraulic & pneumatic tractor-trailer umbilical jumper hoses w/ chrome quick-couplings
+    hose_segs = 6 if is_hero else 4
+    for uy, h_mat in ((-0.32, 2), (0.0, 0), (0.32, 2)):
+        pts_h = [
+            (2.58 - (1.40 * i / hose_segs), uy, 2.08 + 0.16 * (1.0 - (2.0 * i / hose_segs - 1.0) ** 2))
+            for i in range(hose_segs + 1)
+        ]
+        for a_pt, b_pt in zip(pts_h, pts_h[1:]):
+            kit.add_cylinder_pts(bm, a_pt, b_pt, 0.032, 0.032, segments=8, mat_idx=h_mat)
+        kit.add_cylinder_pts(bm, (1.16, uy, 2.02), (1.16, uy, 2.12), 0.048, 0.048, segments=8, mat_idx=1)
 
     objs.append(
         kit.finalize_part(

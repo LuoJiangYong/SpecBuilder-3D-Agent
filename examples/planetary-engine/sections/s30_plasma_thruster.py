@@ -333,7 +333,19 @@ def _build_thruster_outer_crown_wall(
                 )
 
             if is_hero:
-                # Horizontal armor belt trims on each blast panel
+                # Armored dark-steel parapet cap trim rail along each merlon crest (Z = 9.364..9.398)
+                kit.add_sector_annulus(
+                    bm,
+                    r_in=R_CROWN_WALL_IN + 0.024,
+                    r_out=r_out_top + 0.008,
+                    z0=9.364,
+                    z1=9.398,
+                    a0=a0 + math.radians(0.60),
+                    a1=a1 - math.radians(0.60),
+                    arc_segs=panel_arc,
+                    mat_idx=2,
+                )
+                # Horizontal armor belt trims + bolt bosses on each blast panel
                 for zb, dz in ((8.52, 0.052), (8.94, 0.052)):
                     rb = _r_crown_outer(zb + dz) - 0.005
                     kit.add_sector_annulus(
@@ -347,6 +359,11 @@ def _build_thruster_outer_crown_wall(
                         arc_segs=panel_arc,
                         mat_idx=2,
                     )
+                    for b_frac in (0.16, 0.38, 0.62, 0.84):
+                        ab = a0 + (a1 - a0) * b_frac
+                        p_in = kit.local_to_world(rb - 0.012, 0.0, zb + dz * 0.5, ab)
+                        p_out = kit.local_to_world(rb + 0.003, 0.0, zb + dz * 0.5, ab)
+                        kit.add_cylinder_pts(bm, p_in, p_out, 0.016, 0.013, segments=6, mat_idx=0)
                 # Lower base ring vertical stiffening ribs below the panel
                 for frac_lo in (0.28, 0.72):
                     am = a0 + (a1 - a0) * frac_lo

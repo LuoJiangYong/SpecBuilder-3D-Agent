@@ -77,6 +77,9 @@ def build_section(
     for sy in (-1.86, 1.86):
         kit.add_box(bm, (2.78, sy, 1.584), (3.28, 0.58, 0.168), mat_idx=0)
         kit.add_box(bm, (2.78, sy + (0.295 if sy > 0 else -0.295), 1.584), (3.12, 0.04, 0.075), mat_idx=4)
+        # Angled wheel-arch mud-splash guard flaps framing rear tandem bogie (clear of tires)
+        kit.add_box(bm, (1.16, sy, 1.38), (0.045, 0.56, 0.28), rot_y=math.radians(10.0), mat_idx=1)
+        kit.add_box(bm, (4.41, sy, 1.38), (0.045, 0.56, 0.28), rot_y=math.radians(-10.0), mat_idx=1)
         # Tandem walking-beam suspension equalizer bars between Axle 2 (3.65) and Axle 3 (1.95)
         kit.add_box(bm, (2.80, sy * 0.64, 0.76), (1.88, 0.14, 0.16), mat_idx=5)
 
@@ -95,8 +98,12 @@ def build_section(
     )
     # Ochre-yellow hazard trim strip on bumper brow
     kit.add_box(bm, (9.085, 0.0, 1.42), (0.03, 4.10, 0.10), mat_idx=3)
-    # Central recessed recovery winch drum & chrome fairlead rollers
-    kit.add_cylinder_pts(bm, (8.96, -0.44, 1.16), (8.96, 0.44, 1.16), 0.17, 0.17, segments=csegs, mat_idx=3)
+    # Central recessed recovery winch drum, steel cable spool wraps & chrome fairlead rollers
+    kit.add_cylinder_pts(bm, (8.96, -0.44, 1.16), (8.96, 0.44, 1.16), 0.155, 0.155, segments=csegs, mat_idx=3)
+    coil_count = 9 if is_hero else 5
+    for ci in range(coil_count):
+        cy = -0.34 + ci * (0.68 / max(1, coil_count - 1))
+        kit.add_cylinder_pts(bm, (8.96, cy - 0.022, 1.16), (8.96, cy + 0.022, 1.16), 0.178, 0.178, segments=csegs, mat_idx=6)
     kit.add_cylinder_pts(bm, (9.09, -0.46, 1.16), (9.09, 0.46, 1.16), 0.035, 0.035, segments=8, mat_idx=6)
     # Dual heavy forged tow shackles on front bumper (X <= 9.13)
     for ty in (-1.02, 1.02):
@@ -204,22 +211,29 @@ def build_section(
         -0.32,
         mat_idx=0,
     )
-    # Recessed sloped armored windshield glass + central steel mullion + horizontal blast guard bars
+    # Recessed sloped armored windshield glass + central steel mullion + horizontal blast guard bars + wipers
     win_angle = math.radians(-10.0)
     kit.add_box(bm, (9.03, -1.18, 3.60), (0.09, 1.54, 0.86), rot_y=win_angle, mat_idx=2)
     kit.add_box(bm, (9.08, -1.18, 3.60), (0.06, 0.08, 0.90), rot_y=win_angle, mat_idx=0)
     for bz in (3.32, 3.84):
         kit.add_box(bm, (9.11, -1.18, bz), (0.045, 1.62, 0.048), rot_y=win_angle, mat_idx=6)
+    # Dual articulated heavy windshield wiper arms & rubber blades
+    for wy in (-1.58, -0.78):
+        kit.add_box(bm, (9.11, wy, 3.50), (0.028, 0.032, 0.46), rot_y=win_angle, rot_x=math.radians(16.0), mat_idx=6)
+        kit.add_cylinder_pts(bm, (9.12, wy + 0.06, 3.22), (9.16, wy + 0.06, 3.22), 0.026, 0.022, segments=6, mat_idx=3)
     # Starboard side armored viewport window + recessed door frame
     kit.add_box(bm, (7.72, -2.095, 3.60), (1.35, 0.045, 0.72), mat_idx=2)
     kit.add_box(bm, (6.05, -2.095, 3.60), (1.10, 0.045, 0.56), mat_idx=2)
     # UEG ochre-yellow + crimson hazard side stripes along starboard cab
     kit.add_box(bm, (7.02, -2.10, 2.86), (3.94, 0.045, 0.54), mat_idx=1)
     kit.add_box(bm, (7.02, -2.10, 2.50), (3.94, 0.045, 0.14), mat_idx=4)
-    # Starboard exterior chrome grab rails & heavy wing-mirror arm
+    # Starboard exterior chrome grab rails & dual-strut heavy wing-mirror assembly
     for gx in (6.82, 8.62):
         kit.add_cylinder_pts(bm, (gx, -2.14, 2.25), (gx, -2.14, 3.45), 0.024, 0.024, segments=8, mat_idx=3)
-    kit.add_box(bm, (8.72, -2.15, 3.72), (0.12, 0.08, 0.44), mat_idx=0)
+    for mz in (3.52, 3.92):
+        kit.add_cylinder_pts(bm, (8.72, -2.06, mz), (8.78, -2.17, mz), 0.018, 0.018, segments=6, mat_idx=3)
+    kit.add_box(bm, (8.78, -2.165, 3.72), (0.11, 0.06, 0.46), mat_idx=0)
+    kit.add_box(bm, (8.73, -2.165, 3.72), (0.025, 0.05, 0.40), mat_idx=2)
 
     # Central deep vertical boarding canyon (Y = -0.26..+0.24, strictly clear of port nacelle Y >= 0.28!)
     kit.add_box(bm, (6.72, -0.02, 1.84), (3.50, 0.48, 0.32), mat_idx=6)

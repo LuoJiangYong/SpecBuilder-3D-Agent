@@ -66,12 +66,17 @@ def build_section(
     kit.add_box(bm, (0.74, 0.0, 3.90), (0.26, 3.65, 1.96), mat_idx=0)
     # Rear sloped floor spill lip (open dump mouth above Z=3.14 closed by swinging rear tailgate!)
     kit.add_box(bm, (-10.56, 0.0, 3.00), (0.40, 3.70, 0.26), mat_idx=1)
-    # Inner steel hopper floor + longitudinal & transverse heavy interior wear ribs!
+    # Inner steel hopper floor + longitudinal & transverse heavy interior wear ribs + angled corner gussets!
     kit.add_box(bm, (-4.94, 0.0, 2.98), (11.24, 3.24, 0.18), mat_idx=1)
     for wy in (-1.20, -0.60, 0.0, 0.60, 1.20):
         kit.add_box(bm, (-4.94, wy, 3.11), (10.90, 0.09, 0.10), mat_idx=4)
     for wx in (-9.40, -7.60, -5.80, -4.00, -2.20, -0.40):
         kit.add_box(bm, (wx, 0.0, 3.09), (0.10, 3.16, 0.07), mat_idx=4)
+        for side in (-1.0, 1.0):
+            # Interior side-wall ore-impact deflector gusset knees bridging floor to side walls
+            kit.add_box(bm, (wx, side * 1.48, 3.28), (0.10, 0.24, 0.36), rot_x=side * 0.58, mat_idx=4)
+            # Upper internal wall reinforcement rub bar below gunwale
+            kit.add_box(bm, (wx, side * 1.59, 4.38), (0.12, 0.06, 0.84), mat_idx=1)
 
     # Upper rear tailgate hinge bosses reaching exact X = -10.792 (mating with swing gate at X = -10.800)
     for hy in (-1.70, 1.70):

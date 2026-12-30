@@ -208,47 +208,144 @@ def _build_pbr_material(mat: Any, spec: dict[str, Any]) -> None:
 
     # Procedural industrial weathering network (Object coordinates for scale-consistent grit)
     tex_coord = nodes.new("ShaderNodeTexCoord")
+    geom = nodes.new("ShaderNodeNewGeometry")
+    sep_pos = nodes.new("ShaderNodeSeparateXYZ")
+    sep_nrm = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(geom.outputs["Position"], sep_pos.inputs["Vector"])
+    links.new(geom.outputs["Normal"], sep_nrm.inputs["Vector"])
 
     noise_fine = nodes.new("ShaderNodeTexNoise")
-    noise_fine.inputs["Scale"].default_value = 3.2 if "concrete" in finish else 4.8
-    noise_fine.inputs["Detail"].default_value = 8.0
+    noise_fine.inputs["Scale"].default_value = 3.6 if "concrete" in finish else 5.2
+    noise_fine.inputs["Detail"].default_value = 9.0
     noise_fine.inputs["Roughness"].default_value = 0.68
     links.new(tex_coord.outputs["Object"], noise_fine.inputs["Vector"])
 
     noise_macro = nodes.new("ShaderNodeTexNoise")
-    noise_macro.inputs["Scale"].default_value = 0.45
-    noise_macro.inputs["Detail"].default_value = 4.0
-    noise_macro.inputs["Roughness"].default_value = 0.55
+    noise_macro.inputs["Scale"].default_value = 0.42
+    noise_macro.inputs["Detail"].default_value = 4.5
+    noise_macro.inputs["Roughness"].default_value = 0.56
     links.new(tex_coord.outputs["Object"], noise_macro.inputs["Vector"])
 
-    mix_n = nodes.new("ShaderNodeMath")
-    mix_n.operation = "MULTIPLY_ADD"
-    mix_n.inputs[1].default_value = 0.62
-    links.new(noise_fine.outputs["Fac"], mix_n.inputs[0])
-    links.new(noise_macro.outputs["Fac"], mix_n.inputs[2])
+    # Combine fine micro-grit (58%) + macro panel weathering (42%) cleanly into [0, 1]
+    mix_n = nodes.new("ShaderNodeMix")
+    mix_n.data_type = "FLOAT"
+    mix_n.clamp_result = True
+    mix_n.inputs["Factor"].default_value = 0.42
+    links.new(noise_fine.outputs["Fac"], mix_n.inputs["A"])
+    links.new(noise_macro.outputs["Fac"], mix_n.inputs["B"])
 
     ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.25
-    ramp.color_ramp.elements[0].color = (base[0] * 0.62, base[1] * 0.62, base[2] * 0.62, 1.0)
-    ramp.color_ramp.elements[1].position = 0.85
-    ramp.color_ramp.elements[1].color = (min(1.0, base[0] * 1.25), min(1.0, base[1] * 1.25), min(1.0, base[2] * 1.25), 1.0)
-    links.new(noise_fine.outputs["Fac"], ramp.inputs["Fac"])
-    links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    ramp.color_ramp.elements[0].position = 0.24
+    ramp.color_ramp.elements[0].color = (base[0] * 0.58, base[1] * 0.58, base[2] * 0.58, 1.0)
+    ramp.color_ramp.elements[1].position = 0.84
+    ramp.color_ramp.elements[1].color = (
+        min(1.0, base[0] * 1.24),
+        min(1.0, base[1] * 1.24),
+        min(1.0, base[2] * 1.24),
+        1.0,
+    )
+    links.new(mix_n.outputs["Result"], ramp.inputs["Fac"])
 
-    # Roughness variation
+    # Cycles Ambient Occlusion crevice grime for deep recessed louvers, ribs & truss shadows
+    ao = nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.inputs["Distance"].default_value = 0.65 if "concrete" in finish else 0.48
+    ao_ramp = nodes.new("ShaderNodeValToRGB")
+    ao_ramp.color_ramp.elements[0].position = 0.18
+    ao_ramp.color_ramp.elements[0].color = (0.36, 0.38, 0.42, 1.0)
+    ao_ramp.color_ramp.elements[1].position = 0.88
+    ao_ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+    links.new(ao.outputs["AO"], ao_ramp.inputs["Fac"])
+
+    mix_ao = nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.inputs["Factor"].default_value = 0.72
+    links.new(ramp.outputs["Color"], mix_ao.inputs["A"])
+    links.new(ao_ramp.outputs["Color"], mix_ao.inputs["B"])
+
+    color_out = mix_ao.outputs["Result"]
+
+    # High-elevation crown heat-scorch patina (Z = 7.6..9.4 m on non-yellow metallic armor)
+    if metallic >= 0.45 and "ochre" not in mat.name and "yellow" not in mat.name:
+        scorch_z = nodes.new("ShaderNodeMapRange")
+        scorch_z.clamp = True
+        scorch_z.inputs["From Min"].default_value = 7.5
+        scorch_z.inputs["From Max"].default_value = 9.35
+        scorch_z.inputs["To Min"].default_value = 0.0
+        scorch_z.inputs["To Max"].default_value = 0.24
+        links.new(sep_pos.outputs["Z"], scorch_z.inputs["Value"])
+
+        scorch_mask = nodes.new("ShaderNodeMath")
+        scorch_mask.operation = "MULTIPLY"
+        links.new(scorch_z.outputs["Result"], scorch_mask.inputs[0])
+        links.new(noise_macro.outputs["Fac"], scorch_mask.inputs[1])
+
+        mix_scorch = nodes.new("ShaderNodeMix")
+        mix_scorch.data_type = "RGBA"
+        mix_scorch.blend_type = "MIX"
+        mix_scorch.inputs["B"].default_value = srgb_hex_to_linear_rgba("#1A1716")
+        links.new(scorch_mask.outputs["Value"], mix_scorch.inputs["Factor"])
+        links.new(color_out, mix_scorch.inputs["A"])
+        color_out = mix_scorch.outputs["Result"]
+
+    # Low-elevation polar frost dusting on upward-facing surfaces near crater floor (Z <= 2.4 m)
+    frost_z = nodes.new("ShaderNodeMapRange")
+    frost_z.clamp = True
+    frost_z.inputs["From Min"].default_value = 0.15
+    frost_z.inputs["From Max"].default_value = 2.45
+    frost_z.inputs["To Min"].default_value = 0.32 if "concrete" in finish else 0.18
+    frost_z.inputs["To Max"].default_value = 0.0
+    links.new(sep_pos.outputs["Z"], frost_z.inputs["Value"])
+
+    up_mask = nodes.new("ShaderNodeMapRange")
+    up_mask.clamp = True
+    up_mask.inputs["From Min"].default_value = 0.38
+    up_mask.inputs["From Max"].default_value = 0.88
+    up_mask.inputs["To Min"].default_value = 0.0
+    up_mask.inputs["To Max"].default_value = 1.0
+    links.new(sep_nrm.outputs["Z"], up_mask.inputs["Value"])
+
+    frost_a = nodes.new("ShaderNodeMath")
+    frost_a.operation = "MULTIPLY"
+    links.new(frost_z.outputs["Result"], frost_a.inputs[0])
+    links.new(up_mask.outputs["Result"], frost_a.inputs[1])
+
+    frost_fac = nodes.new("ShaderNodeMath")
+    frost_fac.operation = "MULTIPLY"
+    links.new(frost_a.outputs["Value"], frost_fac.inputs[0])
+    links.new(noise_macro.outputs["Fac"], frost_fac.inputs[1])
+
+    mix_frost = nodes.new("ShaderNodeMix")
+    mix_frost.data_type = "RGBA"
+    mix_frost.blend_type = "MIX"
+    mix_frost.inputs["B"].default_value = srgb_hex_to_linear_rgba("#C2D0DE")
+    links.new(frost_fac.outputs["Value"], mix_frost.inputs["Factor"])
+    links.new(color_out, mix_frost.inputs["A"])
+    links.new(mix_frost.outputs["Result"], bsdf.inputs["Base Color"])
+
+    # Roughness variation driven by combined macro+micro weathering + frost lift
     r_map = nodes.new("ShaderNodeMapRange")
-    r_map.inputs["From Min"].default_value = 0.2
-    r_map.inputs["From Max"].default_value = 0.8
+    r_map.clamp = True
+    r_map.inputs["From Min"].default_value = 0.22
+    r_map.inputs["From Max"].default_value = 0.80
     r_map.inputs["To Min"].default_value = max(0.08, roughness - 0.14)
-    r_map.inputs["To Max"].default_value = min(0.96, roughness + 0.14)
-    links.new(noise_fine.outputs["Fac"], r_map.inputs["Value"])
-    links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
+    r_map.inputs["To Max"].default_value = min(0.96, roughness + 0.15)
+    links.new(mix_n.outputs["Result"], r_map.inputs["Value"])
 
-    # Micro bump relief
+    r_frost = nodes.new("ShaderNodeMix")
+    r_frost.data_type = "FLOAT"
+    r_frost.clamp_result = True
+    r_frost.inputs["B"].default_value = 0.78
+    links.new(frost_fac.outputs["Value"], r_frost.inputs["Factor"])
+    links.new(r_map.outputs["Result"], r_frost.inputs["A"])
+    links.new(r_frost.outputs["Result"], bsdf.inputs["Roughness"])
+
+    # Multi-scale micro bump relief
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.22 if "concrete" in finish else 0.10
+    bump.inputs["Strength"].default_value = 0.26 if "concrete" in finish else 0.12
     bump.inputs["Distance"].default_value = 0.03
-    links.new(noise_fine.outputs["Fac"], bump.inputs["Height"])
+    links.new(mix_n.outputs["Result"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
 
@@ -631,29 +728,259 @@ def finalize_part(
 # ---------------------------------------------------------------------------
 
 
+def _build_soft_plasma_material(
+    name: str,
+    *,
+    inner_hex: str,
+    outer_hex: str,
+    strength: float,
+    facing_power: float,
+    z_bot: float,
+    z_top: float,
+    base_opacity: float,
+    shock_amp: float = 0.22,
+) -> Any:
+    """Edge-softened volumetric-look plasma plume shader using Layer Weight (Facing),
+    axial Mach-shock bands, and stretched filament noise (zero hard cylinder edges)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    mix_sh = nodes.new("ShaderNodeMixShader")
+    trans = nodes.new("ShaderNodeBsdfTransparent")
+    emit = nodes.new("ShaderNodeEmission")
+
+    geom = nodes.new("ShaderNodeNewGeometry")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(geom.outputs["Position"], sep.inputs["Vector"])
+
+    # 1. Smooth radial edge falloff via Layer Weight -> Facing^(facing_power) -> 0 at grazing silhouette!
+    lw = nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.50
+    inv_f = nodes.new("ShaderNodeMath")
+    inv_f.operation = "SUBTRACT"
+    inv_f.use_clamp = True
+    inv_f.inputs[0].default_value = 1.0
+    links.new(lw.outputs["Facing"], inv_f.inputs[1])
+
+    edge_pow = nodes.new("ShaderNodeMath")
+    edge_pow.operation = "POWER"
+    edge_pow.use_clamp = True
+    edge_pow.inputs[1].default_value = facing_power
+    links.new(inv_f.outputs["Value"], edge_pow.inputs[0])
+
+    # 2. Vertical elevation normalization (0 at crown exit, 1 at top fadeout)
+    z_norm = nodes.new("ShaderNodeMapRange")
+    z_norm.clamp = True
+    z_norm.inputs["From Min"].default_value = z_bot
+    z_norm.inputs["From Max"].default_value = z_top
+    z_norm.inputs["To Min"].default_value = 0.0
+    z_norm.inputs["To Max"].default_value = 1.0
+    links.new(sep.outputs["Z"], z_norm.inputs["Value"])
+
+    # Smooth fade-in at nozzle lip (Z = 8.9..10.6 m) & gradual upper-atmosphere taper
+    z_fade_in = nodes.new("ShaderNodeMapRange")
+    z_fade_in.clamp = True
+    z_fade_in.inputs["From Min"].default_value = z_bot
+    z_fade_in.inputs["From Max"].default_value = z_bot + 1.8
+    z_fade_in.inputs["To Min"].default_value = 0.35
+    z_fade_in.inputs["To Max"].default_value = 1.0
+    links.new(sep.outputs["Z"], z_fade_in.inputs["Value"])
+
+    z_fade_out = nodes.new("ShaderNodeMapRange")
+    z_fade_out.clamp = True
+    z_fade_out.inputs["From Min"].default_value = 0.55
+    z_fade_out.inputs["From Max"].default_value = 1.0
+    z_fade_out.inputs["To Min"].default_value = 1.0
+    z_fade_out.inputs["To Max"].default_value = 0.12
+    links.new(z_norm.outputs["Result"], z_fade_out.inputs["Value"])
+
+    # 3. Axial Mach-shock plasma pulses + stretched vertical turbulence filaments
+    z_wave_scale = nodes.new("ShaderNodeMath")
+    z_wave_scale.operation = "MULTIPLY"
+    z_wave_scale.inputs[1].default_value = 0.72
+    links.new(sep.outputs["Z"], z_wave_scale.inputs[0])
+
+    z_sin = nodes.new("ShaderNodeMath")
+    z_sin.operation = "SINE"
+    links.new(z_wave_scale.outputs["Value"], z_sin.inputs[0])
+
+    shock_mod = nodes.new("ShaderNodeMath")
+    shock_mod.operation = "MULTIPLY_ADD"
+    shock_mod.inputs[1].default_value = shock_amp
+    shock_mod.inputs[2].default_value = 1.0 - 0.5 * shock_amp
+    links.new(z_sin.outputs["Value"], shock_mod.inputs[0])
+
+    tex_coord = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (1.8, 1.8, 0.14)
+    links.new(tex_coord.outputs["Object"], mapping.inputs["Vector"])
+
+    turb = nodes.new("ShaderNodeTexNoise")
+    turb.inputs["Scale"].default_value = 2.4
+    turb.inputs["Detail"].default_value = 6.0
+    turb.inputs["Roughness"].default_value = 0.62
+    links.new(mapping.outputs["Vector"], turb.inputs["Vector"])
+
+    turb_range = nodes.new("ShaderNodeMapRange")
+    turb_range.clamp = True
+    turb_range.inputs["From Min"].default_value = 0.25
+    turb_range.inputs["From Max"].default_value = 0.80
+    turb_range.inputs["To Min"].default_value = 0.74
+    turb_range.inputs["To Max"].default_value = 1.18
+    links.new(turb.outputs["Fac"], turb_range.inputs["Value"])
+
+    # Combine radial soft edge * vertical envelope * turbulence * base_opacity
+    m1 = nodes.new("ShaderNodeMath")
+    m1.operation = "MULTIPLY"
+    links.new(edge_pow.outputs["Value"], m1.inputs[0])
+    links.new(z_fade_in.outputs["Result"], m1.inputs[1])
+
+    m2 = nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY"
+    links.new(m1.outputs["Value"], m2.inputs[0])
+    links.new(z_fade_out.outputs["Result"], m2.inputs[1])
+
+    m3 = nodes.new("ShaderNodeMath")
+    m3.operation = "MULTIPLY"
+    links.new(m2.outputs["Value"], m3.inputs[0])
+    links.new(turb_range.outputs["Result"], m3.inputs[1])
+
+    opac = nodes.new("ShaderNodeMath")
+    opac.operation = "MULTIPLY"
+    opac.use_clamp = True
+    opac.inputs[1].default_value = base_opacity
+    links.new(m3.outputs["Value"], opac.inputs[0])
+
+    # Color gradient: blazing ice-white core -> deep ionized cobalt at outer grazing angle
+    col_mix = nodes.new("ShaderNodeMix")
+    col_mix.data_type = "RGBA"
+    col_mix.inputs["A"].default_value = srgb_hex_to_linear_rgba(outer_hex)
+    col_mix.inputs["B"].default_value = srgb_hex_to_linear_rgba(inner_hex)
+    links.new(edge_pow.outputs["Value"], col_mix.inputs["Factor"])
+
+    # Emission strength modulated by Mach-shock pulses
+    str_mul = nodes.new("ShaderNodeMath")
+    str_mul.operation = "MULTIPLY"
+    str_mul.inputs[1].default_value = strength
+    links.new(shock_mod.outputs["Value"], str_mul.inputs[0])
+
+    links.new(col_mix.outputs["Result"], emit.inputs["Color"])
+    links.new(str_mul.outputs["Value"], emit.inputs["Strength"])
+    links.new(opac.outputs["Value"], mix_sh.inputs["Fac"])
+    links.new(trans.outputs["BSDF"], mix_sh.inputs[1])
+    links.new(emit.outputs["Emission"], mix_sh.inputs[2])
+    links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+    return mat
+
+
+def _build_permafrost_snow_material() -> Any:
+    """Wind-carved polar permafrost snow & glacier ice shader (zero flat plastic gray)."""
+    mat = bpy.data.materials.new("staging_permafrost_snow")
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    tex_coord = nodes.new("ShaderNodeTexCoord")
+
+    # Wind-carved directional snowdrifts (stretched along X/Y)
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (0.14, 0.05, 0.12)
+    links.new(tex_coord.outputs["Object"], mapping.inputs["Vector"])
+
+    n_drift = nodes.new("ShaderNodeTexNoise")
+    n_drift.inputs["Scale"].default_value = 1.6
+    n_drift.inputs["Detail"].default_value = 6.0
+    n_drift.inputs["Roughness"].default_value = 0.58
+    links.new(mapping.outputs["Vector"], n_drift.inputs["Vector"])
+
+    n_grain = nodes.new("ShaderNodeTexNoise")
+    n_grain.inputs["Scale"].default_value = 6.5
+    n_grain.inputs["Detail"].default_value = 8.0
+    n_grain.inputs["Roughness"].default_value = 0.72
+    links.new(tex_coord.outputs["Object"], n_grain.inputs["Vector"])
+
+    mix_s = nodes.new("ShaderNodeMix")
+    mix_s.data_type = "FLOAT"
+    mix_s.clamp_result = True
+    mix_s.inputs["Factor"].default_value = 0.35
+    links.new(n_drift.outputs["Fac"], mix_s.inputs["A"])
+    links.new(n_grain.outputs["Fac"], mix_s.inputs["B"])
+
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.28
+    ramp.color_ramp.elements[0].color = srgb_hex_to_linear_rgba("#6E8298")  # exposed frozen glacial slate/ice
+    ramp.color_ramp.elements[1].position = 0.76
+    ramp.color_ramp.elements[1].color = srgb_hex_to_linear_rgba("#C8D6E4")  # wind-packed polar snow
+    links.new(mix_s.outputs["Result"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+    r_map = nodes.new("ShaderNodeMapRange")
+    r_map.clamp = True
+    r_map.inputs["From Min"].default_value = 0.25
+    r_map.inputs["From Max"].default_value = 0.78
+    r_map.inputs["To Min"].default_value = 0.38
+    r_map.inputs["To Max"].default_value = 0.84
+    links.new(mix_s.outputs["Result"], r_map.inputs["Value"])
+    links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
+
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.22
+    if "Coat Roughness" in bsdf.inputs:
+        bsdf.inputs["Coat Roughness"].default_value = 0.28
+
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.28
+    bump.inputs["Distance"].default_value = 0.08
+    links.new(mix_s.outputs["Result"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
 def build_shot_staging(
     *,
     frame: int = 72,
     detail: dict[str, Any] | None = None,
     include_plume: bool = True,
 ) -> list[Any]:
-    """Build cinematic permafrost ice-basin terrain, searchlight cones & blue-white plasma beam."""
+    """Build cinematic permafrost ice-basin terrain, soft Fresnel plasma plume & bounce uplight."""
     detail = detail or {}
     plume_power = float(detail.get("plasma_intensity", 1.0))
     coll = ensure_collection("99_shot_staging")
     objs: list[Any] = []
 
-    # 1. Outer Permafrost Tundra Basin (R = 15.10 -> 140.0 m, strictly outside engine crater!)
+    # 1. Subdivided Sculptural Permafrost Tundra Basin (R = 15.10 -> 145.0 m, smooth wind-carved snowdrifts)
     bm_ice = bmesh.new()
-    seg = 64
-    radii = [15.10, 22.0, 38.0, 68.0, 125.0]
+    seg = 96
+    radii = [
+        15.10, 16.5, 18.8, 21.8, 25.5, 30.0, 35.5, 42.0,
+        50.0, 60.0, 72.0, 86.0, 102.0, 122.0, 145.0,
+    ]
     rings = []
     for ri, rad in enumerate(radii):
         ring = []
+        dist_frac = max(0.0, (rad - 15.10) / 130.0)
+        amp = (dist_frac ** 1.25) * 4.8
         for i in range(seg):
             a = 2.0 * math.pi * i / seg
-            ridge = 0.0 if ri == 0 else (0.55 * math.sin(a * 5.0 + ri) + 0.35 * math.cos(a * 9.0 - ri * 0.7)) * (ri * 0.7)
-            z_val = 0.05 + ridge if ri > 0 else 0.02
+            if ri == 0:
+                z_val = 0.02
+            else:
+                drift = (
+                    0.52 * math.sin(a * 3.0 + rad * 0.045)
+                    + 0.30 * math.cos(a * 7.0 - rad * 0.08)
+                    + 0.18 * math.sin(a * 13.0 + rad * 0.14)
+                )
+                berm = 0.35 * math.exp(-((rad - 19.5) / 5.5) ** 2)
+                z_val = 0.04 + berm + amp * (0.45 + 0.55 * drift)
             ring.append(bm_ice.verts.new((rad * math.cos(a), rad * math.sin(a), z_val)))
         rings.append(ring)
     for ri in range(len(rings) - 1):
@@ -664,50 +991,76 @@ def build_shot_staging(
     me_ice = bpy.data.meshes.new("permafrost_tundra_basin")
     bm_ice.to_mesh(me_ice)
     bm_ice.free()
+    for poly in me_ice.polygons:
+        poly.use_smooth = True
 
-    mat_ice = bpy.data.materials.new("staging_permafrost_snow")
-    mat_ice.use_nodes = True
-    bsdf = mat_ice.node_tree.nodes.get("Principled BSDF")
-    if bsdf:
-        bsdf.inputs["Base Color"].default_value = srgb_hex_to_linear_rgba("#9AA8B8")
-        bsdf.inputs["Roughness"].default_value = 0.78
-    me_ice.materials.append(mat_ice)
+    me_ice.materials.append(_build_permafrost_snow_material())
     ob_ice = bpy.data.objects.new("permafrost_tundra_basin", me_ice)
     coll.objects.link(ob_ice)
     objs.append(ob_ice)
 
-    # 2. Towering Blue-White Heavy-Ion Fusion Plasma Beam (only when include_plume=True)
+    # 2. Towering Soft-Edge Volumetric-Look Heavy-Ion Plasma Plume (3 nested Fresnel/Layer-Weight shells)
     if include_plume and plume_power > 0.05:
-        for layer_name, r_bot, r_top, z_top, col_hex, strength in (
-            ("plasma_beam_core", 2.95, 4.10, 68.0, "#E0F7FF", 38.0 * plume_power),
-            ("plasma_beam_halo", 3.95, 5.90, 56.0, "#1E90FF", 14.0 * plume_power),
-        ):
+        z_bot = 8.95
+        layers = (
+            ("plasma_beam_core", 2.35, 3.30, 72.0, "#F2FCFF", "#7AD8FF", 44.0 * plume_power, 2.4, 0.96, 0.18),
+            ("plasma_beam_sheath", 3.25, 4.75, 66.0, "#8AE2FF", "#1E90FF", 20.0 * plume_power, 3.6, 0.62, 0.28),
+            ("plasma_beam_bloom", 4.25, 6.80, 58.0, "#3AA6FF", "#0A4FD6", 9.5 * plume_power, 5.2, 0.34, 0.24),
+        )
+        for layer_name, r_bot, r_top, z_top, in_hex, out_hex, strength, f_pow, b_opac, s_amp in layers:
             bm_p = bmesh.new()
-            add_cylinder_pts(bm_p, (0.0, 0.0, 9.25), (0.0, 0.0, z_top), r_bot, r_top, segments=32, mat_idx=0)
+            p_segs = 48
+            z_steps = 20
+            p_rings = []
+            for zi in range(z_steps + 1):
+                u = zi / z_steps
+                zz = z_bot + (z_top - z_bot) * u
+                # Gentle supersonic expansion + subtle Mach-diamond waist ripples
+                mach = 1.0 + (0.045 if "core" in layer_name else 0.025) * math.sin(u * math.pi * 9.0) * (1.0 - 0.5 * u)
+                rr = (r_bot + (r_top - r_bot) * (u ** 0.92)) * mach
+                ring = [
+                    bm_p.verts.new((rr * math.cos(2.0 * math.pi * si / p_segs), rr * math.sin(2.0 * math.pi * si / p_segs), zz))
+                    for si in range(p_segs)
+                ]
+                p_rings.append(ring)
+            for zi in range(z_steps):
+                for si in range(p_segs):
+                    sj = (si + 1) % p_segs
+                    _new_face(bm_p, (p_rings[zi][si], p_rings[zi][sj], p_rings[zi + 1][sj], p_rings[zi + 1][si]), 0)
             bmesh.ops.recalc_face_normals(bm_p, faces=bm_p.faces)
             me_p = bpy.data.meshes.new(layer_name)
             bm_p.to_mesh(me_p)
             bm_p.free()
+            for poly in me_p.polygons:
+                poly.use_smooth = True
 
-            mat_p = bpy.data.materials.new(f"mat_{layer_name}")
-            mat_p.use_nodes = True
-            nodes = mat_p.node_tree.nodes
-            links = mat_p.node_tree.links
-            nodes.clear()
-            out = nodes.new("ShaderNodeOutputMaterial")
-            mix = nodes.new("ShaderNodeMixShader")
-            trans = nodes.new("ShaderNodeBsdfTransparent")
-            emit = nodes.new("ShaderNodeEmission")
-            emit.inputs["Color"].default_value = srgb_hex_to_linear_rgba(col_hex)
-            emit.inputs["Strength"].default_value = strength
-            mix.inputs["Fac"].default_value = 0.72 if "core" in layer_name else 0.28
-            links.new(trans.outputs["BSDF"], mix.inputs[1])
-            links.new(emit.outputs["Emission"], mix.inputs[2])
-            links.new(mix.outputs["Shader"], out.inputs["Surface"])
+            mat_p = _build_soft_plasma_material(
+                f"mat_{layer_name}",
+                inner_hex=in_hex,
+                outer_hex=out_hex,
+                strength=strength,
+                facing_power=f_pow,
+                z_bot=z_bot,
+                z_top=z_top,
+                base_opacity=b_opac,
+                shock_amp=s_amp,
+            )
             me_p.materials.append(mat_p)
 
             ob_p = bpy.data.objects.new(layer_name, me_p)
+            if hasattr(ob_p, "visible_shadow"):
+                ob_p.visible_shadow = False
             coll.objects.link(ob_p)
             objs.append(ob_p)
+
+        # 3. Physical Ion-Blue Plasma Bounce Uplight casting cyan scatter onto crown, legs & permafrost
+        ld = bpy.data.lights.new("plasma_crown_bounce", "POINT")
+        ld.energy = 85000.0 * plume_power
+        ld.color = (0.32, 0.76, 1.0)
+        ld.shadow_soft_size = 3.2
+        lo = bpy.data.objects.new("plasma_crown_bounce", ld)
+        lo.location = (0.0, 0.0, 12.6)
+        coll.objects.link(lo)
+        objs.append(lo)
 
     return objs

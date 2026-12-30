@@ -240,11 +240,23 @@ def _build_heptagonal_shoulder_deck(
                     bm, r=6.165, lat=lat_off, z=4.865, dr=0.068, dlat=0.095, dz=0.21,
                     angle=a_theta, pitch=math.radians(-26.0), mat_idx=1
                 )
-            # Hero armored prow tread ribs strictly inside 7-gon top rim (R_circ=6.720)
+            # Hero armored prow tread ribs & bolted flange studs strictly inside 7-gon top rim (R_circ=6.720)
             for r_bar, dlat_bar in ((6.36, 0.46), (6.47, 0.40), (6.58, 0.28)):
                 kit.add_local_box(
                     bm, r=r_bar, lat=0.0, z=5.041, dr=0.040, dlat=dlat_bar, dz=0.020, angle=a_phi, mat_idx=0
                 )
+            for r_stud in (6.24, 6.42, 6.56):
+                for side in (-1.0, 1.0):
+                    p_stud = kit.local_to_world(r_stud, side * 0.34, 5.036, a_phi)
+                    kit.add_cylinder_pts(
+                        bm,
+                        (p_stud.x, p_stud.y, 5.036),
+                        (p_stud.x, p_stud.y, 5.051),
+                        0.022,
+                        0.018,
+                        segments=6,
+                        mat_idx=1,
+                    )
 
     return kit.finalize_part(
         bm, part_spec=part_spec, section_id=section_id, collection=collection, materials=materials

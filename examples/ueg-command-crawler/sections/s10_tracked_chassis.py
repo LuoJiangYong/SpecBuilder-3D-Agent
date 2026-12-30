@@ -218,9 +218,18 @@ def build_section(
 
     # Angled V-wedge Arctic Ice-Plow / Snow-Dozer Blade at front nose (strictly X<=5.24, |Y|<=2.16, Z in 1.49..2.01)
     for sy_sign in (-1.0, 1.0):
-        # Twin titanium hydraulic push-rams linking front chassis beam to angled plow wings
+        # Twin dual-tier titanium hydraulic push-rams & gland collars linking front chassis to plow wings
         kit.add_cylinder_pts(
-            bm, (4.35, sy_sign * 0.86, 1.76), (4.80, sy_sign * 1.08, 1.73), 0.085, 0.068, segments=csegs, mat_idx=2
+            bm, (4.35, sy_sign * 0.86, 1.66), (4.80, sy_sign * 1.08, 1.64), 0.078, 0.062, segments=csegs, mat_idx=2
+        )
+        kit.add_cylinder_pts(
+            bm, (4.35, sy_sign * 0.86, 1.88), (4.82, sy_sign * 1.06, 1.88), 0.064, 0.050, segments=csegs, mat_idx=2
+        )
+        kit.add_cylinder_pts(
+            bm, (4.54, sy_sign * 0.95, 1.65), (4.60, sy_sign * 0.98, 1.65), 0.092, 0.092, segments=csegs, mat_idx=1
+        )
+        kit.add_cylinder_pts(
+            bm, (4.38, sy_sign * 0.42, 1.74), (4.94, sy_sign * 0.22, 1.74), 0.052, 0.052, segments=csegs, mat_idx=0
         )
         # Left/Right swept ice-breaker wedge blades meeting at front center prow
         wing_angle = -sy_sign * math.radians(17.0)
